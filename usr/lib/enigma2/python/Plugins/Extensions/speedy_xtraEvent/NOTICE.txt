@@ -1,0 +1,8 @@
+speedy_xtraEvent 7.5
+Privater Entwicklungsstand vom 14.12.2026
+Basis xtraEvent v7.1 von digiteng, kitte888 und mnasr
+Herkunft der WQHD-Ergänzungen aus der lokalen Bearbeitung speedy005
+Beiträge Dritter und vorhandene Urhebervermerke bleiben ihren Urhebern zugeordnet.
+Die Rechte für Bearbeitung und Weitergabe von Code, Daten und Grafiken sind
+nicht vollständig nachgewiesen. Keine Freigabe zur Weitergabe.
+Eigene Anbieterzugänge und Nutzungsrechte sind gesondert zu klären.

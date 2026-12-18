@@ -1,0 +1,16 @@
+<screen name="speedy_xtraEventBouquets" position="0,0" size="2560,1440" title="speedy_xtraEvent 7.5" backgroundColor="#00000000" transparent="0" flags="wfNoBorder">
+  <ePixmap pixmap="{2}/pic/speedy_xtra_wqhd3.png" zPosition="-2" scale="1" alphatest="blend" position="0,0" size="2560,1440" />
+  <widget source="Title" transparent="1" zPosition="2" foregroundColor="#c5c5c5" backgroundColor="#23262e" render="Label" valign="center" halign="left" position="84,64" size="1250,80" font="Regular;50" />
+  <widget name="testver" transparent="1" zPosition="2" valign="center" halign="right" position="1340,64" size="224,80" font="Regular;44" />
+  <widget source="global.CurrentTime" transparent="1" zPosition="2" render="Label" valign="center" halign="left" position="1684,68" size="700,72" font="Regular;44">
+    <convert type="ClockToText">Default</convert>
+  </widget>
+  <widget name="key_red" transparent="1" zPosition="2" foregroundColor="#c5c5c5" backgroundColor="#23262e" halign="center" valign="center" noWrap="1" position="80,1272" size="314,72" font="Regular;34" />
+  <widget name="key_green" transparent="1" zPosition="2" foregroundColor="#c5c5c5" backgroundColor="#23262e" halign="center" valign="center" noWrap="1" position="402,1272" size="242,72" font="Regular;34" />
+  <widget name="key_yellow" transparent="1" zPosition="2" foregroundColor="#c5c5c5" backgroundColor="#23262e" halign="center" valign="center" noWrap="1" position="652,1272" size="430,72" font="Regular;34" />
+  <widget name="key_blue" transparent="1" zPosition="2" foregroundColor="#c5c5c5" backgroundColor="#23262e" halign="center" valign="center" noWrap="1" position="1090,1272" size="478,72" font="Regular;34" />
+  <widget name="list" transparent="1" zPosition="2" foregroundColor="#c5c5c5" backgroundColor="#23262e" backgroundColorSelected="#0d71aa" foregroundColorSelected="#ffffff" scrollbarMode="showOnDemand" itemHeight="84" position="84,192" size="1480,1028" />
+  <widget name="status" transparent="1" zPosition="2" foregroundColor="#92f1fc" backgroundColor="#23262e" valign="center" position="1680,596" size="800,88" font="Regular;40" />
+  <widget name="info" transparent="1" zPosition="2" foregroundColor="#c5c5c5" backgroundColor="#23262e" halign="left" valign="top" position="1680,692" size="800,292" font="Regular;38" />
+  <widget name="statussearchold" transparent="1" zPosition="2" valign="center" position="1680,996" size="800,224" font="Regular;40" />
+</screen>
