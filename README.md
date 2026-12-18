@@ -1,39 +1,26 @@
 # 🎬 speedy_xtraEvent 7.5
 
-\<p align="center">
-&#x20; \<img src="./speedy-xtra.png" alt="speedy_xtraEvent 7.5 – Enigma2 Plugin" width="100%">
-\</p>
+![speedy_xtraEvent 7.5 – Enigma2 Plugin](./speedy-xtra.png)
 
-\<h3 align="center">Bring your Enigma2 experience to life.\</h3>
+### Bring your Enigma2 experience to life.
 
-\<p align="center">
-&#x20; \<b>Posters · Backdrops · Banners · Logos · Movie Information\</b>
-\</p>
+**Posters · Backdrops · Banners · Logos · Movie Information**
 
-\<p align="center">
-&#x20; \<img src="[https://img.shields.io/badge/Version-7.5-blue?style=for-the-badge](https://img.shields.io/badge/Version-7.5-blue?style=for-the-badge)">
-&#x20; \<img src="[https://img.shields.io/badge/Platform-Enigma2-orange?style=for-the-badge](https://img.shields.io/badge/Platform-Enigma2-orange?style=for-the-badge)">
-&#x20; \<img src="[https://img.shields.io/badge/Python-2%20%7C%203-green?style=for-the-badge](https://img.shields.io/badge/Python-2%20%7C%203-green?style=for-the-badge)">
-&#x20; \<img src="[https://img.shields.io/badge/Resolution-HD%20%7C%20FHD%20%7C%20WQHD-purple?style=for-the-badge](https://img.shields.io/badge/Resolution-HD%20%7C%20FHD%20%7C%20WQHD-purple?style=for-the-badge)">
-&#x20; \<img src="[https://img.shields.io/badge/Cache-SHA256-0078D4?style=for-the-badge](https://img.shields.io/badge/Cache-SHA256-0078D4?style=for-the-badge)">
-&#x20; \<img src="[https://img.shields.io/badge/Languages-11-gold?style=for-the-badge](https://img.shields.io/badge/Languages-11-gold?style=for-the-badge)">
-&#x20; \<img src="[https://img.shields.io/badge/Online_Update-In_Development-orange?style=for-the-badge](https://img.shields.io/badge/Online_Update-In_Development-orange?style=for-the-badge)">
-\</p>
+![Version](https://img.shields.io/badge/Version-7.5-blue?style=for-the-badge)
+![Platform](https://img.shields.io/badge/Platform-Enigma2-orange?style=for-the-badge)
+![Python](https://img.shields.io/badge/Python-2%20%7C%203-green?style=for-the-badge)
+![Resolution](https://img.shields.io/badge/Resolution-HD%20%7C%20FHD%20%7C%20WQHD-purple?style=for-the-badge)
+![Cache](https://img.shields.io/badge/Cache-SHA256-0078D4?style=for-the-badge)
+![Languages](https://img.shields.io/badge/Languages-11-gold?style=for-the-badge)
+![Online Update](https://img.shields.io/badge/Online_Update-In_Development-orange?style=for-the-badge)
 
-\<p align="center">
-&#x20; \<a href="[https://github.com/speedy005/speedy_xtraEvent](https://github.com/speedy005/speedy_xtraEvent)">
-&#x20;   \<img src="[https://img.shields.io/badge/GitHub-speedy__xtraEvent-181717?style=for-the-badge&logo=github](https://img.shields.io/badge/GitHub-speedy__xtraEvent-181717?style=for-the-badge\&logo=github)">
-&#x20; \</a>
-\</p>
+[![GitHub](https://img.shields.io/badge/GitHub-speedy__xtraEvent-181717?style=for-the-badge&logo=github)](https://github.com/speedy005/speedy_xtraEvent)
 
-\<p align="center">
-&#x20; 🇩🇪 \<a href="#deutsch">Deutsch\</a> |
-&#x20; 🇬🇧 \<a href="#english">English\</a>
-\</p>
+**[🇩🇪 Deutsch](#deutsch) | [🇬🇧 English](#english)**
 
 ---
 
-\<a id="deutsch">\</a>
+<a id="deutsch"></a>
 
 # 🇩🇪 Deutsch
 
@@ -96,7 +83,7 @@ Besonderes Augenmerk liegt auf:
 - Umlauten und internationalen Schriftzeichen
 - Groß- und Kleinschreibung
 - Sonderzeichen
-- Abkürzungen wie A.I., S.W\.A.T., C.S.I. und F.B.I.
+- Abkürzungen wie A.I., S.W.A.T., C.S.I. und F.B.I.
 - Mehrdeutigen Dateinamen
 - Vorhandenen Bildersammlungen
 
@@ -281,7 +268,7 @@ Bitte vor dem Hochladen von Logdateien persönliche API-Schlüssel und andere ve
 
 ---
 
-\<a id="english">\</a>
+<a id="english"></a>
 
 # 🇬🇧 English
 
@@ -344,7 +331,7 @@ Special attention is given to:
 - Accented letters and international characters
 - Uppercase and lowercase characters
 - Special characters
-- Abbreviations such as A.I., S.W\.A.T., C.S.I. and F.B.I.
+- Abbreviations such as A.I., S.W.A.T., C.S.I. and F.B.I.
 - Ambiguous filenames
 - Existing artwork collections
 
@@ -553,18 +540,10 @@ Original copyright and attribution notices must be preserved. Redistribution rig
 
 ---
 
-\<p align="center">
-&#x20; \<b>❤️ Developed for the Enigma2 community ❤️\</b>
-\</p>
+### ❤️ Developed for the Enigma2 community
 
-\<h2 align="center">speedy_xtraEvent\</h2>
+**speedy_xtraEvent — More than just a TV programme.**
 
-\<h3 align="center">More than just a TV programme.\</h3>
+Enjoy your receiver. Enjoy your skin. Enjoy speedy_xtraEvent.
 
-\<p align="center">   Enjoy your receiver.\<br>   Enjoy your skin.\<br>   Enjoy speedy_xtraEvent. \</p>
-
-\<p align="center">
-&#x20; \<a href="[https://github.com/speedy005/speedy_xtraEvent](https://github.com/speedy005/speedy_xtraEvent)">
-&#x20;   \<img src="[https://img.shields.io/badge/Made_with_passion_by-speedy005-gold?style=for-the-badge](https://img.shields.io/badge/Made_with_passion_by-speedy005-gold?style=for-the-badge)">
-&#x20; \</a>
-\</p>
+[![Made with passion by speedy005](https://img.shields.io/badge/Made_with_passion_by-speedy005-gold?style=for-the-badge)](https://github.com/speedy005/speedy_xtraEvent)
