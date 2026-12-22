@@ -215,6 +215,21 @@ class speedy_xtraPoster(Renderer):
     def _poster_path(self, title):
         return "{}/{}.jpg".format(self._poster_dir(), title)
 
+    def _existing_poster_path(self, expected):
+        # Preserve exact matches; accept only a unique case-insensitive match.
+        if os.path.exists(expected):
+            return expected
+        directory, filename = os.path.split(expected)
+        try:
+            matches = [os.path.join(directory, name)
+                       for name in os.listdir(directory)
+                       if name.lower() == filename.lower()]
+            if len(matches) == 1 and os.path.isfile(matches[0]):
+                return matches[0]
+        except (OSError, UnicodeError):
+            pass
+        return expected
+
     def _dummy_path(self, title):
         return "{}/{}.jpg".format(self._dummy_dir(), title)
 
@@ -460,7 +475,7 @@ class speedy_xtraPoster(Renderer):
 
         self._ensure_dirs()
 
-        if os.path.exists(dest):
+        if os.path.exists(self._existing_poster_path(dest)):
             logout(data="poster already exists, skip download")
             return
 
@@ -556,6 +571,7 @@ class speedy_xtraPoster(Renderer):
                 return
 
             pstrNm = self._poster_path(evntNm)
+            pstrNm = self._existing_poster_path(pstrNm)
             logout(data="poster expected path={}".format(pstrNm))
             logout(data="poster exists={}".format(os.path.exists(pstrNm)))
 

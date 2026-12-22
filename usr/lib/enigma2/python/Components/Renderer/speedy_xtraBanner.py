@@ -39,9 +39,12 @@ REGEX = re.compile(
     r'\sح\s*\d+|'  # Entfernt arabische Episodennummern
     r'\sج\s*\d+|'  # Entfernt arabische Staffelangaben
     r'\sم\s*\d+|'  # Entfernt weitere Staffelangaben
-    r'\d+$',       # Entfernt Zahlen am Ende
+    r'\d+$',       # Nur fuer die bisherige Rueckfalloption
     re.DOTALL
 )
+
+# Gleiche Titelbereinigung, jedoch ohne Entfernen abschliessender Zahlen.
+REGEX_KEEP_NUMBERS = re.compile(REGEX.pattern.rsplit('|', 1)[0], re.DOTALL)
 
 class speedy_xtraBanner(Renderer):
 
@@ -62,25 +65,25 @@ class speedy_xtraBanner(Renderer):
                     if event:
                         evnt = event.getEventName()
 
-                        # hier live: entfernen
-                        Name = evnt.replace('\xc2\x86', '').replace('\xc2\x87', '').replace("live: ", "").replace("LIVE ", "")
-                        evnt = Name.replace("live: ", "").replace("LIVE ", "").replace("LIVE: ", "").replace("live ",
-                                                                                                             "")
-                        #logout(data="name live rausnehmen")
-                        #logout(data=Name)
+                        # Live-Kennzeichnungen entfernen.
+                        evnt = evnt.replace('\xc2\x86', '').replace('\xc2\x87', '')
+                        evnt = re.sub(r'^live\s*:?\s+', '', evnt, flags=re.IGNORECASE).strip()
 
-                        # hier versuch name nur vor dem :
-                        #name1 = evnt.split(": ", 1)
-                        #Name = name1[0]
-                        #logout(data="name   : abtrennen ")
-                        #logout(data=Name)
-
-                        evnt = Name
-                        # -------------------------------
-
-                        evntNm = REGEX.sub('', evnt).strip()
-                        pstrNm = "{}speedy_xtraEvent/banner/{}.jpg".format(pathLoc, evntNm)
-                        if os.path.exists(pstrNm):
+                        # Zuerst den vollstaendigen Titel suchen (z.B. Bad Santa 2).
+                        # Danach bereinigen, aber Filmnummern erhalten.
+                        # Zuletzt die bisherige Bereinigung als Rueckfall verwenden.
+                        banner_dir = os.path.join(pathLoc, 'speedy_xtraEvent', 'banner')
+                        candidates = (evnt, REGEX_KEEP_NUMBERS.sub('', evnt).strip(),
+                                      REGEX.sub('', evnt).strip())
+                        pstrNm = ''
+                        for evntNm in candidates:
+                            if not evntNm or '/' in evntNm or '\\' in evntNm:
+                                continue
+                            candidate = os.path.join(banner_dir, evntNm + '.jpg')
+                            if os.path.isfile(candidate):
+                                pstrNm = candidate
+                                break
+                        if pstrNm:
                             size = self.instance.size()
                             self.picload = ePicLoad()
                             sc = AVSwitch().getFramebufferScale()
@@ -97,8 +100,8 @@ class speedy_xtraBanner(Renderer):
                             self.instance.hide()
                     else:
                         self.instance.hide()
-                except:
-                    pass
+                except Exception:
+                    self.instance.hide()
             else:
                 self.instance.hide()
                 return
