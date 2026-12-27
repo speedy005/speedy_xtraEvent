@@ -133,6 +133,8 @@ def remove_tree(path):
 
 def remove_file(path):
     os.remove(checked(path))
+    if path.lower().endswith(_ART_EXT):
+        images_changed()
 
 
 def clear_images():
@@ -428,6 +430,91 @@ def defer(owner, work, done, network=False):
     timer.start(25, True)
 
 
+
+# PNGs live here because the 8.0 updater accepts only already managed paths.
+_SIGNAL_PNG = {
+    True: 'iVBORw0KGgoAAAANSUhEUgAAAEAAAABACAYAAACqaXHeAAABCUlEQVR42u2WMQrCQBQFnyJ4CzsvZzoDHkLQLrmcnbews7Cx2E1CdmH2kzdtsjgZWXiSMcaY7bKjBUo4vW5HSU9Jl4nXBkn9+3z/pB4e6I8o5DHz8ZLU6fdHd6mHe/oLCukWvpeNFD1AMQ5AC9A4AC1A4wC0AI0D0AI0TUzhGps+dABV2PRraeUKFG/66AEwHIAWoHEAWoDGAWgBGgegBWiqTmFy0zcRQOCmX0vtK4Bt+lYChMMBaAEaB6AFaByAFqBxAFqAJjmFI276qgEUcNOvJXcFwm362gE2gwPQAjQOQAvQOAAtQOMAtACNA9ACNLkA48LzQ9BzswGuU4f+frwPes4YY4yR9AVIqi/uuPAG6wAAAABJRU5ErkJggg==',
+    False: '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',
+}
+
+
+def _signal_image(connected):
+    from base64 import b64decode
+    from enigma import loadPNG
+    with tempfile.NamedTemporaryFile(suffix='.png') as image:
+        image.write(b64decode(_SIGNAL_PNG[connected]))
+        image.flush()
+        return loadPNG(image.name)
+
+
+def _probe_connection():
+    try:
+        online()
+        return True
+    except OSError:
+        # Some ISPs block external DNS. Try HTTPS transport independently.
+        try:
+            socket.create_connection(('1.1.1.1', 443), 2).close()
+            return True
+        except OSError:
+            return False
+
+
+class NetworkStatus(object):
+    """One outstanding check per visible main screen, with GUI-only painting."""
+    def __init__(self, screen):
+        from enigma import eTimer
+        self.icon = screen['int_statu']
+        self.images = {}
+        self.active = False
+        self.closed = False
+        self.timer = eTimer()
+        bind_timer(self, self.timer, self.refresh)
+        screen.onShow.append(self.start)
+        screen.onHide.append(self.pause)
+        screen.onClose.append(self.close)
+
+    def start(self):
+        if self.closed or self.active or self.icon.instance is None:
+            return
+        self.active = True
+        self.icon.hide()
+        self.refresh()
+
+    def refresh(self):
+        if self.active and getattr(self, '_speedy_task', None) is None:
+            defer(self, _probe_connection, self.display, True)
+
+    def display(self, connected):
+        if not self.active:
+            return
+        self.timer.start(30000 if connected else 10000, True)
+        if connected is None or self.icon.instance is None:
+            # Queue saturation is not evidence that the network is down.
+            return
+        if connected not in self.images:
+            image = _signal_image(connected)
+            if image is None:
+                self.icon.hide()
+                return
+            self.images[connected] = image
+        self.icon.instance.setScale(1)
+        self.icon.instance.setPixmap(self.images[connected])
+        self.icon.show()
+
+    def pause(self):
+        self.active = False
+        self.timer.stop()
+        cancel_task(self)
+
+    def close(self):
+        self.closed = True
+        self.active = False
+        stop_timers(self)
+        self.images.clear()
+        self.icon = None
+
+
 def check_connection(owner, offline_text):
     def check():
         online()
@@ -675,3 +762,267 @@ def send_ui(owner, method, *args):
             if getattr(owner, '_speedy_mail', None) is mailbox:
                 messages.pop(key, None)
                 messages[key] = (method, args)
+
+# The cache contains metadata directories as well as artwork. Never follow links.
+_ART_DIRS = ('poster', 'backdrop', 'banner', 'logo', 'casts', 'EMC', 'mSearch')
+_ART_EXT = ('.jpg', '.jpeg', '.png', '.webp', '.gif', '.bmp', '.avif', '.tiff', '.tif')
+_art_revision = object()
+
+
+def images_changed():
+    global _art_revision
+    _art_revision = object()
+
+
+def _art_root(base):
+    if not base or not os.path.isabs(base) or '..' in base.split(os.sep):
+        return None
+    root = os.path.join(os.path.normpath(base), NAME)
+    if os.path.realpath(root) != root or not os.path.isdir(root):
+        return None
+    if base.rstrip('/') != '/tmp' and not storage_ready(root):
+        return None
+    return root
+
+
+def _artwork(root, cancelled, folders=None):
+    device = os.stat(root).st_dev
+    stack = [root]
+    while stack and not cancelled.is_set():
+        folder = stack.pop()
+        if os.path.realpath(folder) != folder or os.lstat(folder).st_dev != device:
+            continue
+        rel = os.path.relpath(folder, root)
+        with os.scandir(folder) as entries:
+            if rel in _ART_DIRS:
+                yield rel, None
+            for entry in entries:
+                if cancelled.is_set():
+                    return
+                if entry.is_symlink():
+                    continue
+                if entry.is_dir(follow_symlinks=False):
+                    if folder != root or folders is None or entry.name in folders:
+                        stack.append(entry.path)
+                elif (folders is None or folder != root) and entry.name.lower().endswith(_ART_EXT):
+                    if entry.is_file(follow_symlinks=False) and entry.stat(follow_symlinks=False).st_size:
+                        yield rel, entry.path
+
+
+def _count_images(base, cancelled):
+    root = _art_root(base)
+    if root is None:
+        return None
+    totals, details = {}, {}
+    for rel, path in _artwork(root, cancelled):
+        top = rel.split(os.sep, 1)[0]
+        totals[top] = totals.get(top, 0) + int(path is not None)
+        if path and rel != top:
+            details[rel] = details.get(rel, 0) + 1
+    if cancelled.is_set():
+        return None
+    order = {name: index for index, name in enumerate(_ART_DIRS)}
+    rows = sorted(totals.items(), key=lambda item: (order.get(item[0], 99), item[0].casefold()))
+    return rows, sorted(details.items()), sum(totals.values())
+
+
+def _art_pages(rows):
+    # Bound text by conservative glyph widths. Continue long paths on later lines.
+    import unicodedata
+    pages, page = [], []
+    for path, number in rows:
+        lines, text, units = [], '', 0
+        for char in path:
+            if not char.isprintable() or char == '\\':
+                char = ' '
+            width = 1 if char.isascii() and char.islower() else 2
+            if char in 'mw' or unicodedata.east_asian_width(char) in ('W', 'F'):
+                width = 2
+            if units + width > 28:
+                lines.append(text)
+                units, text = 0, ''
+            text += char
+            units += width
+        lines.append(text)
+        if len(page) + len(lines) > 7 and page:
+            pages.append(page)
+            page = []
+        for i, line in enumerate(lines):
+            if len(page) == 7:
+                pages.append(page)
+                page = []
+            page.append((line, str(number) if i == len(lines) - 1 else ''))
+    if page:
+        pages.append(page)
+    return pages or [[]]
+
+
+class ImageStats(object):
+    def __init__(self, screen, language):
+        from Components.Label import Label
+        from enigma import eTimer
+        with open(resource('update.json'), encoding='utf-8') as stream:
+            strings = json.load(stream)
+        self.text = strings.get(language, strings['en'])
+        self.screen = screen
+        self.visible = self.closed = self.detail = False
+        self.page = 0
+        self.data = None
+        self.pages = ([[]], [[]])
+        self.timer = eTimer()
+        self.turn = eTimer()
+        self.cancelled = threading.Event()
+        bind_timer(self, self.timer, self.tick)
+        bind_timer(self, self.turn, self.advance)
+        for key in ['art_title', 'art_total', 'art_page'] + [
+                'art_%s%d' % (key, i) for i in range(7) for key in ('name', 'count')]:
+            screen[key] = Label('')
+        screen.onLayoutFinish.append(self.show)
+        screen.onShow.append(self.show)
+        screen.onHide.append(self.hide)
+        screen.onClose.append(self.close)
+
+    def show(self):
+        if self.closed or self.visible:
+            return
+        self.visible = True
+        self.revision = None
+        self.timer.start(1500, False)
+        self.tick()
+
+    def tick(self):
+        if not self.visible or getattr(self, '_speedy_task', None):
+            return
+        base = config.plugins.speedy_xtraEvent.loc.value
+        if self.revision is _art_revision and self.base == base and time.monotonic() < self.until:
+            return
+        if getattr(self, 'base', None) != base:
+            self.data = None
+            self.detail = False
+            self.pages = ([[]], [[]])
+            self.paint()
+        self.base = base
+        self.revision = _art_revision
+        self.cancelled = threading.Event()
+        defer(self, partial(_scan_pages, base, self.cancelled), self.done)
+
+    def done(self, result):
+        if not self.visible:
+            return
+        if self.base != config.plugins.speedy_xtraEvent.loc.value or self.revision is not _art_revision:
+            self.revision = None
+            return
+        self.until = time.monotonic() + (60 if result else 10)
+        if result is None:
+            self.data, self.pages = '-', ([[]], [[]])
+        else:
+            self.data, self.pages = result
+        if not self.pages[1][0]:
+            self.detail = False
+        self.paint()
+
+    def paint(self):
+        pages = self.pages[int(self.detail)]
+        self.page %= len(pages)
+        rows = pages[self.page]
+        self.screen['art_title'].setText(self.text['art_details' if self.detail else 'art_total'])
+        self.screen['art_total'].setText('' if self.detail else ('…' if self.data is None else str(self.data)))
+        self.screen['art_page'].setText('%d/%d' % (self.page + 1, len(pages)) if len(pages) > 1 else '')
+        for i in range(7):
+            label, value = rows[i] if i < len(rows) else ('', '')
+            self.screen['art_name%d' % i].setText(label)
+            self.screen['art_count%d' % i].setText(value)
+        self.turn.stop()
+        if len(pages) > 1 and self.visible:
+            self.turn.start(6000, True)
+
+    def advance(self):
+        if self.visible:
+            self.page += 1
+            self.paint()
+
+    def toggle(self):
+        self.detail = not self.detail
+        self.page = 0
+        self.paint()
+
+    def hide(self):
+        self.visible = False
+        self.cancelled.set()
+        self.timer.stop()
+        self.turn.stop()
+        cancel_task(self)
+
+    def close(self):
+        self.closed = True
+        self.hide()
+        stop_timers(self)
+        if getattr(self, "cleaning", False):
+            cancel_task(self.cleanup_task)
+        self.screen = None
+
+
+def _scan_pages(base, cancelled):
+    result = _count_images(base, cancelled)
+    if result is None or cancelled.is_set():
+        return None
+    rows, details, total = result
+    return total, (_art_pages(rows), _art_pages(details))
+
+
+def _clean_artwork(root, folders, broken):
+    if not storage_ready(root) or os.path.normpath(cache()) != os.path.normpath(root):
+        return None
+    if broken:
+        from PIL import Image, UnidentifiedImageError
+    removed = 0
+    try:
+        for folder, path in _artwork(os.path.normpath(root), threading.Event(), folders):
+            if not path or folder.split(os.sep, 1)[0] not in folders:
+                continue
+            before = os.lstat(path)
+            if not stat.S_ISREG(before.st_mode) or before.st_nlink != 1:
+                continue
+            if broken:
+                if not path.lower().endswith(('.png', '.jpeg', '.jpg')):
+                    continue
+                try:
+                    with Image.open(path) as image:
+                        image.verify()
+                    continue
+                except (UnidentifiedImageError, SyntaxError):
+                    pass
+                except OSError:
+                    continue
+            if os.path.realpath(path) != path or (os.lstat(path).st_ino, os.lstat(path).st_mtime_ns) != (before.st_ino, before.st_mtime_ns):
+                continue
+            remove_file(path)
+            removed += 1
+        return removed
+    finally:
+        images_changed()
+
+
+def request_cleanup(owner, root, folders=_ART_DIRS, broken=False):
+    from Screens.MessageBox import MessageBox
+    stats = owner._art_stats
+    if getattr(stats, 'cleaning', False):
+        return
+    def finished(count):
+        stats.cleaning = False
+        if not stats.closed:
+            owner['info'].setText(stats.text['art_error'] if count is None else
+                                  stats.text['art_removed'] + ' ' + str(count))
+            stats.revision = None
+            stats.tick()
+    def confirm(answer):
+        if answer and not stats.closed and not getattr(stats, 'cleaning', False):
+            stats.cleaning = True
+            stats.cleanup_task = _CleanupTask()
+            defer(stats.cleanup_task, partial(_clean_artwork, root, folders, broken), finished)
+    owner.session.openWithCallback(confirm, MessageBox,
+        stats.text['art_broken' if broken else 'art_clear'], MessageBox.TYPE_YESNO, default=False)
+
+
+class _CleanupTask(object):
+    pass

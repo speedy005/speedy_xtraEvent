@@ -24,7 +24,13 @@
     "local_hash": "Local SHA256 mismatch. Operation stopped.",
     "release_changed": "GitHub release changed since confirmation. Check again.",
     "target_hash": "Target manifest mismatch. Update refused.",
-    "unreadable": "Cannot read local file safely. Operation stopped."
+    "unreadable": "Cannot read local file safely. Operation stopped.",
+    "art_total": "Total images",
+    "art_details": "Subfolders",
+    "art_removed": "Images removed",
+    "art_error": "Check storage",
+    "art_clear": "Delete images in the plugin artwork folders?",
+    "art_broken": "Remove damaged images?"
   },
   "de": {
     "installed": "Installiert",
@@ -51,7 +57,13 @@
     "local_hash": "SHA256 lokaler Dateien weicht ab. Vorgang abgebrochen.",
     "release_changed": "GitHub-Release seit der Bestätigung geändert. Bitte neu prüfen.",
     "target_hash": "Zielmanifest passt nicht zum Programmstand. Update abgelehnt.",
-    "unreadable": "Lokale Datei nicht sicher lesbar. Vorgang abgebrochen."
+    "unreadable": "Lokale Datei nicht sicher lesbar. Vorgang abgebrochen.",
+    "art_total": "Bilder gesamt",
+    "art_details": "Unterordner",
+    "art_removed": "Bilder entfernt",
+    "art_error": "Speicher prüfen",
+    "art_clear": "Bilder in den Bildordnern des Plugins löschen?",
+    "art_broken": "Defekte Bilder entfernen?"
   },
   "tr": {
     "installed": "Kurulu",
@@ -78,7 +90,13 @@
     "local_hash": "Yerel SHA256 uyuşmuyor. İşlem durduruldu.",
     "release_changed": "GitHub sürümü onaydan sonra değişti. Yeniden kontrol edin.",
     "target_hash": "Hedef dosya listesi uyuşmuyor. Güncelleme reddedildi.",
-    "unreadable": "Yerel dosya güvenle okunamadı. İşlem durduruldu."
+    "unreadable": "Yerel dosya güvenle okunamadı. İşlem durduruldu.",
+    "art_total": "Toplam görsel",
+    "art_details": "Alt klasörler",
+    "art_removed": "Silinen görseller",
+    "art_error": "Depolamayı kontrol edin",
+    "art_clear": "Eklenti klasörlerindeki görseller silinsin mi?",
+    "art_broken": "Bozuk görseller silinsin mi?"
   },
   "ru": {
     "installed": "Установлено",
@@ -105,7 +123,13 @@
     "local_hash": "SHA256 локальных файлов не совпадает. Операция прервана.",
     "release_changed": "Релиз GitHub изменился после подтверждения. Проверьте снова.",
     "target_hash": "Целевой манифест не совпадает. Обновление отклонено.",
-    "unreadable": "Нельзя безопасно прочитать файл. Операция прервана."
+    "unreadable": "Нельзя безопасно прочитать файл. Операция прервана.",
+    "art_total": "Всего картинок",
+    "art_details": "Подпапки",
+    "art_removed": "Удалено изображений",
+    "art_error": "Проверьте накопитель",
+    "art_clear": "Удалить картинки из папок плагина?",
+    "art_broken": "Удалить повреждённые изображения?"
   },
   "ar": {
     "installed": "المثبت",
@@ -132,7 +156,13 @@
     "local_hash": "بصمة SHA256 للملفات المحلية غير مطابقة. توقفت العملية.",
     "release_changed": "تغير إصدار GitHub بعد التأكيد. أعد الفحص.",
     "target_hash": "قائمة ملفات الإصدار المستهدف غير مطابقة. رُفض التحديث.",
-    "unreadable": "تعذرت قراءة الملف المحلي بأمان. توقفت العملية."
+    "unreadable": "تعذرت قراءة الملف المحلي بأمان. توقفت العملية.",
+    "art_total": "إجمالي الصور",
+    "art_details": "المجلدات الفرعية",
+    "art_removed": "الصور المحذوفة",
+    "art_error": "تحقق من التخزين",
+    "art_clear": "حذف الصور من مجلدات الإضافة؟",
+    "art_broken": "حذف الصور التالفة؟"
   },
   "fr": {
     "installed": "Installé",
@@ -159,7 +189,13 @@
     "local_hash": "SHA256 local incorrect. Opération arrêtée.",
     "release_changed": "La version GitHub a changé depuis la confirmation. Revérifiez.",
     "target_hash": "Manifeste cible incompatible. Mise à jour refusée.",
-    "unreadable": "Lecture sécurisée du fichier impossible. Opération arrêtée."
+    "unreadable": "Lecture sécurisée du fichier impossible. Opération arrêtée.",
+    "art_total": "Total des images",
+    "art_details": "Sous-dossiers",
+    "art_removed": "Images supprimées",
+    "art_error": "Vérifier le stockage",
+    "art_clear": "Supprimer les images des dossiers du plugin ?",
+    "art_broken": "Supprimer les images endommagées ?"
   },
   "es": {
     "installed": "Instalada",
@@ -186,7 +222,13 @@
     "local_hash": "SHA256 local incorrecto. Operación cancelada.",
     "release_changed": "La versión de GitHub cambió tras la confirmación. Verifica de nuevo.",
     "target_hash": "Manifiesto de destino incompatible. Actualización rechazada.",
-    "unreadable": "No se puede leer el archivo de forma segura. Operación cancelada."
+    "unreadable": "No se puede leer el archivo de forma segura. Operación cancelada.",
+    "art_total": "Total de imágenes",
+    "art_details": "Subcarpetas",
+    "art_removed": "Imágenes borradas",
+    "art_error": "Revisar almacenamiento",
+    "art_clear": "¿Borrar las imágenes de las carpetas del plugin?",
+    "art_broken": "¿Borrar las imágenes dañadas?"
   },
   "it": {
     "installed": "Installata",
@@ -213,7 +255,13 @@
     "local_hash": "SHA256 locale diverso. Operazione interrotta.",
     "release_changed": "Release GitHub cambiata dopo la conferma. Ricontrolla.",
     "target_hash": "Manifest di destinazione incompatibile. Aggiornamento rifiutato.",
-    "unreadable": "Lettura sicura del file impossibile. Operazione interrotta."
+    "unreadable": "Lettura sicura del file impossibile. Operazione interrotta.",
+    "art_total": "Totale immagini",
+    "art_details": "Sottocartelle",
+    "art_removed": "Immagini eliminate",
+    "art_error": "Verifica memoria",
+    "art_clear": "Eliminare le immagini delle cartelle del plugin?",
+    "art_broken": "Rimuovere le immagini danneggiate?"
   },
   "pt": {
     "installed": "Instalada",
@@ -240,7 +288,13 @@
     "local_hash": "SHA256 local incorreto. Operação interrompida.",
     "release_changed": "A versão do GitHub mudou após a confirmação. Verifique novamente.",
     "target_hash": "Manifesto de destino incompatível. Atualização recusada.",
-    "unreadable": "Não foi possível ler o arquivo com segurança. Operação interrompida."
+    "unreadable": "Não foi possível ler o arquivo com segurança. Operação interrompida.",
+    "art_total": "Total de imagens",
+    "art_details": "Subpastas",
+    "art_removed": "Imagens eliminadas",
+    "art_error": "Verificar armazenamento",
+    "art_clear": "Eliminar as imagens das pastas do plugin?",
+    "art_broken": "Eliminar imagens danificadas?"
   },
   "pl": {
     "installed": "Zainstalowano",
@@ -267,7 +321,13 @@
     "local_hash": "Niezgodna suma SHA256 plików lokalnych. Operacja przerwana.",
     "release_changed": "Wydanie GitHub zmieniono po potwierdzeniu. Sprawdź ponownie.",
     "target_hash": "Niezgodny manifest docelowy. Aktualizacja odrzucona.",
-    "unreadable": "Nie można bezpiecznie odczytać pliku. Operacja przerwana."
+    "unreadable": "Nie można bezpiecznie odczytać pliku. Operacja przerwana.",
+    "art_total": "Liczba obrazów",
+    "art_details": "Podfoldery",
+    "art_removed": "Usunięte obrazy",
+    "art_error": "Sprawdź pamięć",
+    "art_clear": "Usunąć obrazy z folderów wtyczki?",
+    "art_broken": "Usunąć uszkodzone obrazy?"
   },
   "el": {
     "installed": "Εγκατεστημένη",
@@ -294,6 +354,12 @@
     "local_hash": "Ασυμφωνία SHA256 τοπικών αρχείων. Η ενέργεια διακόπηκε.",
     "release_changed": "Η έκδοση GitHub άλλαξε μετά την επιβεβαίωση. Ελέγξτε ξανά.",
     "target_hash": "Ασυμφωνία αρχείων προορισμού. Η ενημέρωση απορρίφθηκε.",
-    "unreadable": "Αδυναμία ασφαλούς ανάγνωσης αρχείου. Η ενέργεια διακόπηκε."
+    "unreadable": "Αδυναμία ασφαλούς ανάγνωσης αρχείου. Η ενέργεια διακόπηκε.",
+    "art_total": "Σύνολο εικόνων",
+    "art_details": "Υποφάκελοι",
+    "art_removed": "Διαγραμμένες εικόνες",
+    "art_error": "Ελέγξτε τον χώρο",
+    "art_clear": "Διαγραφή εικόνων από τους φακέλους του πρόσθετου;",
+    "art_broken": "Διαγραφή κατεστραμμένων εικόνων;"
   }
 }

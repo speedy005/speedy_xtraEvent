@@ -308,6 +308,7 @@ class speedy_xtraEventDownloads(Screen):
         self[key].setText(value)
 
     def _finish_report(self, report):
+        _sxe.images_changed()
         self['info2'].setText(report)
         Screen.show(self)
 
@@ -2188,6 +2189,7 @@ class speedy_xtraEventDownloads(Screen):
             logout(data="report ausgabe ende 1")
             logout(data="report ausgabe ende 2")
             self.brokenImageRemove()
+            _sxe.images_changed()
             logout(data="report ausgabe ende 3")
             self.brokenInfoRemove()
             logout(data="report ausgabe ende 4")

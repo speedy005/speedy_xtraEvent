@@ -522,7 +522,9 @@ class speedy_xtraEvent(Screen, ConfigListScreen):
         self['status'] = Label()
         self['info'] = Label()
         self['testver'] = Label(version)
-        self['int_statu'] = Label()
+        self['int_statu'] = Pixmap()
+        self._signal = _sxe.NetworkStatus(self)
+        self._art_stats = _sxe.ImageStats(self, lang)
         self['help'] = StaticText()
 
         _sxe.async_messages(self, receive=False)
@@ -532,7 +534,7 @@ class speedy_xtraEvent(Screen, ConfigListScreen):
         self.onLayoutFinish.append(self.intCheck)
 
     def intCheck(self):
-        _sxe.check_connection(self, lng.get(lang, '68'))
+        self._signal.start()
 
     # def getFolderSizeMB(self, folder_path):
         # try:
@@ -759,6 +761,9 @@ class speedy_xtraEvent(Screen, ConfigListScreen):
         if config.plugins.speedy_xtraEvent.onoff.value:
             list = [(_(lng.get(lang, '50')), self.brokenImageRemove), (_(lng.get(lang, '73')), self.removeImagesAll),\
             (_(lng.get(lang, "75")), self.update), (_(lng.get(lang, '35')), self.exit)]
+            stats = self._art_stats
+            if stats.pages[1][0]:
+                list.insert(0, (stats.text['art_total' if stats.detail else 'art_details'], stats.toggle))
             self.session.openWithCallback(self.menuCallback, ChoiceBox, title=_('speedy_xtraEvent...'), list=list)
         else:
             self.exit()

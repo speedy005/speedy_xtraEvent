@@ -76,5 +76,18 @@
     "pt": "Corrigida a falha no openATV ao abrir o menu principal, a pesquisa manual e as transferências. Os títulos mostram a versão instalada.",
     "ru": "Устранён сбой openATV при открытии главного меню, ручного поиска и загрузок. Заголовки показывают установленную версию.",
     "tr": "openATV ana menü, elle arama ve indirme ekranlarındaki açılış hatası giderildi. Başlıklar yüklü sürümü gösterir."
+  },
+  "8.1": {
+    "ar": "تظهر أيقونة PNG لحالة الاتصال بجانب رقم الإصدار وتتحدث تلقائيًا في الخلفية. تم الاحتفاظ بإصلاح بدء التشغيل من الإصدار 8.0. يتم تحديث عدد الصور في كل مجلد والمجموع في الخلفية. يمكن عرض المجلدات الفرعية من القائمة.",
+    "de": "Der Hauptbildschirm zeigt die Verbindung als PNG neben der Version. Der Status aktualisiert sich automatisch im Hintergrund. Der Startfix aus 8.0 bleibt erhalten. Die Bildstatistik zeigt die Anzahl je Ordner und die Gesamtsumme. Unterordner sind im Menü abrufbar.",
+    "el": "Εικονίδιο PNG δίπλα στην έκδοση δείχνει την κατάσταση σύνδεσης. Αυτόματη ανανέωση στο παρασκήνιο. Διατηρείται η διόρθωση εκκίνησης της έκδοσης 8.0. Ο αριθμός εικόνων ανά φάκελο και το σύνολο ενημερώνονται στο παρασκήνιο. Οι υποφάκελοι εμφανίζονται στο μενού.",
+    "en": "The main screen shows a PNG connection indicator beside the version. Status refreshes automatically in the background. The 8.0 startup fix is retained. Image counts per folder and the total refresh in the background. Select Subfolders in the menu for details.",
+    "es": "Un icono PNG junto a la versión indica la conexión. Actualización automática en segundo plano. Se mantiene la corrección de inicio de la versión 8.0. El recuento por carpeta y el total se actualizan en segundo plano. Consulte las subcarpetas en el menú.",
+    "fr": "Une icône PNG à côté de la version indique la connexion. Actualisation automatique en arrière-plan. Le correctif de démarrage 8.0 est conservé. Le nombre d’images par dossier et le total sont actualisés en arrière-plan. Les sous-dossiers sont accessibles dans le menu.",
+    "it": "Un’icona PNG accanto alla versione indica la connessione. Aggiornamento automatico in background. La correzione di avvio della versione 8.0 è mantenuta. Il conteggio per cartella e il totale si aggiornano in background. Le sottocartelle sono disponibili nel menu.",
+    "pl": "Ikona PNG obok wersji pokazuje stan połączenia. Stan odświeża się automatycznie w tle. Zachowano poprawkę uruchamiania z wersji 8.0. Liczby obrazów w folderach i suma są odświeżane w tle. Podfoldery są dostępne w menu.",
+    "pt": "Um ícone PNG junto à versão indica a ligação. Atualização automática em segundo plano. Mantém-se a correção de arranque da versão 8.0. A contagem por pasta e o total são atualizados em segundo plano. Consulte as subpastas no menu.",
+    "ru": "Значок PNG рядом с версией показывает состояние соединения и обновляется в фоновом режиме. Исправление запуска из версии 8.0 сохранено. Количество изображений по папкам и общая сумма обновляются в фоне. Подпапки доступны в меню.",
+    "tr": "Sürümün yanındaki PNG simgesi bağlantı durumunu gösterir. Durum arka planda otomatik yenilenir. 8.0 başlatma düzeltmesi korundu. Klasör başına görsel sayısı ve toplam arka planda güncellenir. Alt klasörler menüde gösterilir."
   }
 }
