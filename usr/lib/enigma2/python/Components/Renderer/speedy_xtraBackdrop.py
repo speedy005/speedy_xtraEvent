@@ -7,7 +7,7 @@
 from __future__ import absolute_import
 from Plugins.Extensions.speedy_xtraEvent import compat as _sxe
 from Components.Renderer.Renderer import Renderer
-from enigma import ePixmap, loadJPG, eServiceCenter
+from enigma import ePixmap, loadJPG, loadPNG, eServiceCenter
 from Components.config import config
 
 import os
@@ -25,39 +25,14 @@ from os import remove
 from os.path import isfile
 
 dir_path = "/tmp/speedy_xtraEvent"
-
-try:
-    if not os.path.exists(dir_path):
-        os.makedirs(dir_path)
-        print("Directory has been created:", dir_path)
-    else:
-        print("Directory already exists:", dir_path)
-except Exception as e:
-    print("Error creating directory:", e)
-
 myfile = dir_path + "/backdrop.log"
-if isfile(myfile):
-    remove(myfile)
-
-logstatus = "off"
-if config.plugins.speedy_xtraEvent.logFiles.value == True:
-    logstatus = "on"
-else:
-    logstatus = "off"
-
 
 def write_log(msg):
-    if logstatus == 'on':
-        try:
-            with open(myfile, "a") as log:
-                log.write(datetime.now().strftime("%Y/%d/%m, %H:%M:%S.%f") + ": " + str(msg) + "\n")
-        except:
-            pass
+    _sxe.log(myfile, msg)
 
 
 def logout(data):
-    if logstatus == 'on':
-        write_log(data)
+    write_log(data)
 
 
 logout(data="start backdrop renderer")
@@ -69,11 +44,6 @@ paths = (
     '/usr/share/enigma2/picon/', '/picon/', '/media/sda1/picon/',
     '/media/sda2/picon/', '/media/sda3/picon/'
 )
-for path in paths:
-    if os.path.isdir(path):
-        piconPath = path
-        break
-
 # --------------------------- APIs -------------------------------
 if config.plugins.speedy_xtraEvent.tmdbAPI.value != "":
     tmdb_api = config.plugins.speedy_xtraEvent.tmdbAPI.value
@@ -191,15 +161,7 @@ def unmark_backdrop_download_active(key):
         logout(data="unmark_backdrop_download_active error={}".format(err))
 
 
-class speedy_xtraBackdrop(Renderer):
-    GUI_WIDGET = ePixmap
-
-    def __init__(self):
-        Renderer.__init__(self)
-        self.last_name = ""
-
-    # --------------------------- helpers -------------------------------
-
+class _Provider(object):
     def _search_language(self):
         try:
             from Components.Language import language
@@ -237,31 +199,6 @@ class speedy_xtraBackdrop(Renderer):
         except Exception as err:
             logout(data="mkdir backdrop dir error: {}".format(err))
 
-    def _show_backdrop(self, backdrop_path):
-        try:
-            if self.instance and os.path.exists(backdrop_path):
-                _sxe.set_pixmap(self.instance, loadJPG(backdrop_path))
-                self.instance.setScale(1)
-                self.instance.show()
-                logout(data="backdrop shown: {}".format(backdrop_path))
-                return True
-        except Exception as err:
-            logout(data="show backdrop error: {}".format(err))
-        return False
-
-    def _show_dummy(self, title):
-        try:
-            dummy = self._dummy_path(title)
-            if os.path.exists(dummy):
-                _sxe.set_pixmap(self.instance, loadJPG(dummy))
-                self.instance.setScale(1)
-                self.instance.show()
-                logout(data="dummy shown: {}".format(dummy))
-                return True
-        except Exception as err:
-            logout(data="show dummy error: {}".format(err))
-        return False
-
     def _is_ondemand_enabled(self):
         try:
             return config.plugins.speedy_xtraEvent.onDemandBackdropDownload.value
@@ -272,31 +209,9 @@ class speedy_xtraBackdrop(Renderer):
         try:
             logout(data="download file url={}".format(url))
             r = requests.get(url, stream=True, allow_redirects=True, timeout=(5, 10), headers=headers)
-            if r.status_code != 200:
-                logout(data="download file bad status={}".format(r.status_code))
-                return False
-
-            with open(dest, 'wb') as f:
-                f.write(r.content)
-
-            if os.path.exists(dest) and os.path.getsize(dest) > 0:
-                logout(data="download file saved={}".format(dest))
-                return True
-
-            logout(data="download file saved empty")
-            try:
-                os.remove(dest)
-            except:
-                pass
-            return False
-
+            return _sxe.store_image(r, dest)
         except Exception as err:
             logout(data="download file error: {}".format(err))
-            try:
-                if os.path.exists(dest):
-                    os.remove(dest)
-            except:
-                pass
             return False
 
     def _tmdb_download(self, title, dest):
@@ -471,129 +386,89 @@ class speedy_xtraBackdrop(Renderer):
 
     # --------------------------- renderer -------------------------------
 
+
+class speedy_xtraBackdrop(_sxe.RenderJobs, Renderer, _Provider):
+    GUI_WIDGET = ePixmap
+
+    def __init__(self):
+        Renderer.__init__(self)
+        self.last_name = ""
+
+    # --------------------------- helpers -------------------------------
+
+
     def changed(self, what):
-        logout(data="changed called")
-        try:
-            logout(data="changed what={}".format(what))
-        except:
-            pass
-
-        if not self.instance:
-            logout(data="no instance")
+        if (what[0] != self.CHANGED_CLEAR and getattr(self, '_speedy_task', None)
+                and self.instance and self.source.event
+                and self.last_name == self._clean_title(self.source.event.getEventName())):
             return
+        _sxe.RenderJobs.changed(self, what)
 
-        if what[0] == self.CHANGED_CLEAR:
-            logout(data="changed clear")
-            self.instance.hide()
-            return
-
-        evnt = ''
-        pstrNm = ''
-        evntNm = ''
-
-        try:
-            event = self.source.event
-            logout(data="event={}".format(event))
-
-            if not event:
-                logout(data="no event")
-                self.showPicon()
-                return
-
-            evnt = event.getEventName()
-            logout(data="event raw={}".format(evnt))
-
-            if not evnt:
-                logout(data="empty event name")
-                self.showPicon()
-                return
-
-            evntNm = self._clean_title(evnt)
-            logout(data="event cleaned={}".format(evntNm))
-
-            if not evntNm:
-                logout(data="clean title empty")
-                self.showPicon()
-                return
-
-            if should_skip_event(evntNm):
-                logout(data="speedy_xtraBackdrop skipped event={}".format(evntNm))
-                self.showPicon()
-                return
-
-            pstrNm = self._backdrop_path(evntNm)
-            logout(data="backdrop expected path={}".format(pstrNm))
-            logout(data="backdrop exists={}".format(os.path.exists(pstrNm)))
-
-            if os.path.exists(pstrNm):
-                self.last_name = evntNm
-                self._show_backdrop(pstrNm)
-                return
-
-            if self._show_dummy(evntNm):
-                logout(data="dummy displayed")
-            else:
-                logout(data="no dummy available")
-                self.showPicon()
-
-            if not self._is_ondemand_enabled():
-                logout(data="speedy_xtraBackdrop on-demand backdrop download disabled")
-                return
-
-            download_key = build_backdrop_download_key(evntNm)
-            if not try_mark_backdrop_download_active(download_key):
-                logout(data="speedy_xtraBackdrop download already active for {}".format(evntNm))
-                return
-
-            def run_backdrop_download():
-                try:
-                    self._download_backdrop(evntNm, pstrNm)
-                except Exception as err:
-                    logout(data="run_backdrop_download error={}".format(err))
-                finally:
-                    unmark_backdrop_download_active(download_key)
-                    logout(data="speedy_xtraBackdrop cleared active download for {}".format(evntNm))
-
-            start_new_thread(run_backdrop_download, ())
-
-        except Exception as err:
-            logout(data="changed error={}".format(err))
+    def _changed(self, what):
+        event = self.source.event
+        title = self._clean_title(event.getEventName()) if event else ''
+        if not title or should_skip_event(title):
+            self._shown_key = None
+            self.last_name = ''
             self.showPicon()
             return
+        if title != self.last_name:
+            self.instance.hide()
+        self.last_name = title
+        provider = _Provider()
+        dest = provider._backdrop_path(title)
+        dummy = provider._dummy_path(title)
+        previous = self._shown_key
 
-    def showPicon(self):
-        logout(data="show Picon")
-        ref = ""
-        ChNm = ""
+        def lookup():
+            image = _sxe.read_image(dest, False, previous)
+            if image:
+                return image, True
+            return _sxe.read_image(dummy, False, previous), False
+
+        def display(found):
+            image, hit = found or (None, False)
+            if self._paint(image, loadJPG):
+                logout(data="backdrop shown: {}".format(image[0][0]))
+            else:
+                self.showPicon(None if hit else download)
+                return
+            if not hit:
+                download()
+
+        def download():
+            if not provider._is_ondemand_enabled():
+                return
+            key = build_backdrop_download_key(title)
+            def fetch():
+                if try_mark_backdrop_download_active(key):
+                    try:
+                        provider._download_backdrop(title, dest)
+                    finally:
+                        unmark_backdrop_download_active(key)
+                return _sxe.read_image(dest, False)
+            self._request(fetch, lambda result: result and self._paint(result, loadJPG), True)
+
+        self._request(lookup, display)
+
+    def showPicon(self, after=None):
+        names = []
         try:
             import NavigationInstance
             ref = NavigationInstance.instance.getCurrentlyPlayingServiceReference()
-            ChNm = eServiceCenter.getInstance().info(ref).getName(ref)
-            ChNm = ChNm.replace('\xc2\x86', '').replace('\xc2\x87', '')
-            ChNm = ChNm.lower().replace('&', 'and').replace('+', 'plus').replace('*', 'star').replace(' ', '').replace('.', '')
-
-            picName = "{}{}.png".format(piconPath, ChNm)
-            picName = picName.strip()
-            if os.path.exists(picName):
-                self.instance.setScale(2)
-                self.instance.setPixmapFromFile(picName)
-                self.instance.setAlphatest(2)
-                self.instance.show()
-
-            elif not os.path.exists(picName):
-                picName = "{}{}.png".format(piconPath, str(ref).replace(':', '_'))
-                picName = picName.replace('_.png', '.png')
-                if os.path.exists(picName):
-                    self.instance.setScale(2)
-                    self.instance.setPixmapFromFile(picName)
-                    self.instance.setAlphatest(2)
-                    self.instance.show()
-                else:
-                    picName = _sxe.resource("pic/picon_default.png")
-                    self.instance.setScale(2)
-                    self.instance.setPixmapFromFile(picName)
-                    self.instance.setAlphatest(2)
-                    self.instance.show()
+            channel = eServiceCenter.getInstance().info(ref).getName(ref)
+            channel = _sxe.event_title(channel).lower().replace('&', 'and').replace('+', 'plus')
+            names = [channel.replace('*', 'star').replace(' ', '').replace('.', '') + '.png',
+                     (str(ref).replace(':', '_') + '.png').replace('_.png', '.png')]
         except Exception as err:
-            with open("/tmp/speedy_xtra_error.log", "a+") as f:
-                f.write("speedy_xtraBackdrop(Renderer) /picon, %s\n\n" % err)
+            logout(data=str(err))
+        def find():
+            folder = next((p for p in paths if os.path.isdir(p)), None)
+            files = [os.path.join(folder, n) for n in names if '/' not in n] if folder else []
+            return _sxe.first_image(files + [_sxe.resource('pic/picon_default.png')])
+        def display(image):
+            if self._paint(image, loadPNG, 2):
+                self.instance.setAlphatest(2)
+            if after:
+                after()
+        self._request(find, display)

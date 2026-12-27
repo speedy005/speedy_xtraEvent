@@ -26,36 +26,14 @@ from os import remove
 from os.path import isfile
 
 dir_path = "/tmp/speedy_xtraEvent"
-
-try:
-    if not os.path.exists(dir_path):
-        os.makedirs(dir_path)
-except Exception as e:
-    print("speedy_xtraPoster: error creating log dir:", e)
-
 myfile = dir_path + "/poster.log"
-if isfile(myfile):
-    remove(myfile)
-
-logstatus = "off"
-if config.plugins.speedy_xtraEvent.logFiles.value == True:
-    logstatus = "on"
-else:
-    logstatus = "off"
-
 
 def write_log(msg):
-    if logstatus == 'on':
-        try:
-            with open(myfile, "a") as log:
-                log.write(datetime.now().strftime("%Y/%d/%m, %H:%M:%S.%f") + ": " + str(msg) + "\n")
-        except:
-            pass
+    _sxe.log(myfile, msg)
 
 
 def logout(data):
-    if logstatus == 'on':
-        write_log(data)
+    write_log(data)
 
 
 logout(data="speedy_xtraPoster start")
@@ -179,15 +157,7 @@ def unmark_poster_download_active(key):
         logout(data="unmark_poster_download_active error={}".format(err))
 
 
-class speedy_xtraPoster(Renderer):
-    GUI_WIDGET = ePixmap
-
-    def __init__(self):
-        Renderer.__init__(self)
-        self.last_name = ""
-
-    # --------------------------- helpers -------------------------------
-
+class _Provider(object):
     def _search_language(self):
         try:
             from Components.Language import language
@@ -240,31 +210,6 @@ class speedy_xtraPoster(Renderer):
         except Exception as err:
             logout(data="mkdir poster dir error: {}".format(err))
 
-    def _show_poster(self, poster_path):
-        try:
-            if self.instance and os.path.exists(poster_path):
-                _sxe.set_pixmap(self.instance, loadJPG(poster_path))
-                self.instance.setScale(1)
-                self.instance.show()
-                logout(data="poster shown: {}".format(poster_path))
-                return True
-        except Exception as err:
-            logout(data="show poster error: {}".format(err))
-        return False
-
-    def _show_dummy(self, title):
-        try:
-            dummy = self._dummy_path(title)
-            if os.path.exists(dummy):
-                _sxe.set_pixmap(self.instance, loadJPG(dummy))
-                self.instance.setScale(1)
-                self.instance.show()
-                logout(data="dummy shown: {}".format(dummy))
-                return True
-        except Exception as err:
-            logout(data="show dummy error: {}".format(err))
-        return False
-
     def _is_ondemand_enabled(self):
         try:
             return config.plugins.speedy_xtraEvent.onDemandPosterDownload.value
@@ -301,31 +246,9 @@ class speedy_xtraPoster(Renderer):
         try:
             logout(data="download file url={}".format(url))
             r = requests.get(url, stream=True, allow_redirects=True, timeout=(5, 10), headers=headers)
-            if r.status_code != 200:
-                logout(data="download file bad status={}".format(r.status_code))
-                return False
-
-            with open(dest, 'wb') as f:
-                f.write(r.content)
-
-            if os.path.exists(dest) and os.path.getsize(dest) > 0:
-                logout(data="download file saved={}".format(dest))
-                return True
-
-            logout(data="download file saved empty")
-            try:
-                os.remove(dest)
-            except:
-                pass
-            return False
-
+            return _sxe.store_image(r, dest)
         except Exception as err:
             logout(data="download file error: {}".format(err))
-            try:
-                if os.path.exists(dest):
-                    os.remove(dest)
-            except:
-                pass
             return False
 
     def _tmdb_download(self, title, dest):
@@ -520,93 +443,62 @@ class speedy_xtraPoster(Renderer):
 
     # --------------------------- renderer -------------------------------
 
+
+class speedy_xtraPoster(_sxe.RenderJobs, Renderer, _Provider):
+    GUI_WIDGET = ePixmap
+
+    def __init__(self):
+        Renderer.__init__(self)
+        self.last_name = ""
+
+    # --------------------------- helpers -------------------------------
+
+
     def changed(self, what):
-        logout(data="changed called")
-        try:
-            logout(data="changed what={}".format(what))
-        except:
-            pass
-
-        if not self.instance:
-            logout(data="no instance")
+        if (what[0] != self.CHANGED_CLEAR and getattr(self, '_speedy_task', None)
+                and self.instance and self.source.event
+                and self.last_name == self._clean_title(self.source.event.getEventName())):
             return
+        _sxe.RenderJobs.changed(self, what)
 
-        if what[0] == self.CHANGED_CLEAR:
-            logout(data="changed clear")
+    def _changed(self, what):
+        event = self.source.event
+        title = self._clean_title(event.getEventName()) if event else ''
+        if not title or should_skip_event(title):
+            self._shown_key = None
+            self.last_name = ''
             self.instance.hide()
             return
+        if title != self.last_name:
+            self.instance.hide()
+        self.last_name = title
+        provider = _Provider()
+        dest = provider._poster_path(title)
+        dummy = provider._dummy_path(title)
+        previous = self._shown_key
 
-        evnt = ''
-        pstrNm = ''
-        evntNm = ''
+        def lookup():
+            image = _sxe.read_image(dest, True, previous)
+            if image:
+                return image, True
+            return _sxe.read_image(dummy, False, previous), False
 
-        try:
-            event = self.source.event
-            logout(data="event={}".format(event))
-
-            if not event:
-                logout(data="no event")
-                self.instance.hide()
-                return
-
-            evnt = event.getEventName()
-            logout(data="event raw={}".format(evnt))
-
-            if not evnt:
-                logout(data="empty event name")
-                self.instance.hide()
-                return
-
-            evntNm = self._clean_title(evnt)
-            logout(data="event cleaned={}".format(evntNm))
-
-            if not evntNm:
-                logout(data="clean title empty")
-                self.instance.hide()
-                return
-
-            if should_skip_event(evntNm):
-                logout(data="speedy_xtraPoster skipped event={}".format(evntNm))
-                self.instance.hide()
-                return
-
-            pstrNm = self._poster_path(evntNm)
-            pstrNm = self._existing_poster_path(pstrNm)
-            logout(data="poster expected path={}".format(pstrNm))
-            logout(data="poster exists={}".format(os.path.exists(pstrNm)))
-
-            if os.path.exists(pstrNm):
-                self.last_name = evntNm
-                self._show_poster(pstrNm)
-                return
-
-            if self._show_dummy(evntNm):
-                logout(data="dummy displayed")
+        def display(found):
+            image, hit = found or (None, False)
+            if self._paint(image, loadJPG):
+                logout(data="poster shown: {}".format(image[0][0]))
             else:
                 self.instance.hide()
-                logout(data="no dummy available")
-
-            if not self._is_ondemand_enabled():
-                logout(data="speedy_xtraPoster on-demand poster download disabled")
+            if hit or not provider._is_ondemand_enabled():
                 return
+            key = build_poster_download_key(title)
+            def fetch():
+                if try_mark_poster_download_active(key):
+                    try:
+                        provider._download_poster(title, dest)
+                    finally:
+                        unmark_poster_download_active(key)
+                return _sxe.read_image(dest, True)
+            self._request(fetch, lambda result: result and self._paint(result, loadJPG), True)
 
-            download_key = build_poster_download_key(evntNm)
-            if not try_mark_poster_download_active(download_key):
-                logout(data="speedy_xtraPoster download already active for {}".format(evntNm))
-                return
-
-            def run_poster_download():
-                try:
-                    self._download_poster(evntNm, pstrNm)
-                except Exception as err:
-                    logout(data="run_poster_download error={}".format(err))
-                finally:
-                    unmark_poster_download_active(download_key)
-                    logout(data="speedy_xtraPoster cleared active download for {}".format(evntNm))
-
-            start_new_thread(run_poster_download, ())
-
-        except Exception as err:
-            logout(data="changed error={}".format(err))
-            self.instance.hide()
-            return
+        self._request(lookup, display)

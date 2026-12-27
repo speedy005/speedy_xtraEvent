@@ -25,50 +25,14 @@ from os import remove
 from os.path import isfile
 ########################### log file loeschen ##################################
 dir_path = "/tmp/speedy_xtraEvent"
-
-try:
-    if not os.path.exists(dir_path):
-        os.makedirs(dir_path)
-        print("Directory has been created:", dir_path)
-    else:
-        print("Directory already exists:", dir_path)
-except Exception as e:
-    print("Error creating directory:", e)
-
-
-
-
-myfile=dir_path + "/star.log"
-## If file exists, delete it ##
-if isfile(myfile):
-    remove(myfile)
-
-
-logstatus = "off"
-if config.plugins.speedy_xtraEvent.logFiles.value == True:
-    logstatus = "on"
-else:
-    logstatus = "off"
-
-
-# ________________________________________________________________________________
+myfile = dir_path + "/star.log"
 
 def write_log(msg):
-    if logstatus == ('on'):
-        with open(myfile, "a") as log:
+    _sxe.log(myfile, msg)
 
-            log.write(datetime.now().strftime("%Y/%d/%m, %H:%M:%S.%f") + ": " + msg + "\n")
-
-            return
-    return
-
-# ****************************  test ON/OFF Logfile ************************************************
 
 def logout(data):
-    if logstatus == ('on'):
-        write_log(data)
-        return
-    return
+    write_log(data)
 
 # ----------------------------- This is what the command must look like to write to the file.  ------------------------------
 logout(data="start speedy_xtraStar")
@@ -102,7 +66,7 @@ def get_star_rating_from_json(data):
 
     return None
 
-class speedy_xtraStar(VariableValue, Renderer):
+class speedy_xtraStar(_sxe.RenderJobs, VariableValue, Renderer):
     GUI_WIDGET = eWidget
 
     def __init__(self):
@@ -125,7 +89,7 @@ class speedy_xtraStar(VariableValue, Renderer):
         self.skinAttributes = attribs
         return Renderer.applySkin(self, desktop, screen)
 
-    def changed(self, what):
+    def _changed(self, what):
         if not self.instance:
             return
 
@@ -158,20 +122,21 @@ class speedy_xtraStar(VariableValue, Renderer):
 
             rating_files = get_star_json_candidates(pathLoc, evntNm, prefer_tmdb=prefer_tmdb)
 
-            rating_value = None
+            def find():
+                for path in rating_files:
+                    rating = get_star_rating_from_json(_sxe.json_data(path))
+                    if rating is not None:
+                        return rating
+            self._request(find, self._show_stars)
+        except Exception:
+            self._clear_view()
 
-            for rating_json in rating_files:
-                if os.path.exists(rating_json):
-                    try:
-                        with open(rating_json) as f:
-                            data = json.load(f)
+    def _clear_view(self):
+        if self.star:
+            self.star.hide()
 
-                        rating_value = get_star_rating_from_json(data)
-                        if rating_value is not None:
-                            break
-                    except:
-                        pass
-
+    def _show_stars(self, rating_value):
+        try:
             if rating_value is None:
                 self.star.hide()
                 return
@@ -184,12 +149,12 @@ class speedy_xtraStar(VariableValue, Renderer):
 
             self.star.setValue(rtng)
 
-            if self.pxmp is None or self.pxmp == "":
-                _sxe.set_pixmap(self.star, loadPNG(star))
-                self.star.setBackgroundPixmap(loadPNG(starBackgrund))
-            else:
-                _sxe.set_pixmap(self.star, loadPNG(self.pxmp))
-                self.star.setBackgroundPixmap(loadPNG(starBackgrund))
+            background = loadPNG(starBackgrund)
+            if not background:
+                self.star.hide()
+                return
+            _sxe.set_pixmap(self.star, loadPNG(self.pxmp or star))
+            self.star.setBackgroundPixmap(background)
 
             self.star.move(ePoint(0, 0))
             self.star.resize(eSize(self.szX, self.szY))
@@ -200,6 +165,8 @@ class speedy_xtraStar(VariableValue, Renderer):
         except:
             self.star.hide()
             return
+
+    _child_widgets = ('star',)
 
     def GUIcreate(self, parent):
         self.instance = eWidget(parent)

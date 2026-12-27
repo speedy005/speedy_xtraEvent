@@ -22,66 +22,27 @@ from os.path import isfile
 
 ########################### log file loeschen ##################################
 dir_path = "/tmp/speedy_xtraEvent"
-
-try:
-    if not os.path.exists(dir_path):
-        os.makedirs(dir_path)
-        print("Directory has been created:", dir_path)
-    else:
-        print("Directory already exists:", dir_path)
-except Exception as e:
-    print("Error creating directory:", e)
-
-myfile=dir_path + "/EmcBackdrop.log"
-## If file exists, delete it ##
-if isfile(myfile):
-    remove(myfile)
-############################## File copieren ############################################
-# fuer py2 die int und str anweisung raus genommen und das Grad zeichen
-
-###########################  log file anlegen ##################################
-# kitte888 logfile anlegen die eingabe in logstatus
-
-
-
-logstatus = "off"
-if config.plugins.speedy_xtraEvent.logFiles.value == True:
-    logstatus = "on"
-else:
-    logstatus = "off"
-
-
-# ________________________________________________________________________________
+myfile = dir_path + "/EmcBackdrop.log"
 
 def write_log(msg):
-    if logstatus == ('on'):
-        with open(myfile, "a") as log:
+    _sxe.log(myfile, msg)
 
-            log.write(datetime.now().strftime("%Y/%d/%m, %H:%M:%S.%f") + ": " + msg + "\n")
-
-            return
-    return
-
-# ****************************  test ON/OFF Logfile ************************************************
 
 def logout(data):
-    if logstatus == ('on'):
-        write_log(data)
-        return
-    return
+    write_log(data)
 
 # ----------------------------- so muss das commando aussehen , um in den file zu schreiben  ------------------------------
 logout(data="start")
 
 pathLoc = _sxe.base_directory()
 
-class speedy_xtraEmcBackdrop(Renderer):
+class speedy_xtraEmcBackdrop(_sxe.RenderJobs, Renderer):
 
     def __init__(self):
         Renderer.__init__(self)
 
     GUI_WIDGET = ePixmap
-    def changed(self, what):
+    def _changed(self, what):
         if not self.instance:
             return
         else:
@@ -107,14 +68,7 @@ class speedy_xtraEmcBackdrop(Renderer):
                         pstrNm = "{}speedy_xtraEvent/EMC/{}-backdrop.jpg".format(pathLoc, movieNm.strip())
                         logout(data=str(pstrNm))
 
-                        if os.path.exists(pstrNm):
-                            self.instance.setScale(2)
-                            _sxe.set_pixmap(self.instance, loadJPG(pstrNm))
-                            self.instance.show()
-                        else:
-                            self.instance.setScale(2)
-                            _sxe.set_pixmap(self.instance, loadJPG(_sxe.resource("pic/noMovie.jpg")))
-                            self.instance.show()
+                        self._images([pstrNm, _sxe.resource("pic/noMovie.jpg")], loadJPG, 2)
                     else:
                         self.instance.hide()
                 except Exception as err:

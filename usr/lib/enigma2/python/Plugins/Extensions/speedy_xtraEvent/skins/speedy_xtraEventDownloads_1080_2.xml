@@ -1,4 +1,4 @@
-<screen name="speedy_xtraEventDownloads" position="0,0" size="1920,1080" title="speedy_xtraEvent 7.5" flags="wfNoBorder" backgroundColor="#00000000" transparent="0">
+<screen name="speedy_xtraEventDownloads" position="0,0" size="1920,1080" title="speedy_xtraEvent 7.8" flags="wfNoBorder" backgroundColor="#00000000" transparent="0">
   <ePixmap pixmap="{2}/pic/speedy_xtra_fhd3.png" zPosition="-2" scale="1" alphatest="blend" position="0,0" size="1920,1080" />
   <eLabel position="1254,126" size="615,335" zPosition="-1" backgroundColor="#0016212c" />
   <widget source="Title" transparent="1" zPosition="2" foregroundColor="#c5c5c5" backgroundColor="#23262e" render="Label" valign="center" halign="left" position="63,48" size="938,60" font="Regular;38" />

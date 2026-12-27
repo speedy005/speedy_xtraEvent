@@ -1,4 +1,4 @@
-<screen name="speedy_xtraEventManualSearch" position="0,0" size="1280,720" title="speedy_xtraEvent 7.5" backgroundColor="transparent" flags="wfNoBorder">
+<screen name="speedy_xtraEventManualSearch" position="0,0" size="1280,720" title="speedy_xtraEvent 7.8" backgroundColor="transparent" flags="wfNoBorder">
   <eLabel backgroundColor="{1}" zPosition="-2" position="28,26" size="776,666" />
   <eLabel backgroundColor="{0}" zPosition="-1" position="28,26" size="776,50" />
   <eLabel backgroundColor="{1}" zPosition="-2" position="825,26" size="430,666" />
@@ -18,6 +18,7 @@
   <widget source="key_blue" transparent="1" zPosition="2" foregroundColor="#ffffff" backgroundColor="#30000000" halign="center" render="Label" valign="center" noWrap="1" position="545,636" size="239,36" font="Regular;17" />
   <eLabel backgroundColor="#3494f0" position="545,676" size="239,6" />
   <widget name="config" transparent="0" zPosition="2" foregroundColor="#ffffff" backgroundColor="{1}" backgroundColorSelected="{0}" foregroundColorSelected="#ffffff" scrollbarMode="showOnDemand" valign="center" itemHeight="30" scrollbarWidth="6" position="42,130" size="740,400" font="Regular;18" valueFont="Regular;18" />
+  <widget name="HelpWindow" conditional="HelpWindow" position="768,96" size="1,1" transparent="1" />
   <widget source="session.CurrentService" transparent="1" zPosition="2" backgroundColor="30000000" valign="center" render="Label" position="42,81" size="740,40" font="Regular;21">
     <convert type="ServiceName">Name</convert>
   </widget>

@@ -22,63 +22,19 @@ from os import remove
 from os.path import isfile
 
 
-
 ########################### log file loeschen ##################################
 
 import os
 ########################### log file loeschen ##################################
 dir_path = "/tmp/speedy_xtraEvent"
-
-try:
-    if not os.path.exists(dir_path):
-        os.makedirs(dir_path)
-        print("Verzeichnis wurde erstellt:", dir_path)
-    else:
-        print("Verzeichnis existiert bereits:", dir_path)
-except Exception as e:
-    print("Fehler beim Erstellen des Verzeichnisses:", e)
-
-
-
-
-myfile=dir_path + "/EmcStar.log"
-## If file exists, delete it ##
-if isfile(myfile):
-    remove(myfile)
-############################## File copieren ############################################
-# fuer py2 die int und str anweisung raus genommen und das Grad zeichen
-
-###########################  log file anlegen ##################################
-# kitte888 logfile anlegen die eingabe in logstatus
-
-
-
-logstatus = "off"
-if config.plugins.speedy_xtraEvent.logFiles.value == True:
-    logstatus = "on"
-else:
-    logstatus = "off"
-
-
-# ________________________________________________________________________________
+myfile = dir_path + "/EmcStar.log"
 
 def write_log(msg):
-    if logstatus == ('on'):
-        with open(myfile, "a") as log:
-
-            log.write(datetime.now().strftime("%Y/%d/%m, %H:%M:%S.%f") + ": " + msg + "\n")
-
-            return
-    return
-
-# ****************************  test ON/OFF Logfile ************************************************
+    _sxe.log(myfile, msg)
 
 
 def logout(data):
-    if logstatus == ('on'):
-        write_log(data)
-        return
-    return
+    write_log(data)
 
 
 # ----------------------------- so muss das commando aussehen , um in den file zu schreiben  ------------------------------
@@ -121,7 +77,7 @@ REGEX = re.compile(
         r'\d+$'                     # Entfernt Zahlen am Ende
         , re.DOTALL)
 
-class speedy_xtraStarEmc(VariableValue, Renderer):
+class speedy_xtraStarEmc(_sxe.RenderJobs, VariableValue, Renderer):
     def __init__(self):
         logout(data="init")
         Renderer.__init__(self)
@@ -130,60 +86,24 @@ class speedy_xtraStarEmc(VariableValue, Renderer):
         self.__end = 100
 
     GUI_WIDGET = eSlider
-    def changed(self, what):
-        logout(data="changed")
-        rtng = 0
-        if what[0] == self.CHANGED_CLEAR:
-            (self.range, self.value) = ((0, 1), 0)
+    def _clear_view(self):
+        (self.range, self.value) = ((0, 1), 0)
+
+    def _changed(self, what):
+        event = self.source.event
+        if not event:
+            self._clear_view()
             return
+        title = REGEX.sub('', event.getEventName()).strip()
+        path = "{}speedy_xtraEvent/EMC/{}-info.json".format(pathLoc, title)
+        self._request(lambda: _sxe.json_data(path), self._rating)
+
+    def _rating(self, data):
         try:
-            event = ""
-            evntNm = ""
-            evnt = ""
-            event = self.source.event
-            if event:
-                evnt = event.getEventName()
-                logout(data="Eventname-evnt")
-                logout(data=str(evnt))
-                evntNm = REGEX.sub('', evnt).strip()
-                logout(data=str(evntNm))
-                logout(data="start pathloc")
-                logout(data=str(pathLoc))
-                rating_json = "{}speedy_xtraEvent/EMC/{}-info.json".format(pathLoc, evntNm)
-                logout(data="path json")
-                logout(data=str(rating_json))
-                if os.path.exists(rating_json):
-                    logout(data="json vorhanden")
-
-                    with open(rating_json) as f:
-                        logout(data="json vorhanden open file")
-                        #rating = json.load(f)['imdbRating']
-                        data = json.load(f)
-                        #logout(data=str(data))
-                        logout(data="json vorhanden open file 1")
-                        rating = data['results'][0]['vote_average']
-                        logout(data="json vorhanden open file 2")
-                        logout(data=str(rating))
-
-                    if rating:
-                        logout(data="json wert vorhanden")
-                        rtng = int(10*(float(rating)))
-                        logout(data=str(rtng))
-                    else:
-                        logout(data="json wert nicht vorhanden")
-                        rtng = 0
-                else:
-                    logout(data="json nicht vorhanden")
-
-                    rtng = 0
-            else:
-                rtng = 0
-        except:
-            pass
-        range = 100
-        value = rtng
-
-        (self.range, self.value) = ((0, range), value)
+            score = max(0, min(100, int(10 * float(data['results'][0]['vote_average']))))
+        except (KeyError, IndexError, TypeError, OverflowError, ValueError):
+            score = 0
+        self.range, self.value = (0, 100), score
 
     def postWidgetCreate(self, instance):
         logout(data="postWidgetCreate")

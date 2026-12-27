@@ -1,4 +1,4 @@
-<screen name="speedy_xtraEventManualSearch" position="0,0" size="1280,720" title="speedy_xtraEvent 7.5" backgroundColor="transparent" flags="wfNoBorder">
+<screen name="speedy_xtraEventManualSearch" position="0,0" size="1280,720" title="speedy_xtraEvent 7.8" backgroundColor="transparent" flags="wfNoBorder">
   <ePixmap pixmap="{2}/pic/speedy_xtra_hd3.png" zPosition="-2" scale="1" alphatest="blend" position="0,0" size="1280,720" />
   <widget source="Title" transparent="1" zPosition="2" foregroundColor="#c5c5c5" backgroundColor="#23262e" render="Label" valign="center" halign="left" position="42,32" size="625,40" font="Regular;25" />
   <widget name="testver" transparent="1" zPosition="2" foregroundColor="#ffffff" backgroundColor="{0}" halign="right" valign="center" position="670,32" size="112,40" font="Regular;22" />
@@ -11,6 +11,7 @@
   <widget source="key_yellow" transparent="1" zPosition="2" foregroundColor="#c5c5c5" backgroundColor="#23262e" halign="center" render="Label" valign="center" noWrap="1" position="326,636" size="215,36" font="Regular;17" />
   <widget source="key_blue" transparent="1" zPosition="2" foregroundColor="#c5c5c5" backgroundColor="#23262e" halign="center" render="Label" valign="center" noWrap="1" position="545,636" size="239,36" font="Regular;17" />
   <widget name="config" transparent="0" zPosition="2" foregroundColor="#c5c5c5" backgroundColor="{1}" backgroundColorSelected="{0}" foregroundColorSelected="#ffffff" scrollbarMode="showOnDemand" valign="center" itemHeight="30" scrollbarWidth="6" position="40,130" size="745,400" font="Regular;18" valueFont="Regular;18" selectionPixmap="{2}/pic/sel_speedy_xtra_hd3.png" />
+  <widget name="HelpWindow" conditional="HelpWindow" position="768,96" size="1,1" transparent="1" />
   <widget source="session.CurrentService" transparent="1" zPosition="2" backgroundColor="#23262e" valign="center" render="Label" position="42,81" size="740,40" font="Regular;21">
     <convert type="ServiceName">Name</convert>
   </widget>

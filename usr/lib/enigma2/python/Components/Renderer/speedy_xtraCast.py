@@ -5,6 +5,7 @@
 # position="80,455" size="154,462" zPosition="1" backgroundColor="background" transparent="1" />
 
 from __future__ import absolute_import
+from Plugins.Extensions.speedy_xtraEvent import compat as _sxe
 from Components.Renderer.Renderer import Renderer
 from enigma import ePoint, eWidget, eSize, eLabel, gFont, ePixmap, eEPGCache, loadJPG
 from skin import parseColor
@@ -28,60 +29,20 @@ from Plugins.Extensions.speedy_xtraEvent.speedy_xtraTitleHelper import *
 import os
 ########################### log file loeschen ##################################
 dir_path = "/tmp/speedy_xtraEvent"
-
-try:
-    if not os.path.exists(dir_path):
-        os.makedirs(dir_path)
-        print("Directory has been created:", dir_path)
-    else:
-        print("Directory already exists:", dir_path)
-except Exception as e:
-    print("Error creating directory:", e)
-
-myfile=dir_path + "/cast.log"
-## If file exists, delete it ##
-if isfile(myfile):
-    remove(myfile)
-############################## File copieren ############################################
-# fuer py2 die int und str anweisung raus genommen und das Grad zeichen
-
-###########################  log file anlegen ##################################
-# kitte888 logfile anlegen die eingabe in logstatus
-
-
-
-logstatus = "on"
-if config.plugins.speedy_xtraEvent.logFiles.value == True:
-    logstatus = "on"
-else:
-    logstatus = "off"
-
-
-# ________________________________________________________________________________
+myfile = dir_path + "/cast.log"
 
 def write_log(msg):
-    if logstatus == ('on'):
-        with open(myfile, "a") as log:
-
-            log.write(datetime.now().strftime("%Y/%d/%m, %H:%M:%S.%f") + ": " + msg + "\n")
-
-            return
-    return
-
-# ****************************  test ON/OFF Logfile ************************************************
+    _sxe.log(myfile, msg)
 
 
 def logout(data):
-    if logstatus == ('on'):
-        write_log(data)
-        return
-    return
+    write_log(data)
 
 
 logout(data="class speedy_xtraCast")
 logout(data=str(config.plugins.speedy_xtraEvent.logFiles.value))
 
-class speedy_xtraCast(Renderer):
+class speedy_xtraCast(_sxe.RenderJobs, Renderer):
     def __init__(self):
         logout(data="init")
         Renderer.__init__(self)
@@ -110,12 +71,6 @@ class speedy_xtraCast(Renderer):
         logout(data=str(self.pigpos))
         logout(data=str(self.namepos))
 
-        # Übergabe einer Variable
-        from Plugins.Extensions.speedy_xtraEvent.speedy_xtra_event_name import eventname
-        Name = "Max Mustermann"
-        result = eventname(Name)
-        logout(data="name aus eventname import")
-        logout(data=str(result))
 
     def applySkin(self, desktop, screen):
         logout(data="applySkin     hier vom skin die daten holen")
@@ -155,7 +110,7 @@ class speedy_xtraCast(Renderer):
         return Renderer.applySkin(self, desktop, screen)
 
     GUI_WIDGET = eWidget
-    def changed(self, what):
+    def _changed(self, what):
         logout(data="changed start mit Nummer")
 
         if not self.instance:
@@ -212,112 +167,87 @@ class speedy_xtraCast(Renderer):
                 logout(data="castsFolder")
                 logout(data=str(castsFolder))
 
-                if os.path.isdir(castsFolder):
-                    logout(data="file vorhanden")
-                    #castFiles = sorted(os.listdir(castsFolder))
-                    castFiles = sorted([f for f in os.listdir(castsFolder) if f.lower().endswith('.jpg')])
-                    logout(data="list files")
-                    logout(data=str(castFiles))
-                    if castFiles:
-                        try:
-                            cf = castFiles[self.castNamenumber]
-                            logout(data="cf")
-                            logout(data=str(cf))
-                        except:
-                            return
+                number = self.castNamenumber
+                def find():
+                    files = sorted(n for n in os.listdir(castsFolder) if n.lower().endswith(('.jpg', '.jpeg', '.png')))
+                    if -len(files) <= number < len(files):
+                        cf = files[number]
+                        return cf, _sxe.read_image(os.path.join(castsFolder, cf))
+                self._request(find, self._show_cast)
+            except Exception as error:
+                logout(data=str(error))
 
+    def _clear_view(self):
+        self.castName.hide()
+        self.castNamePic.hide()
+        self.castCaracter.hide()
 
-                        logout(data="------------------------------ Orginal csx: {}, csy: {}".format(self.csx, self.csy))
-
-                        # --------------------------------- hier Pig ---------------------------------------------------
-                        # Das Bild wird mit setPixmapFromFile geladen
-                        self.castNamePic.setPixmapFromFile("{}/{}".format(castsFolder, cf))
-                        logout(data="namePic")
-                        logout(data=str(self.castNamePic.setPixmapFromFile))
-
-                        # Die Größe wird durch resize festgelegt
-                        # self.csx: Breite des Bildes.
-                        # self.csy // 2: Höhe des Bildes (hälfte der gesamten Bildschirmhöhe).
-                        #self.castNamePic.resize(eSize(self.csx, self.pigsize))
-                        self.castNamePic.resize(eSize(self.csx, self.csy // 2))
-                        # Das Bild wird oben positioniert
-                        logout(data="----------------------------- csx: {}, pigsize: {}".format(self.csx, self.pigsize))
-                        self.castNamePic.move(ePoint(0, self.pigpos))
-                        logout(data="----------------------------- pigpos Y: {}".format(self.pigpos))
-
-                        self.castNamePic.setTransparent(1)
-                        self.castNamePic.setZPosition(3)
-                        self.castNamePic.setScale(1)
-                        self.castNamePic.setAlphatest(2)
-                        self.castNamePic.show()
-
-                        # ---------------------------- hier der Name --------------------------------------------------
-                        # so ist der Filename , 00_Archie Madekwe(Jann Mardenborough).jpg
-                        # Der Name und CaracterName wird aus dem Dateinamen extrahiert
-                        # Entfernt die Dateiendung .jpg mit [:-4].
-                        # Schneidet die ersten 3 Zeichen ab mit [3:].
-                        # Trennt den Hauptnamen vor dem ersten (.
-                        # Trennt den Text in der Klammer () und entfernt die Klammern.
-                        cCrctr = cf[:-4][3:].split("(")[1].replace(")", "")
-                        logout(data="charcter")
-                        logout(data=str(cCrctr))
-                        cName = " ".join(cf[:-4][3:].split("(")[0].split())
-                        logout(data="name")
-                        logout(data=str(cName))
-                        self.castName.setText(cName)
-                        # ------------------------------- name aufsetzen -----------------------------------------------
-                        self.castName.setBackgroundColor(parseColor(self.backgroundColor))
-                        self.castName.setForegroundColor(parseColor(self.castNameColor))
-                        logout(data="----------------------------- csx: {}, namesize: {}".format(self.csx, self.namesize))
-                        self.castName.resize(eSize(self.csx, self.namesize))
-                        logout(data="----------------------------- name position Y: {}".format(self.namepos))
-                        # Position unter dem Bild: Höhe: self.csy // 2 (hälfte der Bildschirmhöhe).
-                        self.castName.move(ePoint(0, self.namepos))
-
-                        self.castName.setFont(gFont(self.castNamefontType, int(self.castNamefontSize)))
-                        self.castName.setHAlign(eLabel.alignLeft)
-                        self.castName.setTransparent(1)
-                        self.castName.setZPosition(99)
-                        self.castName.show()
-
-                        # ------------------------------------ hier charter --------------------------------------------
-
-                        self.castCaracter.setText(cCrctr)
-                        self.castCaracter.setBackgroundColor(parseColor(self.backgroundColor))
-                        self.castCaracter.setForegroundColor(parseColor(self.castCaracterColor))
-                        logout(data="-------------------- csx: {}, charctersize: {}".format(self.csx, self.charactersize))
-                        self.castCaracter.resize(eSize(self.csx, self.charactersize))
-                        logout(data="------------------------- charter position Y: {}".format(self.chacterpos))
-                        # # Position unter dem Bild: Höhe: self.csy // 2 (hälfte der Bildschirmhöhe) + platz + schrifthoehe.
-                        self.castCaracter.move(ePoint(0, self.chacterpos))
-
-
-                        self.castCaracter.setFont(gFont(self.castCaracterfontType, int(self.castCaracterfontSize)))
-                        self.castCaracter.setHAlign(eLabel.alignLeft)
-                        self.castCaracter.setTransparent(1)
-                        self.castCaracter.setZPosition(99)
-                        self.castCaracter.show()
-
-                    else:
-                        logout(data="file nicht vorhanden 1")
-                        self.castName.hide()
-                        self.castNamePic.hide()
-                        self.castCaracter.hide()
-                else:
-                    logout(data="folder nicht vorhanden 2")
-                    self.castName.hide()
-                    self.castNamePic.hide()
-                    self.castCaracter.hide()
-
-            except Exception as err:
-                logout(data="exeption error ")
-
-        else:
-            logout(data="file nicht vorhanden 3")
-            self.castName.hide()
-            self.castNamePic.hide()
-            self.castCaracter.hide()
+    def _show_cast(self, found):
+        if not found or not found[1]:
             return
+        cf, image = found
+        from enigma import loadPNG
+        decoder = loadPNG if cf.lower().endswith('.png') else loadJPG
+        _sxe.set_pixmap(self.castNamePic, decoder(_sxe.image_name(image)))
+        self.castNamePic.resize(eSize(self.csx, self.csy // 2))
+        # Das Bild wird oben positioniert
+        logout(data="----------------------------- csx: {}, pigsize: {}".format(self.csx, self.pigsize))
+        self.castNamePic.move(ePoint(0, self.pigpos))
+        logout(data="----------------------------- pigpos Y: {}".format(self.pigpos))
+
+        self.castNamePic.setTransparent(1)
+        self.castNamePic.setZPosition(3)
+        self.castNamePic.setScale(1)
+        self.castNamePic.setAlphatest(2)
+        self.castNamePic.show()
+
+        # ---------------------------- hier der Name --------------------------------------------------
+        # so ist der Filename , 00_Archie Madekwe(Jann Mardenborough).jpg
+        # Der Name und CaracterName wird aus dem Dateinamen extrahiert
+        # Entfernt die Dateiendung .jpg mit [:-4].
+        # Schneidet die ersten 3 Zeichen ab mit [3:].
+        # Trennt den Hauptnamen vor dem ersten (.
+        # Trennt den Text in der Klammer () und entfernt die Klammern.
+        cCrctr = os.path.splitext(cf)[0][3:].partition("(")[2].rstrip(")")
+        logout(data="charcter")
+        logout(data=str(cCrctr))
+        cName = " ".join(os.path.splitext(cf)[0][3:].partition("(")[0].split())
+        logout(data="name")
+        logout(data=str(cName))
+        self.castName.setText(cName)
+        # ------------------------------- name aufsetzen -----------------------------------------------
+        self.castName.setBackgroundColor(parseColor(self.backgroundColor))
+        self.castName.setForegroundColor(parseColor(self.castNameColor))
+        logout(data="----------------------------- csx: {}, namesize: {}".format(self.csx, self.namesize))
+        self.castName.resize(eSize(self.csx, self.namesize))
+        logout(data="----------------------------- name position Y: {}".format(self.namepos))
+        # Position unter dem Bild: Höhe: self.csy // 2 (hälfte der Bildschirmhöhe).
+        self.castName.move(ePoint(0, self.namepos))
+
+        self.castName.setFont(gFont(self.castNamefontType, int(self.castNamefontSize)))
+        self.castName.setHAlign(eLabel.alignLeft)
+        self.castName.setTransparent(1)
+        self.castName.setZPosition(99)
+        self.castName.show()
+
+        # ------------------------------------ hier charter --------------------------------------------
+
+        self.castCaracter.setText(cCrctr)
+        self.castCaracter.setBackgroundColor(parseColor(self.backgroundColor))
+        self.castCaracter.setForegroundColor(parseColor(self.castCaracterColor))
+        logout(data="-------------------- csx: {}, charctersize: {}".format(self.csx, self.charactersize))
+        self.castCaracter.resize(eSize(self.csx, self.charactersize))
+        logout(data="------------------------- charter position Y: {}".format(self.chacterpos))
+        # # Position unter dem Bild: Höhe: self.csy // 2 (hälfte der Bildschirmhöhe) + platz + schrifthoehe.
+        self.castCaracter.move(ePoint(0, self.chacterpos))
+
+
+        self.castCaracter.setFont(gFont(self.castCaracterfontType, int(self.castCaracterfontSize)))
+        self.castCaracter.setHAlign(eLabel.alignLeft)
+        self.castCaracter.setTransparent(1)
+        self.castCaracter.setZPosition(99)
+        self.castCaracter.show()
+
 
     def GUIcreate(self, parent):
         logout(data="------------------------------------------------------------------------------- GUIcreate 1")
@@ -334,3 +264,4 @@ class speedy_xtraCast(Renderer):
         self.castName = None
         self.castCaracter = None
         self.castNamePic = None
+        _sxe.RenderJobs.GUIdelete(self)

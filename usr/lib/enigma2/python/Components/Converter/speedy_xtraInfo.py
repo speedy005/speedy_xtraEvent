@@ -56,52 +56,14 @@ except ImportError:
 
 ########################### Delete log file ##################################
 dir_path = "/tmp/speedy_xtraEvent"
-
-try:
-    if not os.path.exists(dir_path):
-        os.makedirs(dir_path)
-        print("Directory has been created:", dir_path)
-    else:
-        print("Directory already exists:", dir_path)
-except Exception as e:
-    print("Error creating directory:", e)
-
-myfile=dir_path + "/info.log"
-# # If file exists, delete it ##
-if isfile(myfile):
-    remove(myfile)
-# ############################# Copy file ############################################
-# For py2, the int and str statements were removed, and the degree symbol was added.
-
-# ##########################  Create log file ##################################
-# kitte888 create logfile the entry in logstatus
-
-logstatus = "off"
-try:
-    if config.plugins.speedy_xtraEvent.logFiles.value == True:
-        logstatus = "on"
-    else:
-        logstatus = "off"
-except:
-    logstatus = "off"
-# ________________________________________________________________________________
+myfile = dir_path + "/info.log"
 
 def write_log(msg):
-    if logstatus == ('on'):
-        with open(myfile, "a") as log:
+    _sxe.log(myfile, msg)
 
-            log.write(datetime.now().strftime("%Y/%d/%m, %H:%M:%S.%f") + ": " + msg + "\n")
-
-            return
-    return
-
-# ****************************  test ON/OFF Logfile ************************************************
 
 def logout(data):
-    if logstatus == ('on'):
-        write_log(data)
-        return
-    return
+    write_log(data)
 
 
 # ----- This is what the command must look like to write to the file.  -----
@@ -542,8 +504,7 @@ def ensure_translated_plot_in_json(read_json, json_path=None):
 
             if json_path:
                 try:
-                    with open(json_path, "w") as file:
-                        json.dump(read_json, file)
+                    _sxe.save_json(json_path, read_json)
                     logout(data="ensure_translated_plot_in_json: translated plot saved to json")
                 except Exception as e:
                     logout(data="ensure_translated_plot_in_json: failed saving json: {}".format(str(e)))
@@ -1203,6 +1164,43 @@ class speedy_xtraInfo(Converter, object):
         # lastevnt = ""
 
 
+    def disconnectAll(self):
+        _sxe.cancel_task(self)
+        self._request_key = None
+        Converter.disconnectAll(self)
+
+    def _enrich(self, event_name, key, work):
+        if getattr(self, '_request_key', None) == key and getattr(self, '_speedy_task', None):
+            return
+        self._request_key = key
+        def ready(result):
+            if not result:
+                return
+            event = getattr(getattr(self, 'source', None), 'event', None)
+            if event and event.getEventName() == event_name:
+                self._text_cache_key = None
+                self.changed((self.CHANGED_ALL,))
+        _sxe.defer(self, work, ready, True)
+
+    def _plot(self, event_name, data, path):
+        if not data:
+            return ""
+        original = (data.get('overview') if get_json_provider(data) == "tmdb" else "") or data.get("Plot", "")
+        original = clean_bidi_marks(original)
+        if original and path and is_plot_translate_enabled():
+            language = get_plot_translate_lang()
+            if data.get('PlotTranslatedLang') == language and data.get('PlotTranslated'):
+                return prepare_plot_for_display(clean_bidi_marks(data['PlotTranslated']))
+            def fetch():
+                # Read again after queueing, as another viewer may have populated the cache.
+                current = _sxe.json_data(path)
+                if not current or language != get_plot_translate_lang():
+                    return False
+                get_plot_value(current, path)
+                return current.get('PlotTranslated') and _sxe.json_data(path).get('PlotTranslatedLang') == language
+            self._enrich(event_name, ('plot', path, language), fetch)
+        return prepare_plot_for_display(original)
+
     def _get_cached_text(self, cache_key):
         try:
             with self._text_cache_lock:
@@ -1229,6 +1227,7 @@ class speedy_xtraInfo(Converter, object):
         logout(data="event object")
 
         if not event:
+            _sxe.cancel_task(self)
             logout(data="no event name")
             return ""
 
@@ -1248,6 +1247,8 @@ class speedy_xtraInfo(Converter, object):
         if self.lastevnt == evnt:
             logout(data="same event requested again")
 
+        if self.lastevnt != evnt:
+            _sxe.cancel_task(self)
         self.lastevnt = evnt
         evntNm = clean_search_title(evnt)
         logout(data="clean event name")
@@ -1274,15 +1275,14 @@ class speedy_xtraInfo(Converter, object):
         logout(data=str(rating_jsonomdb))
         logout(data=str(jsonomdb))
 
-        if not os.path.exists(jsonomdb):
-            logout(data="creating infosomdb directory")
-            os.makedirs("{}infosomdb".format(speedy_xtrapath))
+
 
         ondemand_enabled = is_on_demand_download_enabled()
         logout(data="on-demand download enabled={}".format(str(ondemand_enabled)))
 
         ############################################################ download omdb json ############################################################
         def download_json(rating_jsonomdb, api, evntNm):
+            _sxe.ensure_dir(jsonomdb)
             if os.path.exists(rating_jsonomdb):
                 logout(data="OMDB json already exists")
                 return
@@ -1317,7 +1317,7 @@ class speedy_xtraInfo(Converter, object):
                         response = requests.get(url, timeout=(5, 10))
                         read_json = response.json()
                     else:
-                        response = urllib2.urlopen(url)
+                        response = urllib2.urlopen(url, timeout=15)
                         read_json = json.load(response)
 
                     if read_json.get("Response") == "True":
@@ -1563,41 +1563,14 @@ class speedy_xtraInfo(Converter, object):
             logout(data="target json path error: {}".format(str(e)))
             target_json_path = ""
 
-        # Only allow ElCinema if extra3 is enabled
-        elcinema_allowed = False
-        try:
-            elcinema_allowed = config.plugins.speedy_xtraEvent.extra3.value
-        except:
-            elcinema_allowed = False
-
-        if contains_arabic_text(evntNm) and elcinema_allowed:
-            logout(data="Arabic title detected and extra3 enabled, elcinema allowed")
-            try:
-                if provider == "elcinema" and (not target_json_path or not os.path.exists(target_json_path)):
-                    elcinema_dir = os.path.join(dir_path, "elcinema")
-                    html_path = ""
-                    try:
-                        html_path = find_elcinema_html_for_title(elcinema_dir, evntNm)
-                    except Exception as e:
-                        logout(data="elcinema html candidate error: {}".format(str(e)))
-                    logout(data="elcinema html candidate={}".format(html_path))
-
-                    if ensure_elcinema_info_for_title:
-                        ensured_title, ensured_html, created_json = ensure_elcinema_info_for_title(evntNm, speedy_xtrapath, elcinema_dir)
-                        logout(data="elcinema ensure title={}".format(ensured_title))
-                        logout(data="elcinema ensure html={}".format(ensured_html))
-                        logout(data="elcinema ensure json={}".format(created_json))
-                        if created_json:
-                            target_json_path = created_json or target_json_path
-                    elif html_path and save_elcinema_info_from_html:
-                        created_json = save_elcinema_info_from_html(html_path, speedy_xtrapath, title_override=evntNm)
-                        logout(data="elcinema json created={}".format(created_json))
-                        target_json_path = created_json or target_json_path
-            except Exception as e:
-                logout(data="elcinema json create error: {}".format(str(e)))
-        else:
-            if contains_arabic_text(evntNm):
-                logout(data="Arabic title detected but extra3 disabled, elcinema blocked")
+        # ElCinema can perform two HTTP requests. Never fetch from getText().
+        if (provider == "elcinema" and elcinema_provider_enabled() and contains_arabic_text(evntNm)
+                and not (target_json_path and os.path.exists(target_json_path))):
+            def fetch_elcinema():
+                result = ensure_elcinema_info_for_title(
+                    evntNm, speedy_xtrapath, os.path.join(dir_path, "elcinema"))
+                return result and result[2]
+            self._enrich(evnt, ('elcinema', evntNm), fetch_elcinema)
 
         provider = get_selected_info_provider_for_title(evntNm)
 
@@ -1648,9 +1621,8 @@ class speedy_xtraInfo(Converter, object):
                         unmark_download_active(download_key)
                         logout(data="download finished, cleared active flag for {}".format(download_key))
 
-                thread = threading.Thread(target=run_download)
-                thread.daemon = True
-                thread.start()
+                if not _sxe._network.submit((run_download, {})):
+                    unmark_download_active(download_key)
             else:
                 logout(data="download already in progress for {}".format(download_key))
         elif need_download and not ondemand_enabled:
@@ -1823,7 +1795,7 @@ class speedy_xtraInfo(Converter, object):
                 elif type == self.Plot:
                     logout(data="Plot")
                     try:
-                        plot_to_show = get_plot_value(read_json, current_json_path)
+                        plot_to_show = self._plot(self.lastevnt, read_json, current_json_path)
 
                         if plot_to_show:
                             evnt.append(plot_to_show)
@@ -1955,7 +1927,7 @@ class speedy_xtraInfo(Converter, object):
                         genre_value = ""
 
                     try:
-                        plot_to_show = get_plot_value(read_json, current_json_path)
+                        plot_to_show = self._plot(self.lastevnt, read_json, current_json_path)
                     except Exception as e:
                         logout(data="Shortdesc plot error: {}".format(str(e)))
                         plot_to_show = ""
@@ -1982,7 +1954,7 @@ class speedy_xtraInfo(Converter, object):
                         genre_value = ""
 
                     try:
-                        plot_to_show = get_plot_value(read_json, current_json_path)
+                        plot_to_show = self._plot(self.lastevnt, read_json, current_json_path)
                     except Exception as e:
                         logout(data="Longdesc plot error: {}".format(str(e)))
                         plot_to_show = ""

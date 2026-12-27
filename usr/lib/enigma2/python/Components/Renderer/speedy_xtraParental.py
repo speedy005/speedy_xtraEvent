@@ -22,51 +22,14 @@ from os.path import isfile
 
 ########################### log file loeschen ##################################
 dir_path = "/tmp/speedy_xtraEvent"
-
-try:
-    if not os.path.exists(dir_path):
-        os.makedirs(dir_path)
-        print("Directory has been created:", dir_path)
-    else:
-        print("Directory already exists:", dir_path)
-except Exception as e:
-    print("Error creating directory:", e)
-
-
-
-
-myfile=dir_path + "/parental.log"
-## If file exists, delete it ##
-if isfile(myfile):
-    remove(myfile)
-
-
-logstatus = "off"
-if config.plugins.speedy_xtraEvent.logFiles.value == True:
-    logstatus = "on"
-else:
-    logstatus = "off"
-
-
-# ________________________________________________________________________________
+myfile = dir_path + "/parental.log"
 
 def write_log(msg):
-    if logstatus == ('on'):
-        with open(myfile, "a") as log:
-
-            log.write(datetime.now().strftime("%Y/%d/%m, %H:%M:%S.%f") + ": " + msg + "\n")
-
-            return
-    return
-
-# ****************************  test ON/OFF Logfile ************************************************
+    _sxe.log(myfile, msg)
 
 
 def logout(data):
-    if logstatus == ('on'):
-        write_log(data)
-        return
-    return
+    write_log(data)
 
 
 # ----------------------------- so muss das commando aussehen , um in den file zu schreiben  ------------------------------
@@ -89,7 +52,7 @@ except:
     pathLoc = _sxe.base_directory()
 
 
-class speedy_xtraParental(Renderer):
+class speedy_xtraParental(_sxe.RenderJobs, Renderer):
 
     def __init__(self):
         logout(data="init")
@@ -98,7 +61,7 @@ class speedy_xtraParental(Renderer):
         self.rateNm = ''
 
     GUI_WIDGET = ePixmap
-    def changed(self, what):
+    def _changed(self, what):
         logout(data="changed")
         if not self.instance:
             return
@@ -120,7 +83,8 @@ class speedy_xtraParental(Renderer):
                         try:
                             logout(data="prr1")
                             parentName = prr.group(1)
-                            parentName = parentName.replace("7", "6")
+                            if parentName == "7":
+                                parentName = "6"
                             break
                         except:
                             logout(data="prr2")
@@ -221,56 +185,40 @@ class speedy_xtraParental(Renderer):
 
                     rating_files = get_rated_json_candidates(pathLoc, evntNm, prefer_tmdb=prefer_tmdb)
 
-                    for rating_json in rating_files:
-                        logout(data="rating json")
-                        logout(data=str(rating_json))
-                        if os.path.exists(rating_json):
-                            logout(data="json path check")
-                            try:
-                                with open(rating_json) as f:
-                                    data = json.load(f)
+                    def rating():
+                        for path in rating_files:
+                            data = _sxe.json_data(path)
+                            value = data.get("parental") or data.get("Rated")
+                            if value:
+                                return map_rating_to_fsk(value)
+                    self._request(rating, lambda level: self._show_rating(str(level or "")))
+                    return
 
-                                # New TMDB dedicated parental json
-                                if isinstance(data, dict) and data.get("parental"):
-                                    prate = data.get("parental")
+            self._show_rating(parentName)
 
-                                # OMDB rated json or OMDB info json
-                                elif isinstance(data, dict) and data.get("Rated"):
-                                    prate = data.get("Rated")
-
-                                else:
-                                    prate = ""
-
-                                if prate:
-                                    break
-
-                            except Exception as e:
-                                logout(data="rating read error: {}".format(str(e)))
-
-                    logout(data="prate")
-                    logout(data=str(prate))
-                    rate = map_rating_to_fsk(prate)
-                    if rate:
-                        logout(data="rate leer schreibe parentName")
-                        parentName = str(rate)
-
-                if parentName:
-                    logout(data="parentName")
-                    logout(data=str(parentName))
-                    rateNm = "{}FSK_{}.png".format(pratePath, parentName)
-                    logout(data="rateNm")
-                    logout(data=str(rateNm))
-                    _sxe.set_pixmap(self.instance, loadPNG(rateNm))
-                    self.instance.setScale(1)
-                    self.instance.show()
-                else:
-                    logout(data="parentName-NA")
-                    _sxe.set_pixmap(self.instance, loadPNG("{}FSK_NA.png".format(pratePath)))
-                    self.instance.setScale(1)
-                    self.instance.show()
-            else:
-                logout(data="parentName-NA-2")
-                _sxe.set_pixmap(self.instance, loadPNG("{}FSK_NA.png".format(pratePath)))
-                self.instance.setScale(1)
-                self.instance.show()
+    def _show_rating(self, rating):
+        # Only the bundled FSK levels have a graphic. Never invent an age.
+        choices = (rating, "NA") if rating in ("0", "6", "12", "16", "18") else ("NA",)
+        widget = self.instance
+        if widget is None:
             return
+        for level in choices:
+            filename = os.path.join(pratePath, "FSK_{}.png".format(level))
+            try:
+                if not isfile(filename):
+                    continue
+                image = loadPNG(filename)
+                if not image:
+                    continue
+                _sxe.set_pixmap(widget, image)
+                widget.setScale(1)
+                widget.show()
+                return
+            except Exception:
+                # A failed decode or a detached Enigma2 widget must not escape changed().
+                continue
+        try:
+            widget.hide()
+        except Exception:
+            # The widget may already have been destroyed.
+            pass

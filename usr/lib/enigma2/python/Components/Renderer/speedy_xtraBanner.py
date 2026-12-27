@@ -46,62 +46,28 @@ REGEX = re.compile(
 # Gleiche Titelbereinigung, jedoch ohne Entfernen abschliessender Zahlen.
 REGEX_KEEP_NUMBERS = re.compile(REGEX.pattern.rsplit('|', 1)[0], re.DOTALL)
 
-class speedy_xtraBanner(Renderer):
+class speedy_xtraBanner(_sxe.RenderJobs, Renderer):
 
     def __init__(self):
         Renderer.__init__(self)
 
     GUI_WIDGET = ePixmap
-    def changed(self, what):
-        if not self.instance:
+    def _changed(self, what):
+        event = self.source.event
+        title = _sxe.event_title(event.getEventName()) if event else ''
+        title = re.sub(r'^live\s*:?\s+', '', title, flags=re.IGNORECASE).strip()
+        names = (title, REGEX_KEEP_NUMBERS.sub('', title).strip(), REGEX.sub('', title).strip())
+        files = [os.path.join(pathLoc, 'speedy_xtraEvent', 'banner', n + '.jpg')
+                 for n in names if n and '/' not in n and '\\' not in n]
+        size = self.instance.size()
+        w, h = size.width(), size.height()
+        if not files or w <= 0 or h <= 0:
+            self.instance.hide()
             return
-        else:
-            if what[0] != self.CHANGED_CLEAR:
-                evnt = ''
-                pstrNm = ''
-                evntNm = ''
-                try:
-                    event = self.source.event
-                    if event:
-                        evnt = event.getEventName()
-
-                        # Live-Kennzeichnungen entfernen.
-                        evnt = evnt.replace('\xc2\x86', '').replace('\xc2\x87', '')
-                        evnt = re.sub(r'^live\s*:?\s+', '', evnt, flags=re.IGNORECASE).strip()
-
-                        # Zuerst den vollstaendigen Titel suchen (z.B. Bad Santa 2).
-                        # Danach bereinigen, aber Filmnummern erhalten.
-                        # Zuletzt die bisherige Bereinigung als Rueckfall verwenden.
-                        banner_dir = os.path.join(pathLoc, 'speedy_xtraEvent', 'banner')
-                        candidates = (evnt, REGEX_KEEP_NUMBERS.sub('', evnt).strip(),
-                                      REGEX.sub('', evnt).strip())
-                        pstrNm = ''
-                        for evntNm in candidates:
-                            if not evntNm or '/' in evntNm or '\\' in evntNm:
-                                continue
-                            candidate = os.path.join(banner_dir, evntNm + '.jpg')
-                            if os.path.isfile(candidate):
-                                pstrNm = candidate
-                                break
-                        if pstrNm:
-                            size = self.instance.size()
-                            self.picload = ePicLoad()
-                            sc = AVSwitch().getFramebufferScale()
-                            if self.picload:
-                                self.picload.setPara((size.width(), size.height(),  sc[0], sc[1], False, 1, '#00000000'))
-                            result = self.picload.startDecode(pstrNm, 0, 0, False)
-                            if result == 0:
-                                ptr = self.picload.getData()
-                                if ptr != None:
-                                    self.instance.setPixmap(ptr)
-                                    self.instance.show()
-                            del self.picload
-                        else:
-                            self.instance.hide()
-                    else:
-                        self.instance.hide()
-                except Exception:
-                    self.instance.hide()
-            else:
-                self.instance.hide()
-                return
+        def decode(filename):
+            sc = AVSwitch().getFramebufferScale()
+            loader = ePicLoad()
+            loader.setPara((w, h, sc[0], sc[1], False, 1, '#00000000'))
+            if loader.startDecode(filename, 0, 0, False) in (0, None):
+                return loader.getData()
+        self._images(files, decode, None)

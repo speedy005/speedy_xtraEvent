@@ -19,63 +19,19 @@ from os import remove
 from os.path import isfile
 
 
-
 ########################### log file loeschen ##################################
 
 import os
 ########################### log file loeschen ##################################
 dir_path = "/tmp/speedy_xtraEvent"
-
-try:
-    if not os.path.exists(dir_path):
-        os.makedirs(dir_path)
-        print("Verzeichnis wurde erstellt:", dir_path)
-    else:
-        print("Verzeichnis existiert bereits:", dir_path)
-except Exception as e:
-    print("Fehler beim Erstellen des Verzeichnisses:", e)
-
-
-
-
-myfile=dir_path + "/Emcparental.log"
-## If file exists, delete it ##
-if isfile(myfile):
-    remove(myfile)
-############################## File copieren ############################################
-# fuer py2 die int und str anweisung raus genommen und das Grad zeichen
-
-###########################  log file anlegen ##################################
-# kitte888 logfile anlegen die eingabe in logstatus
-
-
-
-logstatus = "off"
-if config.plugins.speedy_xtraEvent.logFiles.value == True:
-    logstatus = "on"
-else:
-    logstatus = "off"
-
-
-# ________________________________________________________________________________
+myfile = dir_path + "/Emcparental.log"
 
 def write_log(msg):
-    if logstatus == ('on'):
-        with open(myfile, "a") as log:
-
-            log.write(datetime.now().strftime("%Y/%d/%m, %H:%M:%S.%f") + ": " + msg + "\n")
-
-            return
-    return
-
-# ****************************  test ON/OFF Logfile ************************************************
+    _sxe.log(myfile, msg)
 
 
 def logout(data):
-    if logstatus == ('on'):
-        write_log(data)
-        return
-    return
+    write_log(data)
 
 
 # ----------------------------- so muss das commando aussehen , um in den file zu schreiben  ------------------------------
@@ -126,7 +82,7 @@ REGEX = re.compile(
         r'\d+$'                     # Entfernt Zahlen am Ende
         , re.DOTALL)
 
-class speedy_xtraParentalEmc(Renderer):
+class speedy_xtraParentalEmc(_sxe.RenderJobs, Renderer):
 
     def __init__(self):
         logout(data="init")
@@ -135,7 +91,7 @@ class speedy_xtraParentalEmc(Renderer):
         self.rateNm = ''
 
     GUI_WIDGET = ePixmap
-    def changed(self, what):
+    def _changed(self, what):
         logout(data="changed")
         if not self.instance:
             return
@@ -148,7 +104,7 @@ class speedy_xtraParentalEmc(Renderer):
             if event:
                 logout(data="event")
                 fd = "{}{}{}".format(event.getEventName(), event.getShortDescription(), event.getExtendedDescription())
-                ppr = ["[aA]b ((\d+))", "[+]((\d+))", "Od lat: ((\d+))"]
+                ppr = [r"[aA]b ((\d+))", r"[+]((\d+))", r"Od lat: ((\d+))"]
                 for i in ppr:
                     logout(data="for i")
                     prr = re.search(i, fd)
@@ -158,7 +114,8 @@ class speedy_xtraParentalEmc(Renderer):
                         try:
                             logout(data="prr1")
                             parentName = prr.group(1)
-                            parentName = parentName.replace("7", "6")
+                            if parentName == "7":
+                                parentName = "6"
                             break
                         except:
                             logout(data="prr2")
@@ -174,57 +131,38 @@ class speedy_xtraParentalEmc(Renderer):
                     rating_json = "{}speedy_xtraEvent/EMC/{}-info.json".format(pathLoc, evntNm)
                     logout(data="rating json")
                     logout(data=str(rating_json))
-                    if os.path.exists(rating_json):
-                        logout(data="json path check")
-                        try:
-                            logout(data="json vorhanden")
-                            with open(rating_json) as f:
-                                prate = json.load(f)['Rated']
-                        except:
-                            pass
-                    logout(data="prate")
-                    logout(data=str(prate))
-                    if prate == "TV-Y7":
-                        rate = "6"
-                    elif prate == "TV-Y":
-                        rate = "6"
-                    elif prate == "TV-14":
-                        rate = "12"
-                    elif prate == "TV-PG":
-                        rate = "16"
-                    elif prate == "TV-G":
-                        rate = "0"
-                    elif prate == "TV-MA":
-                        rate = "18"
-                    elif prate == "PG-13":
-                        rate = "16"
-                    elif prate == "R":
-                        rate = "18"
-                    elif prate == "G":
-                        rate = "0"
-                    else:
-                        pass
-                    if rate:
-                        logout(data="rate leer schreibe parentName")
-                        parentName = str(rate)
+                    self._request(lambda: _sxe.json_data(rating_json), self._emc_rating)
+                    return
+            self._show_rating(parentName)
 
-                if parentName:
-                    logout(data="parentName")
-                    logout(data=str(parentName))
-                    rateNm = "{}FSK_{}.png".format(pratePath, parentName)
-                    logout(data="rateNm")
-                    logout(data=str(rateNm))
-                    _sxe.set_pixmap(self.instance, loadPNG(rateNm))
-                    self.instance.setScale(1)
-                    self.instance.show()
-                else:
-                    logout(data="parentName-NA")
-                    _sxe.set_pixmap(self.instance, loadPNG("{}FSK_NA.png".format(pratePath)))
-                    self.instance.setScale(1)
-                    self.instance.show()
-            else:
-                logout(data="parentName-NA-2")
-                _sxe.set_pixmap(self.instance, loadPNG("{}FSK_NA.png".format(pratePath)))
-                self.instance.setScale(1)
-                self.instance.show()
+    def _emc_rating(self, data):
+        ratings = {"TV-Y7":"6", "TV-Y":"6", "TV-14":"12", "TV-PG":"16", "TV-G":"0",
+                   "TV-MA":"18", "PG-13":"16", "R":"18", "G":"0"}
+        self._show_rating(ratings.get((data or {}).get("Rated"), ""))
+
+    def _show_rating(self, rating):
+        # Only the bundled FSK levels have a graphic. Never invent an age.
+        choices = (rating, "NA") if rating in ("0", "6", "12", "16", "18") else ("NA",)
+        widget = self.instance
+        if widget is None:
             return
+        for level in choices:
+            filename = os.path.join(pratePath, "FSK_{}.png".format(level))
+            try:
+                if not isfile(filename):
+                    continue
+                image = loadPNG(filename)
+                if not image:
+                    continue
+                _sxe.set_pixmap(widget, image)
+                widget.setScale(1)
+                widget.show()
+                return
+            except Exception:
+                # A failed decode or a detached Enigma2 widget must not escape changed().
+                continue
+        try:
+            widget.hide()
+        except Exception:
+            # The widget may already have been destroyed.
+            pass

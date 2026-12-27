@@ -55,14 +55,14 @@ REGEX = re.compile(
         r'\d+$'                     # Entfernt Zahlen am Ende
         , re.DOTALL)
 		
-class speedy_xtraBackdropList(Renderer):
+class speedy_xtraBackdropList(_sxe.RenderJobs, Renderer):
 
 	def __init__(self):
 		Renderer.__init__(self)
 		self.fontSize = 24
+		self.mode = "trio"
 		self.epgcache = eEPGCache.getInstance()
-		self.timer = eTimer()
-		_sxe.bind_timer(self, self.timer, self.showImages)
+
 		
 	def applySkin(self, desktop, screen):
 		attribs = self.skinAttributes[:]
@@ -85,21 +85,25 @@ class speedy_xtraBackdropList(Renderer):
 
 
 	GUI_WIDGET = eWidget
-	def changed(self, what):
+	def _changed(self, what):
 		if not self.instance:
 			return
 		else:
 			if what[0] != self.CHANGED_CLEAR:
-				self.timer.start(500, True)
+				self._delay(500, self.showImages)
 
 	def showImages(self):
-		evnt = ''
-		pstrNm = ''
-		evntNm = ''
-		ref = ''
-		events = None
-		ref = self.source.service
-		events = self.epgcache.lookupEvent(['IBDCT', (ref.toString(), 0, -1, 480)])
+		if not self._render_active or not self.instance:
+			return
+		ref = getattr(self.source, 'service', None)
+		events = self.epgcache.lookupEvent(['IBDCT', (ref.toString(), 0, -1, 480)]) if ref and self.epgcache else []
+		if not events or len(events) < 2:
+			self.instance.hide()
+			return
+		self._load_list(events, REGEX.sub('', events[1][4]).strip())
+
+	def _display(self, events, images, read_json):
+		self.instance.show()
 		px, py = self.szX // 3, self.szY - (self.szY // 4)
 		nx, ny = px, self.szY // 4
 		
@@ -113,8 +117,8 @@ class speedy_xtraBackdropList(Renderer):
 					evntNm1 = "%02d:%02d - %s\n"%(bt[3], bt[4], evnt)
 					pstrNm = "{}speedy_xtraEvent/backdrop/{}.jpg".format(pathLoc, evntNm)
 
-					if os.path.exists(pstrNm):
-						_sxe.set_pixmap(self.eventPxmp1, loadJPG(pstrNm))
+					if images.get(pstrNm):
+						_sxe.set_pixmap(self.eventPxmp1, loadJPG(_sxe.image_name(images[pstrNm])))
 						self.eventPxmp1.resize(eSize(px, py))
 						self.eventPxmp1.move(ePoint(0,0))
 						self.eventPxmp1.setTransparent(0)
@@ -144,8 +148,8 @@ class speedy_xtraBackdropList(Renderer):
 					bt = localtime(events[2][1])
 					evntNm2 = "%02d:%02d - %s\n"%(bt[3], bt[4], evnt)
 					pstrNm = "{}speedy_xtraEvent/backdrop/{}.jpg".format(pathLoc, evntNm)
-					if os.path.exists(pstrNm):
-						_sxe.set_pixmap(self.eventPxmp2, loadJPG(pstrNm))
+					if images.get(pstrNm):
+						_sxe.set_pixmap(self.eventPxmp2, loadJPG(_sxe.image_name(images[pstrNm])))
 						self.eventPxmp2.resize(eSize(px, py))
 						self.eventPxmp2.move(ePoint((px) + 5, 0))
 						self.eventPxmp2.setTransparent(0)
@@ -175,8 +179,8 @@ class speedy_xtraBackdropList(Renderer):
 					bt = localtime(events[3][1])
 					evntNm3 = "%02d:%02d - %s\n"%(bt[3], bt[4], evnt)
 					pstrNm = "{}speedy_xtraEvent/backdrop/{}.jpg".format(pathLoc, evntNm)
-					if os.path.exists(pstrNm):
-						_sxe.set_pixmap(self.eventPxmp3, loadJPG(pstrNm))
+					if images.get(pstrNm):
+						_sxe.set_pixmap(self.eventPxmp3, loadJPG(_sxe.image_name(images[pstrNm])))
 						self.eventPxmp3.resize(eSize(px, py))
 						self.eventPxmp3.move(ePoint(((px)*2) + 10, 0))
 						self.eventPxmp3.setTransparent(0)
@@ -215,9 +219,6 @@ class speedy_xtraBackdropList(Renderer):
 				bt = localtime(events[1][1])
 				et = localtime(events[1][1] + events[1][2])
 				rating_json = "{}speedy_xtraEvent/infos/{}.json".format(pathLoc, evntNm)
-				if os.path.exists(rating_json):
-					with open(rating_json) as f:
-						read_json = json.load(f)
 				try:
 					Genre = read_json["Genre"]
 					if Genre:
@@ -258,8 +259,8 @@ class speedy_xtraBackdropList(Renderer):
 
 				evntNm1 = "%02d:%02d - %02d:%02d \n%s\n%s\n%s"%(bt[3], bt[4], et[3], et[4], event, tc, duration)
 				pstrNm = "{}speedy_xtraEvent/backdrop/{}.jpg".format(pathLoc, evntNm)
-				if os.path.exists(pstrNm):
-					_sxe.set_pixmap(self.eventPxmp1, loadJPG(pstrNm))
+				if images.get(pstrNm):
+					_sxe.set_pixmap(self.eventPxmp1, loadJPG(_sxe.image_name(images[pstrNm])))
 					self.eventPxmp1.resize(eSize(px, py))
 					self.eventPxmp1.move(ePoint(0,0))
 					self.eventPxmp1.setTransparent(0)
@@ -282,6 +283,8 @@ class speedy_xtraBackdropList(Renderer):
 				self.eventPxmp1.hide()
 				self.eventName1.hide()								
 
+	_child_widgets = ('eventName1', 'eventName2', 'eventName3', 'eventPxmp1', 'eventPxmp2', 'eventPxmp3')
+
 	def GUIcreate(self, parent):
 		self.instance = eWidget(parent)
 		self.eventName1 = eLabel(self.instance)
@@ -291,3 +294,16 @@ class speedy_xtraBackdropList(Renderer):
 		self.eventPxmp2 = ePixmap(self.instance)
 		self.eventPxmp3 = ePixmap(self.instance)
 
+
+	def _load_list(self, events, title):
+		files = ["{}speedy_xtraEvent/backdrop/{}.jpg".format(pathLoc, REGEX.sub('', row[4]).strip())
+		         for row in events[:4] if len(row) > 4 and row[4]]
+		metadata = "{}speedy_xtraEvent/infos/{}.json".format(pathLoc, title)
+		def lookup():
+			return dict((f, _sxe.read_image(f)) for f in files), _sxe.json_data(metadata)
+		def display(result):
+			if not result:
+				self.instance.hide()
+				return
+			self._display(events, result[0], result[1])
+		self._request(lookup, display)

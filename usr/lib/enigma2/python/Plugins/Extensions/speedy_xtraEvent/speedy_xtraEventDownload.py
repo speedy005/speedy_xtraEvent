@@ -53,54 +53,14 @@ downloadrunning = 0
 import os
 ########################### log file loeschen ##################################
 dir_path = "/tmp/speedy_xtraEvent"
-
-try:
-    if not os.path.exists(dir_path):
-        os.makedirs(dir_path)
-        print("Directory has been created:", dir_path)
-    else:
-        print("Directory already exists:", dir_path)
-except Exception as e:
-    print("Error creating directory:", e)
-
-
-
-
-myfile=dir_path + "/download.log"
-
-## If file exists, delete it ##
-if isfile(myfile):
-    remove(myfile)
-############################## File copieren ############################################
-# fuer py2 die int und str anweisung raus genommen und das Grad zeichen
-
-###########################  log file anlegen ##################################
-# kitte888 logfile anlegen die eingabe in logstatus
-logstatus = "off"
-if config.plugins.speedy_xtraEvent.logFiles.value == True:
-    logstatus = "on"
-else:
-    logstatus = "off"
-
-# ________________________________________________________________________________
+myfile = dir_path + "/download.log"
 
 def write_log(msg):
-    if logstatus == ('on'):
-        with open(myfile, "a") as log:
-
-            log.write(datetime.now().strftime("%Y/%d/%m, %H:%M:%S.%f") + ": " + msg + "\n")
-
-            return
-    return
-
-# ****************************  test ON/OFF Logfile ************************************************
+    _sxe.log(myfile, msg)
 
 
 def logout(data):
-    if logstatus == ('on'):
-        write_log(data)
-        return
-    return
+    write_log(data)
 
 logout(data=str(config.plugins.speedy_xtraEvent.logFiles.value))
 # ----------------------------- so muss das commando aussehen , um in den file zu schreiben  ------------------------------
@@ -234,20 +194,18 @@ REGEX = re.compile(
 
 class speedy_xtraEventDownloads(Screen):
     logout(data="------------------------------------------------------------------------------- class download screen")
-    caller_frame = inspect.currentframe().f_back
-    caller_name = inspect.getframeinfo(caller_frame).function
-    log_message = "The function getText() was by %s called." % caller_name
-    logout(data=str(log_message))
+
+
+
+
     # --------------------------------------------------------------------------- wird von module called
 
     def __init__(self, session):
         logout(data="init")
         Screen.__init__(self, session)
         self.session = session
-        self._ui_lock = threading.Lock()
-        self._ui_queue = deque()
-        self._ui_timer = eTimer()
-        _sxe.bind_timer(self, self._ui_timer, self._process_ui_updates)
+        if session:
+            _sxe.async_messages(self)
         self.skin = _sxe.layout(_sxe_skins, "speedy_xtraEventDownloads")
         self.titles = ""
         self['status'] = Label()
@@ -293,17 +251,35 @@ class speedy_xtraEventDownloads(Screen):
         # ---------------------------- hier anzahl der dateien einbauen anzahl bei 1540 ----------------------------------
 
         self.countposter = 0
-        self['infoposter'].setText(str(self.countposter))
+        if threading.current_thread() is _sxe.MAIN_THREAD:
+            self['infoposter'].setText(str(self.countposter))
+        else:
+            self._enqueue_ui_call('_set_count', 'infoposter', str(self.countposter))
         self.countbackdrop = 0
-        self['infobackdrop'].setText(str(self.countbackdrop))
+        if threading.current_thread() is _sxe.MAIN_THREAD:
+            self['infobackdrop'].setText(str(self.countbackdrop))
+        else:
+            self._enqueue_ui_call('_set_count', 'infobackdrop', str(self.countbackdrop))
         self.countbanner = 0
-        self['infobanner'].setText(str(self.countbanner))
+        if threading.current_thread() is _sxe.MAIN_THREAD:
+            self['infobanner'].setText(str(self.countbanner))
+        else:
+            self._enqueue_ui_call('_set_count', 'infobanner', str(self.countbanner))
         self.countinfos = 0
-        self['infoinfos'].setText(str(self.countinfos))
+        if threading.current_thread() is _sxe.MAIN_THREAD:
+            self['infoinfos'].setText(str(self.countinfos))
+        else:
+            self._enqueue_ui_call('_set_count', 'infoinfos', str(self.countinfos))
         self.countlogo = 0
-        self['infologo'].setText(str(self.countlogo))
+        if threading.current_thread() is _sxe.MAIN_THREAD:
+            self['infologo'].setText(str(self.countlogo))
+        else:
+            self._enqueue_ui_call('_set_count', 'infologo', str(self.countlogo))
         self.countcasts = 0
-        self['infocasts'].setText(str(self.countcasts))
+        if threading.current_thread() is _sxe.MAIN_THREAD:
+            self['infocasts'].setText(str(self.countcasts))
+        else:
+            self._enqueue_ui_call('_set_count', 'infocasts', str(self.countcasts))
         self.downloadcount = 0
         self['downloadcount'].setText(str(self.downloadcount))
         # -----------------------------------------------------------------------------------------------
@@ -326,29 +302,14 @@ class speedy_xtraEventDownloads(Screen):
         self.onLayoutFinish.append(self.intCheck)
 
     def _enqueue_ui_call(self, method_name, *args):
-        try:
-            with self._ui_lock:
-                self._ui_queue.append((method_name, args))
-            self._ui_timer.start(1, True)
-        except Exception as err:
-            logout(data="queue ui update error={}".format(err))
+        _sxe.send_ui(self, method_name, *args)
 
-    def _process_ui_updates(self):
-        try:
-            with self._ui_lock:
-                pending = list(self._ui_queue)
-                self._ui_queue = deque()
-        except Exception as err:
-            logout(data="process ui updates lock error={}".format(err))
-            return
+    def _set_count(self, key, value):
+        self[key].setText(value)
 
-        for method_name, args in pending:
-            try:
-                method = getattr(self, method_name, None)
-                if callable(method):
-                    method(*args)
-            except Exception as err:
-                logout(data="process ui updates call error={} method={}".format(err, method_name))
+    def _finish_report(self, report):
+        self['info2'].setText(report)
+        Screen.show(self)
 
     def setDownloadTitle(self, title):
         if threading.current_thread() is _sxe.MAIN_THREAD:
@@ -503,7 +464,10 @@ class speedy_xtraEventDownloads(Screen):
                 count += 1
         self.countposter = count
         logout(data=str(self.countposter))
-        self['infoposter'].setText(str(self.countposter))
+        if threading.current_thread() is _sxe.MAIN_THREAD:
+            self['infoposter'].setText(str(self.countposter))
+        else:
+            self._enqueue_ui_call('_set_count', 'infoposter', str(self.countposter))
 
     def anzahlfiles_in_backdrop(self):
         logout(data="anzahl backdrop")
@@ -515,7 +479,10 @@ class speedy_xtraEventDownloads(Screen):
                 count += 1
         self.countbackdrop = count
         logout(data=str(self.countbackdrop))
-        self['infobackdrop'].setText(str(self.countbackdrop))
+        if threading.current_thread() is _sxe.MAIN_THREAD:
+            self['infobackdrop'].setText(str(self.countbackdrop))
+        else:
+            self._enqueue_ui_call('_set_count', 'infobackdrop', str(self.countbackdrop))
 
 
     def anzahlfiles_in_banner(self):
@@ -528,7 +495,10 @@ class speedy_xtraEventDownloads(Screen):
                 count += 1
         self.countbanner = count
         logout(data=str(self.countbanner))
-        self['infobanner'].setText(str(self.countbanner))
+        if threading.current_thread() is _sxe.MAIN_THREAD:
+            self['infobanner'].setText(str(self.countbanner))
+        else:
+            self._enqueue_ui_call('_set_count', 'infobanner', str(self.countbanner))
 
     def anzahlfiles_in_infos(self):
         logout(data="anzahl infos")
@@ -540,7 +510,10 @@ class speedy_xtraEventDownloads(Screen):
                 count += 1
         self.countinfos = count
         logout(data=str(self.countinfos))
-        self['infoinfos'].setText(str(self.countinfos))
+        if threading.current_thread() is _sxe.MAIN_THREAD:
+            self['infoinfos'].setText(str(self.countinfos))
+        else:
+            self._enqueue_ui_call('_set_count', 'infoinfos', str(self.countinfos))
 
     def anzahlfiles_in_logo(self):
         logout(data="anzahl logo ")
@@ -552,7 +525,10 @@ class speedy_xtraEventDownloads(Screen):
                 count += 1
         self.countlogo = count
         logout(data=str(self.countlogo))
-        self['infologo'].setText(str(self.countlogo))
+        if threading.current_thread() is _sxe.MAIN_THREAD:
+            self['infologo'].setText(str(self.countlogo))
+        else:
+            self._enqueue_ui_call('_set_count', 'infologo', str(self.countlogo))
 
     def anzahlfiles_in_casts(self):
         logout(data="anzahl casts ")
@@ -564,18 +540,14 @@ class speedy_xtraEventDownloads(Screen):
                 count += 1
         self.countcasts = count
         logout(data=str(self.countcasts))
-        self['infocasts'].setText(str(self.countcasts))
+        if threading.current_thread() is _sxe.MAIN_THREAD:
+            self['infocasts'].setText(str(self.countcasts))
+        else:
+            self._enqueue_ui_call('_set_count', 'infocasts', str(self.countcasts))
 
     def intCheck(self):
         logout(data="intCheck")
-        try:
-            _sxe.online()
-            self['int_statu'].setText("☻")
-            return True
-        except:
-            self['int_statu'].hide()
-            self['status'].setText(lng.get(lang, '68'))
-            return False
+        _sxe.check_connection(self, lng.get(lang, '68'))
 
     def searchLanguage(self):
         logout(data="searchLanguage")
@@ -600,10 +572,10 @@ class speedy_xtraEventDownloads(Screen):
 
     def save(self):
         logout(data="--------------------- save ------------------------")
-        caller_frame = inspect.currentframe().f_back
-        caller_name = inspect.getframeinfo(caller_frame).function
-        log_message = "The function getText() was %s called." % caller_name
-        logout(data=str(log_message))
+
+
+
+
 
         if config.plugins.speedy_xtraEvent.searchMOD.value == lng.get(lang, '14'):
             logout(data="-------------------------- save - gehe zu currentCHEpgs -------------------------------------")
@@ -844,16 +816,15 @@ class speedy_xtraEventDownloads(Screen):
             start_new_thread(self.downloadEvents, ())
 
         except Exception as err:
-            with open("/tmp/speedy_xtraEvent.log", "a+") as f:
-                f.write("currentChEpgs, %s\n" % (err))
+            _sxe.log('/tmp/speedy_xtraEvent.log', 'currentChEpgs, %s\n' % err)
     def speedy_xtraEventBouquets(self):
 
         from threading import Thread
         logout(data="---------- speedy_xtraEventBouquets --------")
-        caller_frame = inspect.currentframe().f_back
-        caller_name = inspect.getframeinfo(caller_frame).function
-        log_message = "The function getText() was %s called." % caller_name
-        logout(data=str(log_message))
+
+
+
+
 
 #############################################################################  neue python ###########################################################
         # Check if the bouquets file exists
@@ -982,7 +953,7 @@ class speedy_xtraEventDownloads(Screen):
 
         dwnldFile=""
         self.title = ""
-        self['progress'].setValue(0)
+        self._enqueue_ui_call('_apply_progress_reset', 0)
         lang = None
         now = datetime.now()
         st = now.strftime("%d/%m/%Y %H:%M:%S ")
@@ -1063,11 +1034,9 @@ class speedy_xtraEventDownloads(Screen):
                                 self.tryArabicElcinemaPoster(title, poster_file)
                             time.sleep(1)
                         except Exception as err:
-                            with open("/tmp/speedy_xtraEvent.log", "a+") as f:
-                                f.write("elcinema html, %s, %s\n" % (raw_title, err))
+                            _sxe.log('/tmp/speedy_xtraEvent.log', 'elcinema html, %s, %s\n' % (raw_title, err))
                 except Exception as err:
-                    with open("/tmp/speedy_xtraEvent.log", "a+") as f:
-                        f.write("elcinema init, %s\n" % (err))
+                    _sxe.log('/tmp/speedy_xtraEvent.log', 'elcinema init, %s\n' % err)
             else:
                 logout(data="956 speedy_xtraEvent3 download ist NEIN ")
 
@@ -1344,9 +1313,8 @@ class speedy_xtraEventDownloads(Screen):
                                         img = Image.open(dwnldFile)
                                         img.verify()
                                     except Exception as err:
-                                        with open("/tmp/speedy_xtraEvent.log", "a+") as f:
-                                            logout(data=" poster deleted speedy_xtraEvent file ")
-                                            f.write("deleted tmdb poster: %s.jpg\n"%title)
+                                        logout(data=" poster deleted speedy_xtraEvent file ")
+                                        _sxe.log('/tmp/speedy_xtraEvent.log', "deleted tmdb poster: %s.jpg\n"%title)
                                         try:
                                             logout(data=" poster remove ")
                                             _sxe.remove_file(dwnldFile)
@@ -1355,8 +1323,7 @@ class speedy_xtraEventDownloads(Screen):
 
 
                             except Exception as err:
-                                with open("/tmp/speedy_xtraEvent.log", "a+") as f:
-                                    f.write("tmdb poster, %s, %s\n"%(title, err))
+                                _sxe.log('/tmp/speedy_xtraEvent.log', 'tmdb poster, %s, %s\n' % (title, err))
                         else:
                             logout(data="----------------------------------------------------------------------------------------- 1215 Poster file vorhanden download fertig ")
                     else:
@@ -1373,9 +1340,8 @@ class speedy_xtraEventDownloads(Screen):
                             logout(data=" Poster img tvdb")
                             img.verify()
                         except Exception as err:
-                            with open("/tmp/speedy_xtraEvent.log", "a+") as f:
-                                logout(data=" Poster tvdb deleted 659")
-                                f.write("deleted : %s.jpg\n"%title)
+                            logout(data=" Poster tvdb deleted 659")
+                            _sxe.log('/tmp/speedy_xtraEvent.log', "deleted : %s.jpg\n"%title)
                             try:
                                 logout(data=" Poster tvdb remove")
                                 _sxe.remove_file(dwnldFile)
@@ -1423,15 +1389,13 @@ class speedy_xtraEventDownloads(Screen):
                                                 img = Image.open(dwnldFile)
                                                 img.verify()
                                             except Exception as err:
-                                                with open("/tmp/speedy_xtraEvent.log", "a+") as f:
-                                                    f.write("deleted tvdb poster: %s.jpg\n"%title)
+                                                _sxe.log('/tmp/speedy_xtraEvent.log', 'deleted tvdb poster: %s.jpg\n' % title)
                                                 try:
                                                     _sxe.remove_file(dwnldFile)
                                                 except:
                                                     pass
                             except Exception as err:
-                                with open("/tmp/speedy_xtraEvent.log", "a+") as f:
-                                    f.write("tvdb poster, %s, %s\n"%(title, err))
+                                _sxe.log('/tmp/speedy_xtraEvent.log', 'tvdb poster, %s, %s\n' % (title, err))
                         logout(data="1353 file ist vorhanden")
                     else:
                         logout(data=" --------------------------------------------------------------------------------------- 1291 Poster tvdb Download ist nein")
@@ -1444,8 +1408,7 @@ class speedy_xtraEventDownloads(Screen):
                             img = Image.open(dwnldFile)
                             img.verify()
                         except Exception as err:
-                            with open("/tmp/speedy_xtraEvent.log", "a+") as f:
-                                f.write("deleted : %s.jpg\n"%title)
+                            _sxe.log('/tmp/speedy_xtraEvent.log', 'deleted : %s.jpg\n' % title)
                             try:
                                 _sxe.remove_file(dwnldFile)
                             except:
@@ -1468,15 +1431,13 @@ class speedy_xtraEventDownloads(Screen):
                                         img = Image.open(dwnldFile)
                                         img.verify()
                                     except Exception as err:
-                                        with open("/tmp/speedy_xtraEvent.log", "a+") as f:
-                                            f.write("deleted maze poster: %s.jpg\n"%title)
+                                        _sxe.log('/tmp/speedy_xtraEvent.log', 'deleted maze poster: %s.jpg\n' % title)
                                         try:
                                             _sxe.remove_file(dwnldFile)
                                         except:
                                             pass
                             except Exception as err:
-                                with open("/tmp/speedy_xtraEvent.log", "a+") as f:
-                                    f.write("maze poster, %s, %s\n"%(title, err))
+                                _sxe.log('/tmp/speedy_xtraEvent.log', 'maze poster, %s, %s\n' % (title, err))
                         logout(data="file ist vorhanden")
                     logout(data=" --------------------------------------------------------------------------------------- 1335 abfrage maze  Download  ist nein")
 
@@ -1488,8 +1449,7 @@ class speedy_xtraEventDownloads(Screen):
                             img = Image.open(dwnldFile)
                             img.verify()
                         except Exception as err:
-                            with open("/tmp/speedy_xtraEvent.log", "a+") as f:
-                                f.write("deleted : %s.jpg\n"%title)
+                            _sxe.log('/tmp/speedy_xtraEvent.log', 'deleted : %s.jpg\n' % title)
                             try:
                                 _sxe.remove_file(dwnldFile)
                             except:
@@ -1543,15 +1503,13 @@ class speedy_xtraEventDownloads(Screen):
                                                     img = Image.open(dwnldFile)
                                                     img.verify()
                                                 except Exception as err:
-                                                    with open("/tmp/speedy_xtraEvent.log", "a+") as f:
-                                                        f.write("deleted fanart poster: %s.jpg\n"%title)
+                                                    _sxe.log('/tmp/speedy_xtraEvent.log', 'deleted fanart poster: %s.jpg\n' % title)
                                                     try:
                                                         _sxe.remove_file(dwnldFile)
                                                     except:
                                                         pass
                             except Exception as err:
-                                with open("/tmp/speedy_xtraEvent.log", "a+") as f:
-                                    f.write("fanart poster, %s, %s\n"%(title, err))
+                                _sxe.log('/tmp/speedy_xtraEvent.log', 'fanart poster, %s, %s\n' % (title, err))
                         logout(data="1473 file ist vorhanden")
                     else:
                         logout(data="---------------------------------------------------------------------------------------- 1411 abfrage Fanart Download ist nein")
@@ -1592,15 +1550,13 @@ class speedy_xtraEventDownloads(Screen):
                                         img = Image.open(dwnldFile)
                                         img.verify()
                                     except Exception as err:
-                                        with open("/tmp/speedy_xtraEvent.log", "a+") as f:
-                                            f.write("deleted extra poster: %s.jpg\n"%title)
+                                        _sxe.log('/tmp/speedy_xtraEvent.log', 'deleted extra poster: %s.jpg\n' % title)
                                         try:
                                             _sxe.remove_file(dwnldFile)
                                         except:
                                             pass
                             except Exception as err:
-                                with open("/tmp/speedy_xtraEvent.log", "a+") as f:
-                                    f.write("extra, %s, %s\n"%(title, err))
+                                _sxe.log('/tmp/speedy_xtraEvent.log', 'extra, %s, %s\n' % (title, err))
                         logout(data="1516 file ist vorhanden")
 
                     if config.plugins.speedy_xtraEvent.tmdb_backdrop.value == True:
@@ -1609,8 +1565,7 @@ class speedy_xtraEventDownloads(Screen):
                             img = Image.open(dwnldFile)
                             img.verify()
                         except Exception as err:
-                            with open("/tmp/speedy_xtraEvent.log", "a+") as f:
-                                f.write("deleted : %s.jpg\n"%title)
+                            _sxe.log('/tmp/speedy_xtraEvent.log', 'deleted : %s.jpg\n' % title)
                             try:
                                 _sxe.remove_file(dwnldFile)
                             except:
@@ -1648,15 +1603,13 @@ class speedy_xtraEventDownloads(Screen):
                                             img = Image.open(dwnldFile)
                                             img.verify()
                                         except Exception as err:
-                                            with open("/tmp/speedy_xtraEvent.log", "a+") as f:
-                                                f.write("deleted tmdb backdrop: %s.jpg\n"%title)
+                                            _sxe.log('/tmp/speedy_xtraEvent.log', 'deleted tmdb backdrop: %s.jpg\n' % title)
                                             try:
                                                 _sxe.remove_file(dwnldFile)
                                             except:
                                                 pass
                             except Exception as err:
-                                with open("/tmp/speedy_xtraEvent.log", "a+") as f:
-                                    f.write("tmdb-backdrop, %s, %s\n"%(title, err))
+                                _sxe.log('/tmp/speedy_xtraEvent.log', 'tmdb-backdrop, %s, %s\n' % (title, err))
                         logout(data="1571 file ist vorhanden")
 
                     if config.plugins.speedy_xtraEvent.tvdb_backdrop.value == True:
@@ -1665,8 +1618,7 @@ class speedy_xtraEventDownloads(Screen):
                             img = Image.open(dwnldFile)
                             img.verify()
                         except Exception as err:
-                            with open("/tmp/speedy_xtraEvent.log", "a+") as f:
-                                f.write("deleted : %s.jpg\n"%title)
+                            _sxe.log('/tmp/speedy_xtraEvent.log', 'deleted : %s.jpg\n' % title)
                             try:
                                 _sxe.remove_file(dwnldFile)
                             except:
@@ -1705,15 +1657,13 @@ class speedy_xtraEventDownloads(Screen):
                                                 img = Image.open(dwnldFile)
                                                 img.verify()
                                             except Exception as err:
-                                                with open("/tmp/speedy_xtraEvent.log", "a+") as f:
-                                                    f.write("deleted tvdb backdrop: %s.jpg\n"%title)
+                                                _sxe.log('/tmp/speedy_xtraEvent.log', 'deleted tvdb backdrop: %s.jpg\n' % title)
                                                 try:
                                                     _sxe.remove_file(dwnldFile)
                                                 except:
                                                     pass
                             except Exception as err:
-                                with open("/tmp/speedy_xtraEvent.log", "a+") as f:
-                                    f.write("tvdb-backdrop, %s, %s\n"%(title, err))
+                                _sxe.log('/tmp/speedy_xtraEvent.log', 'tvdb-backdrop, %s, %s\n' % (title, err))
                         logout(data="1627 file ist vorhanden")
 
                     if config.plugins.speedy_xtraEvent.extra2.value == True:
@@ -1722,8 +1672,7 @@ class speedy_xtraEventDownloads(Screen):
                             img = Image.open(dwnldFile)
                             img.verify()
                         except Exception as err:
-                            with open("/tmp/speedy_xtraEvent.log", "a+") as f:
-                                f.write("deleted : %s.jpg\n"%title)
+                            _sxe.log('/tmp/speedy_xtraEvent.log', 'deleted : %s.jpg\n' % title)
                             try:
                                 _sxe.remove_file(dwnldFile)
                             except:
@@ -1750,9 +1699,8 @@ class speedy_xtraEventDownloads(Screen):
                                 url = re.findall(p, ff)[0]
                                 logout(data="url ")
                             except Exception as err:
-                                with open("/tmp/speedy_xtraEvent.log", "a+") as f:
-                                    logout(data="url 1009")
-                                    f.write("bing-backdrop, %s, %s\n"%(title, err))
+                                logout(data="url 1009")
+                                _sxe.log('/tmp/speedy_xtraEvent.log', "bing-backdrop, %s, %s\n"%(title, err))
                                 try:
                                     logout(data="---------------------------------------------- extra2 download google")
                                     logout(data="url ")
@@ -1773,9 +1721,8 @@ class speedy_xtraEventDownloads(Screen):
                                     url = "https://{}".format(p)
                                     logout(data="url 1028")
                                 except Exception as err:
-                                    with open("/tmp/speedy_xtraEvent.log", "a+") as f:
-                                        logout(data="google open ")
-                                        f.write("google-backdrop, %s, %s\n"%(title, err))
+                                    logout(data="google open ")
+                                    _sxe.log('/tmp/speedy_xtraEvent.log', "google-backdrop, %s, %s\n"%(title, err))
                             try:
                                 logout(data="try extra2 ")
                                 with open(dwnldFile, 'wb') as f:
@@ -1795,17 +1742,15 @@ class speedy_xtraEventDownloads(Screen):
                                         logout(data="verivy extra2 ")
                                         img.verify()
                                     except Exception as err:
-                                        with open("/tmp/speedy_xtraEvent.log", "a+") as f:
-                                            logout(data="deleted extra2 ")
-                                            f.write("deleted extra2 backdrop: %s.jpg\n"%title)
+                                        logout(data="deleted extra2 ")
+                                        _sxe.log('/tmp/speedy_xtraEvent.log', "deleted extra2 backdrop: %s.jpg\n"%title)
                                         try:
                                             logout(data="remove extra2 ")
                                             #_sxe.remove_file(dwnldFile)
                                         except:
                                             pass
                             except Exception as err:
-                                with open("/tmp/speedy_xtraEvent.log", "a+") as f:
-                                   f.write("extra2 backdrop, %s, %s\n"%(title, err))
+                                _sxe.log('/tmp/speedy_xtraEvent.log', 'extra2 backdrop, %s, %s\n' % (title, err))
                         logout(data="1722 file ist vorhanden")
                 else:
                     logout(data=" --------------------------------------------------------------------------------------- 1665 abfrage Backdrop Download ist nein")
@@ -1820,8 +1765,7 @@ class speedy_xtraEventDownloads(Screen):
                         img = Image.open(dwnldFile)
                         img.verify()
                     except Exception as err:
-                        with open("/tmp/speedy_xtraEvent.log", "a+") as f:
-                            f.write("deleted : %s.jpg\n"%title)
+                        _sxe.log('/tmp/speedy_xtraEvent.log', 'deleted : %s.jpg\n' % title)
                         try:
                             _sxe.remove_file(dwnldFile)
                         except:
@@ -1848,8 +1792,7 @@ class speedy_xtraEventDownloads(Screen):
                                                 img = Image.open(dwnldFile)
                                                 img.verify()
                                             except Exception as err:
-                                                with open("/tmp/speedy_xtraEvent.log", "a+") as f:
-                                                    f.write("deleted extra2 backdrop: %s.jpg\n"%title)
+                                                _sxe.log('/tmp/speedy_xtraEvent.log', 'deleted extra2 backdrop: %s.jpg\n' % title)
                                                 try:
                                                     _sxe.remove_file(dwnldFile)
                                                 except:
@@ -1860,16 +1803,14 @@ class speedy_xtraEventDownloads(Screen):
                                             im1 = im.resize((im.size[0] // int(scl), im.size[1] // int(scl)), Image.ANTIALIAS)
                                             im1.save(dwnldFile)
                             except Exception as err:
-                                with open("/tmp/speedy_xtraEvent.log", "a+") as f:
-                                    f.write("tvdb banner, %s, %s\n"%(title, err))
+                                _sxe.log('/tmp/speedy_xtraEvent.log', 'tvdb banner, %s, %s\n' % (title, err))
                     if config.plugins.speedy_xtraEvent.fanart_banner.value == True:
                         logout(data="Banner download fanart ist JA")
                         try:
                             img = Image.open(dwnldFile)
                             img.verify()
                         except Exception as err:
-                            with open("/tmp/speedy_xtraEvent.log", "a+") as f:
-                                f.write("deleted : %s.jpg\n"%title)
+                            _sxe.log('/tmp/speedy_xtraEvent.log', 'deleted : %s.jpg\n' % title)
                             try:
                                 _sxe.remove_file(dwnldFile)
                             except:
@@ -1903,8 +1844,7 @@ class speedy_xtraEventDownloads(Screen):
                                                 img = Image.open(dwnldFile)
                                                 img.verify()
                                             except Exception as err:
-                                                with open("/tmp/speedy_xtraEvent.log", "a+") as f:
-                                                    f.write("deleted fanart banner: %s.jpg\n"%title)
+                                                _sxe.log('/tmp/speedy_xtraEvent.log', 'deleted fanart banner: %s.jpg\n' % title)
                                                 try:
                                                     _sxe.remove_file(dwnldFile)
                                                 except:
@@ -1920,16 +1860,14 @@ class speedy_xtraEventDownloads(Screen):
                                         mj = requests.get(url_maze, timeout=(5, 15), verify=True).json()
                                         tvdb_id = mj['externals']['thetvdb']
                                     except Exception as err:
-                                        with open("/tmp/speedy_xtraEvent.log", "a+") as f:
-                                            f.write("fanart maze banner2, %s, %s\n"%(title, err))
+                                        _sxe.log('/tmp/speedy_xtraEvent.log', 'fanart maze banner2, %s, %s\n' % (title, err))
                                     try:
                                         if tvdb_id:
                                             url = "https://webservice.fanart.tv/v3/tv/{}?api_key={}".format(tvdb_id, fanart_api)
                                             fjs = requests.get(url, verify=True, timeout=(5, 15)).json()
                                             url = fjs["tvbanner"][0]["url"]
                                     except Exception as err:
-                                        with open("/tmp/speedy_xtraEvent.log", "a+") as f:
-                                            f.write("fanart banner3, %s, %s\n"%(title, err))
+                                        _sxe.log('/tmp/speedy_xtraEvent.log', 'fanart banner3, %s, %s\n' % (title, err))
                                     try:
                                         if url:
                                             open(dwnldFile, 'wb').write(requests.get(url, timeout=(5, 15), stream=True, allow_redirects=True, verify=True).content)
@@ -1943,8 +1881,7 @@ class speedy_xtraEventDownloads(Screen):
                                                     img = Image.open(dwnldFile)
                                                     img.verify()
                                                 except Exception as err:
-                                                    with open("/tmp/speedy_xtraEvent.log", "a+") as f:
-                                                        f.write("deleted fanart banner: %s.jpg\n"%title)
+                                                    _sxe.log('/tmp/speedy_xtraEvent.log', 'deleted fanart banner: %s.jpg\n' % title)
                                                     try:
                                                         _sxe.remove_file(dwnldFile)
                                                     except:
@@ -1955,11 +1892,9 @@ class speedy_xtraEventDownloads(Screen):
                                                 im1 = im.resize((im.size[0] // int(scl), im.size[1] // int(scl)), Image.ANTIALIAS)
                                                 im1.save(dwnldFile)
                                     except Exception as err:
-                                        with open("/tmp/speedy_xtraEvent.log", "a+") as f:
-                                            f.write("fanart banner4 end, %s, %s\n"%(title, err))
+                                        _sxe.log('/tmp/speedy_xtraEvent.log', 'fanart banner4 end, %s, %s\n' % (title, err))
                             except Exception as err:
-                                with open("/tmp/speedy_xtraEvent.log", "a+") as f:
-                                    f.write("fanart maze banner1, %s, %s\n"%(title, err))
+                                _sxe.log('/tmp/speedy_xtraEvent.log', 'fanart maze banner1, %s, %s\n' % (title, err))
                 else:
                     logout(data=" --------------------------------------------------------------------------------------- 1818  abfrage Banner Download ist nein")
                     logout(data="")
@@ -2199,8 +2134,7 @@ class speedy_xtraEventDownloads(Screen):
                                 #logout(data="info ende")
                             continue
                         except Exception as err:
-                            with open("/tmp/speedy_xtraEvent.log", "a+") as f:
-                                f.write("infos, %s, %s\n"%(title, err))
+                            _sxe.log('/tmp/speedy_xtraEvent.log', 'infos, %s, %s\n' % (title, err))
                 else:
                     logout(data=" --------------------------------------------------------------------------------------- 2032 abfrage Info Download ist nein")
                     logout(data="")
@@ -2241,7 +2175,7 @@ class speedy_xtraEventDownloads(Screen):
                      fanart_backdrop_downloaded, extra_downloaded, extra2_downloaded,
                      banner_downloaded, info_downloaded, extra3_poster_downloaded, extra3_info_downloaded)
 
-            self['info2'].setText(report)
+            self._enqueue_ui_call('_finish_report', report)
             self.report = report
             logout(data=" report ")
             try:
@@ -2252,7 +2186,6 @@ class speedy_xtraEventDownloads(Screen):
             with open("/tmp/speedy_xtra_report", "a+") as f:
                 f.write("%s"%report)
             logout(data="report ausgabe ende 1")
-            Screen.show(self)
             logout(data="report ausgabe ende 2")
             self.brokenImageRemove()
             logout(data="report ausgabe ende 3")
@@ -2582,7 +2515,7 @@ class speedy_xtraEventDownloads(Screen):
 #########################################################################################################################################
     def prgrs(self, downloaded, n):
         logout(data="--------------------------------------------------------------------------------------- 2387 def prgrs start")
-        self['status'].setText("Download : {} / {}".format(downloaded, n))
+        self._enqueue_ui_call('_apply_progress_status', "Download : {} / {}".format(downloaded, n))
 
 
     def prgrs2(self, n, downloadcount):
@@ -2604,22 +2537,20 @@ class speedy_xtraEventDownloads(Screen):
         zeit_format = "{}:{:02d}".format(minuten, sekunden)
 
         # Update des Status-Textes
-        self['status2'].setText("Download : {} / {}      min : {} ".format(n, downloadcount, zeit_format))
-
-
-        self['progress'].setValue(int(100 * downloadcount // n))
-
+        self._enqueue_ui_call('_apply_progress_bar',
+                              "Download : {} / {}      min : {} ".format(n, downloadcount, zeit_format),
+                              int(100 * downloadcount // n) if n else 0)
 
     def showPoster(self, dwnldFile):
-        if self.session:
+        if getattr(self, "session", None):
             self._enqueue_ui_call('_apply_preview_image', 'poster', dwnldFile)
 
     def showBackdrop(self, dwnldFile):
-        if self.session:
+        if getattr(self, "session", None):
             self._enqueue_ui_call('_apply_preview_image', 'backdrop', dwnldFile)
 
     def showBanner(self, dwnldFile):
-        if self.session:
+        if getattr(self, "session", None):
             self._enqueue_ui_call('_apply_preview_image', 'banner', dwnldFile)
 
     def showFilm(self):
@@ -2671,7 +2602,7 @@ class speedy_xtraEventDownloads(Screen):
         return
 
     def showLogo(self, dwnldFile):
-        if self.session:
+        if getattr(self, "session", None):
             self._enqueue_ui_call('_apply_preview_image', 'logo', dwnldFile)
 
     def download_tmdb(self, evntNm, pstrNm, evntYear):
@@ -2885,10 +2816,9 @@ class speedy_xtraEventDownloads(Screen):
         backdropsize = config.plugins.speedy_xtraEvent.TMDBbackdropsize.value
         logosize = "300"
 
-        caller_frame = inspect.currentframe().f_back
-        caller_name = inspect.getframeinfo(caller_frame).function
-        log_message = "The function getText() was %s called." % caller_name
-        logout(data=log_message)
+
+
+
 
         #if url = "NONE"
         # Anfrage senden und Daten abrufen
@@ -4295,10 +4225,10 @@ class speedy_xtraEventDownloads(Screen):
         logout(data="")
         logout(
             data=">>>>>>>>>>>>Convert name from JSON to event name start")
-        caller_frame = inspect.currentframe().f_back
-        caller_name = inspect.getframeinfo(caller_frame).function
-        log_message = "The function getText() was %s called." % caller_name
-        logout(data=log_message)
+
+
+
+
 
         logout(data=Name)
         Name = Name.replace('\xc2\x86', '').replace('\xc2\x87', '').replace("live: ", "").replace("LIVE ", "")

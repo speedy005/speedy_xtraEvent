@@ -8,28 +8,30 @@ import socket
 from Components.config import config
 import re
 REGEX = re.compile(
-		r'([\(\[]).*?([\)\]])|'
-		r'(: odc.\d+)|'
-		r'(\d+: odc.\d+)|'
-		r'(\d+ odc.\d+)|(:)|'
-		r'(\d+.* \(odc. \d+.*\))|'
-		r'!|'
-		r'/.*|'
-		r'\|\s[0-9]+\+|'
-		r'[0-9]+\+|'
-		r'\s\d{4}\Z|'
-		r'([\(\[\|].*?[\)\]\|])|'
-		# r'(\"|\"\.|\"\,|\.)\s.+|'
-		r'\"|:|'
-		r'\*|'
-		r'Премьера\.\s|'
-		r'(х|Х|м|М|т|Т|д|Д)/ф\s|'
-		r'(х|Х|м|М|т|Т|д|Д)/с\s|'
-		r'\s(с|С)(езон|ерия|-н|-я)\s.+|'
-		r'\s\d{1,3}\s(ч|ч\.|с\.|с)\s.+|'
-		r'\.\s\d{1,3}\s(ч|ч\.|с\.|с)\s.+|'
-		r'\s(ч|ч\.|с\.|с)\s\d{1,3}.+|'
-		r'\d{1,3}(-я|-й|\sс-н).+|', re.DOTALL)
+    r'([\(\[]).*?([\)\]])|'
+    r'(: odc.\d+)|'
+    r'(\d+: odc.\d+)|'
+    r'(\d+ odc.\d+)|(:)|'
+    r'(\d+.* \(odc. \d+.*\))|'
+    r'!|'
+    r'/.*|'
+    r'\|\s[0-9]+\+|'
+    r'[0-9]+\+|'
+    r'\s\d{4}\Z|'
+    r'([\(\[\|].*?[\)\]\|])|'
+    r'(\"|\"\.|\"\,)\s.+|'
+    r'\"|:|'
+    r'\*|'
+    r'Премьера\.\s|'
+    r'(х|Х|м|М|т|Т|д|Д)/ф\s|'
+    r'(х|Х|м|М|т|Т|д|Д)/с\s|'
+    r'\s(с|С)(езон|ерия|-н|-я)\s.+|'
+    r'\s\d{1,3}\s(ч|ч\.|с\.|с)\s.+|'
+    r'\.\s\d{1,3}\s(ч|ч\.|с\.|с)\s.+|'
+    r'\s(ч|ч\.|с\.|с)\s\d{1,3}.+|'
+    r'\d{1,3}(-я|-й|\sс-н).+',
+    re.DOTALL
+)
 
 header = {"User-Agent":"Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_4) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/83.0.4103.97 Safari/537.36"}
 pathLoc = _sxe.cache()
@@ -41,13 +43,11 @@ def pathLocation():
 		
 def errorlog(err, filex):
 	tm = strftime("%Y-%m-%d %H:%M:%S")
-	with open("/tmp/speedy_xtraError.log", "a+") as f:
-		f.write("File : {}, {}, \nERROR:{}, \nLine:{}\n\n".format(filex, tm, err, err.__traceback__.tb_lineno))
+	_sxe.log("/tmp/speedy_xtraError.log", "File : {}, {}, \nERROR:{}, \nLine:{}\n\n".format(filex, tm, err, err.__traceback__.tb_lineno))
 
 def eventlog(filex):
 	tm = strftime("%Y-%m-%d %H:%M:%S")
-	with open("/tmp/speedy_xtraEvent.log", "a+") as f:
-		f.write("[{}], {}\n".format(tm, filex))
+	_sxe.log("/tmp/speedy_xtraEvent.log", "[{}], {}\n".format(tm, filex))
 
 def intCheck():
 	try:

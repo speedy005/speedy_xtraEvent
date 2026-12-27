@@ -1,4 +1,4 @@
-speedy_xtraEvent 7.5
+speedy_xtraEvent 8.0
 Privater Entwicklungsstand vom 14.12.2026
 Basis xtraEvent v7.1 von digiteng, kitte888 und mnasr
 Herkunft der WQHD-Ergänzungen aus der lokalen Bearbeitung speedy005

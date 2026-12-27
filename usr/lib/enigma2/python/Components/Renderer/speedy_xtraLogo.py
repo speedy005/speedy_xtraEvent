@@ -26,39 +26,14 @@ from Plugins.Extensions.speedy_xtraEvent.speedy_xtraTitleHelper import *
 from Plugins.Extensions.speedy_xtraEvent.speedy_xtraEventAgents import *
 
 dir_path = "/tmp/speedy_xtraEvent"
-
-try:
-    if not os.path.exists(dir_path):
-        os.makedirs(dir_path)
-        print("Directory has been created:", dir_path)
-    else:
-        print("Directory already exists:", dir_path)
-except Exception as e:
-    print("Error creating directory:", e)
-
 myfile = dir_path + "/logo.log"
-if isfile(myfile):
-    remove(myfile)
-
-logstatus = "off"
-if config.plugins.speedy_xtraEvent.logFiles.value == True:
-    logstatus = "on"
-else:
-    logstatus = "off"
-
 
 def write_log(msg):
-    if logstatus == 'on':
-        try:
-            with open(myfile, "a") as log:
-                log.write(datetime.now().strftime("%Y/%d/%m, %H:%M:%S.%f") + ": " + str(msg) + "\n")
-        except:
-            pass
+    _sxe.log(myfile, msg)
 
 
 def logout(data):
-    if logstatus == 'on':
-        write_log(data)
+    write_log(data)
 
 
 logout(data="speedy_xtraLogo start")
@@ -164,15 +139,7 @@ def unmark_logo_download_active(key):
         logout(data="unmark_logo_download_active error={}".format(err))
 
 
-class speedy_xtraLogo(Renderer):
-    GUI_WIDGET = ePixmap
-
-    def __init__(self):
-        Renderer.__init__(self)
-        self.last_name = ""
-
-    # --------------------------- helpers -------------------------------
-
+class _Provider(object):
     def _clean_title(self, evnt):
         try:
             name = evnt.replace('\xc2\x86', '').replace('\xc2\x87', '')
@@ -193,18 +160,6 @@ class speedy_xtraLogo(Renderer):
         except Exception as err:
             logout(data="mkdir logo dir error: {}".format(err))
 
-    def _show_logo(self, logo_path):
-        try:
-            if self.instance and os.path.exists(logo_path):
-                _sxe.set_pixmap(self.instance, loadPNG(logo_path))
-                self.instance.setScale(1)
-                self.instance.show()
-                logout(data="logo shown: {}".format(logo_path))
-                return True
-        except Exception as err:
-            logout(data="show logo error: {}".format(err))
-        return False
-
     def _is_ondemand_enabled(self):
         try:
             return config.plugins.speedy_xtraEvent.onDemandLogoDownload.value
@@ -215,31 +170,9 @@ class speedy_xtraLogo(Renderer):
         try:
             logout(data="download file url={}".format(url))
             r = requests.get(url, stream=True, allow_redirects=True, timeout=(5, 10), headers=headers)
-            if r.status_code != 200:
-                logout(data="download file bad status={}".format(r.status_code))
-                return False
-
-            with open(dest, 'wb') as f:
-                f.write(r.content)
-
-            if os.path.exists(dest) and os.path.getsize(dest) > 0:
-                logout(data="download file saved={}".format(dest))
-                return True
-
-            logout(data="download file saved empty")
-            try:
-                os.remove(dest)
-            except:
-                pass
-            return False
-
+            return _sxe.store_image(r, dest)
         except Exception as err:
             logout(data="download file error: {}".format(err))
-            try:
-                if os.path.exists(dest):
-                    os.remove(dest)
-            except:
-                pass
             return False
 
     def _tmdb_logo_download(self, title, dest):
@@ -385,72 +318,62 @@ class speedy_xtraLogo(Renderer):
 
     # --------------------------- renderer -------------------------------
 
+
+class speedy_xtraLogo(_sxe.RenderJobs, Renderer, _Provider):
+    GUI_WIDGET = ePixmap
+
+    def __init__(self):
+        Renderer.__init__(self)
+        self.last_name = ""
+
+    # --------------------------- helpers -------------------------------
+
+
     def changed(self, what):
-        logout(data="speedy_xtraLogo changed")
-
-        if not self.instance:
+        if (what[0] != self.CHANGED_CLEAR and getattr(self, '_speedy_task', None)
+                and self.instance and self.source.event
+                and self.last_name == self._clean_title(self.source.event.getEventName())):
             return
+        _sxe.RenderJobs.changed(self, what)
 
-        if what[0] == self.CHANGED_CLEAR:
+    def _changed(self, what):
+        event = self.source.event
+        title = self._clean_title(event.getEventName()) if event else ''
+        if not title or should_skip_event(title):
+            self._shown_key = None
+            self.last_name = ''
             self.instance.hide()
             return
-
-        try:
-            event = self.source.event
-            if not event:
-                self.instance.hide()
-                return
-
-            evnt = event.getEventName()
-            logout(data="speedy_xtraLogo raw event={}".format(str(evnt)))
-
-            if not evnt:
-                self.instance.hide()
-                return
-
-            evntNm = self._clean_title(evnt)
-            logout(data="speedy_xtraLogo clean event={}".format(str(evntNm)))
-
-            if not evntNm:
-                self.instance.hide()
-                return
-
-            if should_skip_event(evntNm):
-                logout(data="speedy_xtraLogo skipped event={}".format(evntNm))
-                self.instance.hide()
-                return
-
-            pstrNm = self._logo_path(evntNm)
-            logout(data="speedy_xtraLogo expected path={}".format(pstrNm))
-
-            if os.path.exists(pstrNm):
-                self.last_name = evntNm
-                self._show_logo(pstrNm)
-                return
-
-            if not self._is_ondemand_enabled():
-                logout(data="speedy_xtraLogo on-demand download disabled")
-                self.instance.hide()
-                return
-
-            key = build_logo_download_key(evntNm)
-            if not try_mark_logo_download_active(key):
-                logout(data="skip duplicate logo download for key={}".format(key))
-                self.instance.hide()
-                return
-
-            def run_logo_download():
-                try:
-                    self._download_logo(evntNm, pstrNm)
-                except Exception as e:
-                    logout(data="run_logo_download error={}".format(str(e)))
-                finally:
-                    unmark_logo_download_active(key)
-                    logout(data="speedy_xtraLogo cleared active download for {}".format(evntNm))
-
-            start_new_thread(run_logo_download, ())
+        if title != self.last_name:
             self.instance.hide()
+        self.last_name = title
+        provider = _Provider()
+        dest = provider._logo_path(title)
+        dummy = None
+        previous = self._shown_key
 
-        except Exception as e:
-            logout(data="speedy_xtraLogo changed error={}".format(str(e)))
-            self.instance.hide()
+        def lookup():
+            image = _sxe.read_image(dest, False, previous)
+            if image:
+                return image, True
+            return _sxe.read_image(dummy, False, previous), False
+
+        def display(found):
+            image, hit = found or (None, False)
+            if self._paint(image, loadPNG):
+                logout(data="logo shown: {}".format(image[0][0]))
+            else:
+                self.instance.hide()
+            if hit or not provider._is_ondemand_enabled():
+                return
+            key = build_logo_download_key(title)
+            def fetch():
+                if try_mark_logo_download_active(key):
+                    try:
+                        provider._download_logo(title, dest)
+                    finally:
+                        unmark_logo_download_active(key)
+                return _sxe.read_image(dest, False)
+            self._request(fetch, lambda result: result and self._paint(result, loadPNG), True)
+
+        self._request(lookup, display)

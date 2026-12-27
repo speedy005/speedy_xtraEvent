@@ -21,53 +21,14 @@ from os.path import isfile
 
 ########################### log file loeschen ##################################
 dir_path = "/tmp/speedy_xtraEvent"
-
-try:
-    if not os.path.exists(dir_path):
-        os.makedirs(dir_path)
-        print("Directory has been created:", dir_path)
-    else:
-        print("Directory already exists:", dir_path)
-except Exception as e:
-    print("Error creating directory:", e)
-
-myfile=dir_path + "/EmcPoster.log"
-## If file exists, delete it ##
-if isfile(myfile):
-    remove(myfile)
-############################## File copieren ############################################
-# fuer py2 die int und str anweisung raus genommen und das Grad zeichen
-
-###########################  log file anlegen ##################################
-# kitte888 logfile anlegen die eingabe in logstatus
-
-
-
-logstatus = "off"
-if config.plugins.speedy_xtraEvent.logFiles.value == True:
-    logstatus = "on"
-else:
-    logstatus = "off"
-
-# ________________________________________________________________________________
+myfile = dir_path + "/EmcPoster.log"
 
 def write_log(msg):
-    if logstatus == ('on'):
-        with open(myfile, "a") as log:
-
-            log.write(datetime.now().strftime("%Y/%d/%m, %H:%M:%S.%f") + ": " + msg + "\n")
-
-            return
-    return
-
-# ****************************  test ON/OFF Logfile ************************************************
+    _sxe.log(myfile, msg)
 
 
 def logout(data):
-    if logstatus == ('on'):
-        write_log(data)
-        return
-    return
+    write_log(data)
 
 # ----------------------------- so muss das commando aussehen , um in den file zu schreiben  ------------------------------
 logout(data="start")
@@ -79,14 +40,14 @@ try:
 except:
     pathLoc = _sxe.base_directory()
 
-class speedy_xtraEmcPoster(Renderer):
+class speedy_xtraEmcPoster(_sxe.RenderJobs, Renderer):
 
     def __init__(self):
         Renderer.__init__(self)
         self.piconsize = (0,0)
 
     GUI_WIDGET = ePixmap
-    def changed(self, what):
+    def _changed(self, what):
         if not self.instance:
             return
         else:
@@ -109,12 +70,7 @@ class speedy_xtraEmcPoster(Renderer):
 
                         pstrNm = "{}speedy_xtraEvent/EMC/{}-poster.jpg".format(pathLoc, movieNm.strip())
                         logout(data=str(pstrNm))
-                        if os.path.exists(pstrNm):
-                            self.instance.setScale(1)
-                            _sxe.set_pixmap(self.instance, loadJPG(pstrNm))
-                            self.instance.show()
-                        else:
-                            self.instance.hide()
+                        self._images([pstrNm], loadJPG)
                     else:
                         self.instance.hide()
                 except Exception as err:

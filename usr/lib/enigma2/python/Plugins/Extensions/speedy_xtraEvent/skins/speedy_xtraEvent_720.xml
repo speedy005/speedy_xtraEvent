@@ -1,4 +1,4 @@
-<screen name="speedy_xtraEvent" position="0,0" size="1280,720" title="speedy_xtraEvent 7.5" flags="wfNoBorder" backgroundColor="#00000000" transparent="0">
+<screen name="speedy_xtraEvent" position="0,0" size="1280,720" title="speedy_xtraEvent 7.8" flags="wfNoBorder" backgroundColor="#00000000" transparent="0">
   <eLabel backgroundColor="{1}" zPosition="-2" position="28,26" size="776,666" />
   <eLabel backgroundColor="{0}" zPosition="-1" position="28,26" size="776,50" />
   <eLabel backgroundColor="{1}" zPosition="-2" position="825,26" size="430,666" />
@@ -18,6 +18,7 @@
   <widget name="key_blue" transparent="1" zPosition="2" foregroundColor="#ffffff" backgroundColor="{1}" halign="center" valign="center" noWrap="1" position="545,636" size="239,36" font="Regular;17" />
   <eLabel backgroundColor="#3494f0" position="545,676" size="239,6" />
   <widget name="config" transparent="0" zPosition="2" foregroundColor="#ffffff" backgroundColor="{1}" backgroundColorSelected="{0}" foregroundColorSelected="#ffffff" scrollbarMode="showOnDemand" valign="center" itemHeight="30" scrollbarWidth="6" position="42,96" size="740,514" font="Regular;18" valueFont="Regular;18" />
+  <widget name="HelpWindow" conditional="HelpWindow" position="768,96" size="1,1" transparent="1" />
   <widget source="help" transparent="1" zPosition="2" foregroundColor="#f3fc92" backgroundColor="{1}" halign="left" valign="top" render="Label" position="840,482" size="400,136" font="Regular;18" />
   <widget name="status" transparent="1" zPosition="2" foregroundColor="#92f1fc" backgroundColor="{1}" valign="center" position="840,281" size="400,65" font="Regular;18" />
   <widget name="info" transparent="1" zPosition="2" foregroundColor="#ffffff" backgroundColor="{1}" halign="left" valign="top" position="840,350" size="400,125" font="Regular;18" />

@@ -47,48 +47,17 @@ from os.path import isfile
 
 ########################### log file loeschen ##################################
 dir_path = "/tmp/speedy_xtraEvent"
-
-try:
-    if not os.path.exists(dir_path):
-        os.makedirs(dir_path)
-        print("Directory has been created:", dir_path)
-    else:
-        print("Directory already exists:", dir_path)
-except Exception as e:
-    print("Error creating directory:", e)
-
-myfile=dir_path + "/speedy_xtra.log"
-## If file exists, delete it ##
-if isfile(myfile):
-    remove(myfile)
-############################## File copieren ############################################
-# fuer py2 die int und str anweisung raus genommen und das Grad zeichen
-
-###########################  log file anlegen ##################################
-# kitte888 logfile anlegen die eingabe in logstatus
-logstatus = "on"
-# kann man erst nach den config values abschalten 328
-# ________________________________________________________________________________
+myfile = dir_path + "/speedy_xtra.log"
 
 def write_log(msg):
-    if logstatus == ('on'):
-        with open(myfile, "a") as log:
-
-            log.write(datetime.now().strftime("%Y/%d/%m, %H:%M:%S.%f") + ": " + msg + "\n")
-
-            return
-    return
-
-# ****************************  test ON/OFF Logfile ************************************************
+    _sxe.log(myfile, msg)
 
 
 def logout(data):
-    if logstatus == ('on'):
-        write_log(data)
-        return
-    return
+    write_log(data)
 # =================================================================================================================
-version = "7.5"
+from . import online_update
+version = online_update.installed()
 API_BACKUP_DIR = "/etc/enigma2/speedy_xtraEvent"
 API_BACKUP_FILE = os.path.join(API_BACKUP_DIR, "api.json")
 # ==================================================================================================================
@@ -314,7 +283,7 @@ config.plugins.speedy_xtraEvent.skinSelectColor = ConfigSelection(default = "#34
     ("#008B8B","Dark Cyan"),
     ("#2E8B57","SeaGreen"),
     ])
-config.plugins.speedy_xtraEvent.loc = ConfigDirectory(default='/tmp/')
+config.plugins.speedy_xtraEvent.loc = ConfigDirectory(default='/media/usb/poster/')
 config.plugins.speedy_xtraEvent.searchMOD = ConfigSelection(default = lng.get(lang, '13'), choices = [(lng.get(lang, '13')), (lng.get(lang, '14')), (lng.get(lang, '14a'))])
 config.plugins.speedy_xtraEvent.searchNUMBER = ConfigSelectionNumber(0, 999, 1, default=50)
 # ------------------------------------------------- hier 50 next events downloaden , ca fuer 1 Tag
@@ -481,6 +450,32 @@ if config.plugins.speedy_xtraEvent.logFiles.value == True:
 else:
     logstatus = "off"
 
+# Include controls hidden by a provider, layout or timer selection.
+_SETTINGS = """
+    onoff skinSelect skinSelectColor loc searchMOD searchNUMBER timerMod timerHour
+    timerClock deletFiles logFiles logoFiles castsFiles searchMANUELnmbr searchMANUELyear
+    imgNmbr searchModManuel EMCloc apis tmdbAPI tvdbAPI omdbAPI fanartAPI searchMANUEL_EMC
+    searchMANUEL skipSportEvents searchLang translatePlot translatePlotLang
+    translateEventName translateEventNameLang tmdb tmdb_backdrop tvdb tvdb_backdrop
+    tvdb_banner maze fanart fanart_backdrop fanart_banner bing extra extra2 extra3 poster
+    onDemandPosterDownload banner backdrop onDemandBackdropDownload logo
+    onDemandLogoDownload info onDemandDownload infoProvider opt_Images cnfg cnfgSel
+    TMDBpostersize TVDBpostersize TMDBbackdropsize TMDBlogosize TVDBbackdropsize
+    FANART_Poster_Resize FANART_Backdrop_Resize imdb_Poster_size PB srcs searchType
+    FanartSearchType TVDB_Banner_Size FANART_Banner_Size
+""".split()
+
+
+def save_settings():
+    """Let Enigma2 merge only our registered values into its settings file."""
+    section = config.plugins.speedy_xtraEvent
+    for name in _SETTINGS:
+        element = getattr(section, name)
+        element.save_forced = True
+        element.save()
+    configfile.save()
+
+
 pathLoc = _sxe.cache()
 pathSpeedyCache = pathLoc
 movielist_path = os.path.join(pathLoc, "movielist.txt")
@@ -530,20 +525,14 @@ class speedy_xtraEvent(Screen, ConfigListScreen):
         self['int_statu'] = Label()
         self['help'] = StaticText()
 
+        _sxe.async_messages(self, receive=False)
         self.timer = eTimer()
         _sxe.bind_timer(self, self.timer, self.speedy_xtraList)
         self.onLayoutFinish.append(self.speedy_xtraList)
-        self.intCheck()
+        self.onLayoutFinish.append(self.intCheck)
 
     def intCheck(self):
-        try:
-            _sxe.online()
-            self['int_statu'].setText("☻")
-            return True
-        except:
-            self['int_statu'].hide()
-            self['status'].setText(lng.get(lang, '68'))
-            return False
+        _sxe.check_connection(self, lng.get(lang, '68'))
 
     # def getFolderSizeMB(self, folder_path):
         # try:
@@ -598,42 +587,15 @@ class speedy_xtraEvent(Screen, ConfigListScreen):
         logout(data="path selected nichts gemacht")
     # ------------------------------------------------ check new folders ---------------------------
     def pathCheck(self):
-
-        if not os.path.isdir(pathLoc):
-
-            logout(data="check neue ordner 523")
-            logout(data=str(pathLoc))
-            os.makedirs("{}poster".format(pathLoc))
-            os.makedirs("{}banner".format(pathLoc))
-            os.makedirs("{}backdrop".format(pathLoc))
-            os.makedirs("{}infos".format(pathLoc))
-            os.makedirs("{}infosomdb".format(pathLoc))
-            os.makedirs("{}infosomdbsterne".format(pathLoc))
-            os.makedirs("{}infosomdbrated".format(pathLoc))
-            os.makedirs("{}infossterne".format(pathLoc))
-            os.makedirs("{}infoselcinema".format(pathLoc))
-            os.makedirs("{}infoselcinemastars".format(pathLoc))
-            os.makedirs("{}infoselcinemarated".format(pathLoc))
-            os.makedirs("{}logo".format(pathLoc))
-            os.makedirs("{}casts".format(pathLoc))
-            os.makedirs("{}logo/dummy".format(pathLoc))
-            os.makedirs("{}noinfos".format(pathLoc))
-            os.makedirs("{}mSearch".format(pathLoc))
-            os.makedirs("{}EMC".format(pathLoc))
-            os.makedirs("{}poster/dummy".format(pathLoc))
-            os.makedirs("{}banner/dummy".format(pathLoc))
-            os.makedirs("{}backdrop/dummy".format(pathLoc))
-
-            logout(data="check neue ordner neu angelegt 536")
-        else:
-            logout(data="check neue ordner available 538")
-
+        return _sxe.prepare_cache()
 
     def delay(self):
         logout(data="delay")
         self.timer.start(100, True)
 
     def speedy_xtraList(self):
+        if not getattr(self, "_speedy_mail", None):
+            return
         logout(data="speedy_xtraList")
         for x in self["config"].list:
             if len(x) > 1:
@@ -802,15 +764,13 @@ class speedy_xtraEvent(Screen, ConfigListScreen):
             self.exit()
 
     def update(self):
-        self.session.open(MessageBox, _("Online updates are disabled for speedy_xtraEvent 7.5."), MessageBox.TYPE_INFO, timeout=6)
+        from .update_ui import SpeedyUpdate
+        self.session.open(SpeedyUpdate, lang)
 
     def updateFinish(self):
         logout(data="------------------ def updateFinish")
-        for x in self["config"].list:
-            if len(x) > 1:
-                x[1].save()
         logout(data="------------------ def updateFinish configfile save")
-        configfile.save()
+        save_settings()
         logout(data="------------------ def updateFinish configfile save ende")
         self.session.openWithCallback(self.restarte2Confirm, MessageBox, _(lng.get(lang, '70')), MessageBox.TYPE_YESNO)
 
@@ -903,7 +863,7 @@ class speedy_xtraEvent(Screen, ConfigListScreen):
                     cfg.save()
                     restored.append(name.upper())
 
-            configfile.save()
+            save_settings()
             self.speedy_xtraList()
 
             if restored:
@@ -915,16 +875,11 @@ class speedy_xtraEvent(Screen, ConfigListScreen):
             self.session.open(MessageBox, _('Restore failed: {}').format(str(err)), MessageBox.TYPE_ERROR, timeout=10)
 
     def removeImagesAll(self):
-        logout(data="------------------ def removeImagesAll")
-        self.session.openWithCallback(self.removeImagesAllYes, MessageBox, _(lng.get(lang, '73')), MessageBox.TYPE_YESNO)
-
-    def removeImagesAllYes(self, answer):
-        if answer:
-            _sxe.clear_images()
-            _sxe.prepare_cache()
-            self.updateFinish()
+        _sxe.request_cleanup(self, pathLoc)
 
     def compressImg(self):
+        if not _sxe.storage_ready(pathLoc):
+            return
         logout(data="------------------ def compressImg")
         try:
             filepath = "{}{}".format(pathLoc, config.plugins.speedy_xtraEvent.cnfgSel.value)
@@ -944,34 +899,12 @@ class speedy_xtraEvent(Screen, ConfigListScreen):
                 new_size = "%0.1f" % (folder_size//1024)
                 self['info'].setText(_("{} images optimization end...\nGain : {}KB to {}KB".format(len(lstdr), old_size, new_size)))
         except Exception as err:
-            with open("/tmp/speedy_xtraEvent.log", "a+") as f:
-                f.write("compressImg, %s\n"%(err))
+            _sxe.log('/tmp/speedy_xtraEvent.log', 'compressImg, %s\n' % err)
             self['info'].setText(str(err))
 
 
     def brokenImageRemove(self):
-        logout(data="------------------ def brokenImageRemove")
-        b = os.listdir(pathLoc)
-        rmvd = 0
-        try:
-            for i in b:
-                bb = "{}{}/".format(pathLoc, i)
-                fc = os.path.isdir(bb)
-                if fc != False:
-                    for f in os.listdir(bb):
-                        if f.endswith('.jpg'):
-                            try:
-                                img = Image.open("{}{}".format(bb, f))
-                                img.verify()
-                            except:
-                                try:
-                                    _sxe.remove_file("{}{}".format(bb, f))
-                                    rmvd += 1
-                                except:
-                                    pass
-        except:
-            pass
-        self['info'].setText(_("Removed Broken Images : {}".format(str(rmvd))))
+        _sxe.request_cleanup(self, pathLoc, ('poster', 'banner', 'backdrop', 'logo'), broken=True)
 
     def menuCallback(self, ret = None):
         logout(data="------------------ def menuCallback")
@@ -1005,10 +938,7 @@ class speedy_xtraEvent(Screen, ConfigListScreen):
 
     def exit(self):
         from .plugin import schedule
-        for row in self["config"].list:
-            if len(row) > 1:
-                row[1].save()
-        configfile.save()
+        save_settings()
         _sxe.reload_module(_sxe_skins)
         schedule.arm()
         self.close()
@@ -1060,6 +990,7 @@ class speedy_xtraEventManualSearch(Screen, ConfigListScreen):
         self.testver = testver
         self["testver"] = Label(version)
         self.isClosing = False
+        _sxe.async_messages(self)
         self.timer = eTimer()
         _sxe.bind_timer(self, self.timer, self.msList)
         _sxe.bind_timer(self, self.timer, self.picShow)
@@ -1069,8 +1000,11 @@ class speedy_xtraEventManualSearch(Screen, ConfigListScreen):
         self.check_movielist()
 
     def safeSetStatus(self, text):
+        if _sxe.threading.current_thread() is not _sxe.MAIN_THREAD:
+            _sxe.send_ui(self, "safeSetStatus", text)
+            return
         try:
-            if getattr(self, "isClosing", False):
+            if getattr(self, "isClosing", True):
                 return
             if "status" in self:
                 self["status"].setText(text)
@@ -1078,8 +1012,11 @@ class speedy_xtraEventManualSearch(Screen, ConfigListScreen):
             logout(data="safeSetStatus error={}".format(str(err)))
 
     def safeSetInfo(self, text):
+        if _sxe.threading.current_thread() is not _sxe.MAIN_THREAD:
+            _sxe.send_ui(self, "safeSetInfo", text)
+            return
         try:
-            if getattr(self, "isClosing", False):
+            if getattr(self, "isClosing", True):
                 return
             if "info" in self:
                 self["info"].setText(text)
@@ -1087,13 +1024,19 @@ class speedy_xtraEventManualSearch(Screen, ConfigListScreen):
             logout(data="safeSetInfo error={}".format(str(err)))
 
     def safeSetProgress(self, value):
+        if _sxe.threading.current_thread() is not _sxe.MAIN_THREAD:
+            _sxe.send_ui(self, "safeSetProgress", value)
+            return
         try:
-            if getattr(self, "isClosing", False):
+            if getattr(self, "isClosing", True):
                 return
             if "progress" in self:
                 self["progress"].setValue(value)
         except Exception as err:
             logout(data="safeSetProgress error={}".format(str(err)))
+
+    def manual_file_title(self):
+        return _sxe.event_title(getattr(self, "raw_title", "") or self.title)
 
     def get_manual_search_title(self):
         try:
@@ -1115,6 +1058,12 @@ class speedy_xtraEventManualSearch(Screen, ConfigListScreen):
             return safe_str(self.title)
 
     def check_movielist(self):
+        _sxe._reads.submit((self._scan_movies, {}))
+
+    @staticmethod
+    def _scan_movies():
+        if not _sxe.storage_ready(pathLoc):
+            return
         logout(data="------------------ def check_movieList")
         try:
             movie_dir = config.plugins.speedy_xtraEvent.EMCloc.value
@@ -1154,20 +1103,20 @@ class speedy_xtraEventManualSearch(Screen, ConfigListScreen):
                         continue
                     seen_titles.add(movie_name)
 
-                    poster_path = os.path.join(pathSpeedyCache, "EMC", "{}-poster.jpg".format(movie_name))
-                    backdrop_path = os.path.join(pathSpeedyCache, "EMC", "{}-backdrop.jpg".format(movie_name))
-                    info_path = os.path.join(pathSpeedyCache, "EMC", "{}-info.json".format(movie_name))
+                    poster_path = os.path.join(pathSpeedyCache, "EMC", "{}-poster.jpg".format(_sxe.cache_title(movie_name)))
+                    backdrop_path = os.path.join(pathSpeedyCache, "EMC", "{}-backdrop.jpg".format(_sxe.cache_title(movie_name)))
+                    info_path = os.path.join(pathSpeedyCache, "EMC", "{}-info.json".format(_sxe.cache_title(movie_name)))
 
-                    poster_src_path = os.path.join(pathSpeedyCache, "poster", "{}.jpg".format(movie_name))
-                    backdrop_src_path = os.path.join(pathSpeedyCache, "backdrop", "{}.jpg".format(movie_name))
-                    info_src_path = os.path.join(pathSpeedyCache, "infos", "{}.json".format(movie_name))
+                    poster_src_path = _sxe.lookup_file(os.path.join(pathSpeedyCache, "poster"), movie_name, ".jpg")
+                    backdrop_src_path = _sxe.lookup_file(os.path.join(pathSpeedyCache, "backdrop"), movie_name, ".jpg")
+                    info_src_path = _sxe.lookup_file(os.path.join(pathSpeedyCache, "infos"), movie_name, ".json")
 
                     if not os.path.exists(poster_path):
                         if os.path.exists(poster_src_path):
                             shutil.copy(poster_src_path, poster_path)
-                            if os.path.exists(backdrop_src_path):
+                            if os.path.exists(backdrop_src_path) and not os.path.lexists(backdrop_path):
                                 shutil.copy(backdrop_src_path, backdrop_path)
-                            if os.path.exists(info_src_path):
+                            if os.path.exists(info_src_path) and not os.path.lexists(info_path):
                                 shutil.copy(info_src_path, info_path)
                         else:
                             file.write(movie_name + '\n')
@@ -1178,22 +1127,14 @@ class speedy_xtraEventManualSearch(Screen, ConfigListScreen):
 
     def stop(self):
         logout(data="------------------ def stop")
+        save_settings()
         self.isClosing = True
-        time.sleep(1)
-        logout(data="Wait for file to close, otherwise it will be write-protected.")
         self.close()
 
     def intCheck(self):
         logout(data="------------------ def intCheck")
         self["testver"].setText("%s " % (self.testver))
-        try:
-            _sxe.online()
-            self['int_statu'].setText("☻")
-            return True
-        except:
-            self['int_statu'].hide()
-            self['status'].setText(lng.get(lang, '68'))
-            return False
+        _sxe.check_connection(self, lng.get(lang, '68'))
 
     def keyOK(self):
         logout(data="------------------ def keyOK")
@@ -1212,6 +1153,8 @@ class speedy_xtraEventManualSearch(Screen, ConfigListScreen):
         self.timer.start(100, True)
 
     def msList(self):
+        if not getattr(self, "_speedy_mail", None):
+            return
         logout(data="------------------ def msList")
         if self["Picture2"].instance is None:
             return
@@ -1368,6 +1311,8 @@ class speedy_xtraEventManualSearch(Screen, ConfigListScreen):
             self['status'].setText(_("Search : {}".format(str(self.title))))
 
     def mnlSrch(self):
+        if not _sxe.storage_ready(pathLoc):
+            return
         logout(data="------------------ def mnlSrch")
         try:
             self.title = self.get_manual_search_title()
@@ -1439,7 +1384,7 @@ class speedy_xtraEventManualSearch(Screen, ConfigListScreen):
                 logout(data="------------------ def tmdb_logo search url year")
                 logout(data=str(url))
 
-            js = requests.get(url).json()
+            js = requests.get(url, timeout=(5, 15)).json()
             results = js.get('results', [])
             if not results:
                 self.safeSetStatus("Download Ends : no files found")
@@ -1468,7 +1413,7 @@ class speedy_xtraEventManualSearch(Screen, ConfigListScreen):
             if config.plugins.speedy_xtraEvent.searchLang.value:
                 url += "&language={}".format(lang)
 
-            p1 = requests.get(url).json()
+            p1 = requests.get(url, timeout=(5, 15)).json()
             logos = p1.get('images', {}).get('logos', [])
             n = len(logos)
 
@@ -1480,8 +1425,8 @@ class speedy_xtraEventManualSearch(Screen, ConfigListScreen):
                     logo = logos[i].get('file_path')
                     if logo:
                         url_logo = "https://image.tmdb.org/t/p/{}{}".format(sz, logo)
-                        dwnldFile = "{}mSearch/{}-logos-{}.png".format(pathLoc, search_title, i + 1)
-                        open(dwnldFile, 'wb').write(requests.get(url_logo, stream=True, allow_redirects=True).content)
+                        dwnldFile = "{}mSearch/{}-logos-{}.png".format(pathLoc, _sxe.cache_title(self.manual_file_title()), i + 1)
+                        open(dwnldFile, 'wb').write(requests.get(url_logo, stream=True, allow_redirects=True, timeout=(5, 15)).content)
                         downloaded += 1
                         self.prgrs(downloaded, n)
             else:
@@ -1492,61 +1437,29 @@ class speedy_xtraEventManualSearch(Screen, ConfigListScreen):
         except Exception as err:
             logout(data="------------------ def tmdb_logo except")
             self.safeSetStatus("Download Ends : no files found")
-            with open("/tmp/speedy_xtraEvent.log", "a+") as f:
-                f.write("Manuel Search tmdb_logo, %s, %s\n" % (self.title, err))
+            _sxe.log('/tmp/speedy_xtraEvent.log', 'Manuel Search tmdb_logo, %s, %s\n' % (self.title, err))
 
     def picShow(self):
+        if not getattr(self, "_speedy_mail", None):
+            return
         logout(data="------------------ def picShow")
         try:
             self.iNmbr = config.plugins.speedy_xtraEvent.imgNmbr.value
-            search_title = self.get_manual_search_title()
-
-            if config.plugins.speedy_xtraEvent.PB.value == "logos":
-                self.path = "{}mSearch/{}-logos-{}.png".format(pathLoc, search_title, self.iNmbr)
-            else:
-                self.path = "{}mSearch/{}-{}-{}.jpg".format(pathLoc, search_title, config.plugins.speedy_xtraEvent.PB.value, self.iNmbr)
-                if config.plugins.speedy_xtraEvent.srcs.value == "IMDB(poster)":
-                    self.path = "{}mSearch/{}-poster-1.jpg".format(pathLoc, search_title)
+            kind = config.plugins.speedy_xtraEvent.PB.value
+            number = self.iNmbr
+            if kind != "logos" and config.plugins.speedy_xtraEvent.srcs.value == "IMDB(poster)":
+                kind, number = "poster", 1
+            suffix = "-{}-{}.{}".format(kind, number, "png" if kind == "logos" else "jpg")
+            self.path = _sxe.lookup_file(os.path.join(pathLoc, "mSearch"), self.manual_file_title(), suffix)
             _sxe.preview(self, config.plugins.speedy_xtraEvent.PB.value, self.path, True)
-            self.inf()
 
         except Exception as err:
             logout(data="picShow error={}".format(str(err)))
             pass
 
-    def inf(self):
-        logout(data="------------------ def inf")
-        pb_path = ""
-        pb_sz = ""
-        tot = ""
-        cur = ""
-        try:
-            msLoc = "{}mSearch/".format(pathLoc)
-            n = 0
-            search_title = self.get_manual_search_title()
-
-            if config.plugins.speedy_xtraEvent.PB.value == "logos":
-                for file in os.listdir(msLoc):
-                    if file.startswith("{}-logos".format(search_title)):
-                        n += 1
-                pb_path = "{}mSearch/{}-logos-{}.png".format(pathLoc, search_title, self.iNmbr)
-            else:
-                for file in os.listdir(msLoc):
-                    if file.startswith("{}-{}".format(search_title, config.plugins.speedy_xtraEvent.PB.value)):
-                        n += 1
-                pb_path = "{}mSearch/{}-{}-{}.jpg".format(pathLoc, search_title, config.plugins.speedy_xtraEvent.PB.value, self.iNmbr)
-
-            tot = n
-            cur = config.plugins.speedy_xtraEvent.imgNmbr.value
-            pb_sz = "{} KB".format(os.path.getsize(pb_path) // 1024)
-            im = Image.open(pb_path)
-            pb_res = im.size
-            self['info'].setText(_("{}/{} - {} - {}".format(cur, tot, pb_sz, pb_res)))
-        except Exception as err:
-            logout(data="inf error={}".format(str(err)))
-            pass
-
     def append(self):
+        if not _sxe.storage_ready(pathLoc):
+            return
         logout(data="------------------ def append")
         try:
             clean_title = self.get_manual_search_title()
@@ -1555,7 +1468,7 @@ class speedy_xtraEventManualSearch(Screen, ConfigListScreen):
             logout(data="------------------ def append cleaned title")
             logout(data=str(clean_title))
 
-            target_title = clean_title
+            target_title = self.manual_file_title()
 
             # EMC/manual movie mode:
             # find the best matching movie title from EMCloc instead of using searchMANUELnmbr index
@@ -1612,20 +1525,20 @@ class speedy_xtraEventManualSearch(Screen, ConfigListScreen):
             if config.plugins.speedy_xtraEvent.PB.value == "posters":
                 logout(data="------------------ def append poster")
                 if config.plugins.speedy_xtraEvent.searchModManuel.value == lng.get(lang, '16'):
-                    target = "{}poster/{}.jpg".format(pathLoc, target_title)
+                    target = "{}poster/{}.jpg".format(pathLoc, _sxe.cache_title(target_title))
                 else:
-                    target = "{}EMC/{}-poster.jpg".format(pathLoc, target_title)
+                    target = "{}EMC/{}-poster.jpg".format(pathLoc, _sxe.cache_title(target_title))
 
             elif config.plugins.speedy_xtraEvent.PB.value == "backdrops":
                 logout(data="------------------ def append backdrop")
                 if config.plugins.speedy_xtraEvent.searchModManuel.value == lng.get(lang, '16'):
-                    target = "{}backdrop/{}.jpg".format(pathLoc, target_title)
+                    target = "{}backdrop/{}.jpg".format(pathLoc, _sxe.cache_title(target_title))
                 else:
-                    target = "{}EMC/{}-backdrop.jpg".format(pathLoc, target_title)
+                    target = "{}EMC/{}-backdrop.jpg".format(pathLoc, _sxe.cache_title(target_title))
 
             elif config.plugins.speedy_xtraEvent.PB.value == "logos":
                 logout(data="------------------ def append logo")
-                target = "{}logo/{}.png".format(pathLoc, target_title)
+                target = "{}logo/{}.png".format(pathLoc, _sxe.cache_title(target_title))
 
             else:
                 return
@@ -1634,6 +1547,9 @@ class speedy_xtraEventManualSearch(Screen, ConfigListScreen):
             logout(data="------------------ def append 10")
 
             if os.path.exists(self.path):
+                if os.path.lexists(target):
+                    self['status'].setText(os.path.basename(target))
+                    return
                 logout(data="------------------ def append 11")
                 shutil.copyfile(self.path, target)
                 logout(data=str(self.path))
@@ -1686,8 +1602,8 @@ class speedy_xtraEventManualSearch(Screen, ConfigListScreen):
             logout(data=str(url))
 
             import json
-            response = requests.get(url)
-            file_path = "{}EMC/{}-info.json".format(pathLoc, search_title)
+            response = requests.get(url, timeout=(5, 15))
+            file_path = "{}EMC/{}-info.json".format(pathLoc, _sxe.cache_title(self.manual_file_title()))
             with open(file_path, 'w') as file:
                 json.dump(response.json(), file)
                 logout(data="-----json written----")
@@ -1703,7 +1619,7 @@ class speedy_xtraEventManualSearch(Screen, ConfigListScreen):
                     url += "&year={}".format(self.year)
                     logout(data=str(url))
 
-            id = requests.get(url).json()['results'][0]['id']
+            id = requests.get(url, timeout=(5, 15)).json()['results'][0]['id']
             logout(data="------------------ def tmdb url 2")
 
             url = "https://api.themoviedb.org/3/{}/{}?api_key={}&append_to_response=images".format(self.srch, int(id), tmdb_api)
@@ -1725,7 +1641,7 @@ class speedy_xtraEventManualSearch(Screen, ConfigListScreen):
                 logout(data=str(sz))
 
             logout(data="------------------ def tmdb 6")
-            p1 = requests.get(url).json()
+            p1 = requests.get(url, timeout=(5, 15)).json()
             logout(data="------------------ def tmdb 6 p1")
             #logout(data=str(p1))
             pb_no = p1['images'][config.plugins.speedy_xtraEvent.PB.value]
@@ -1742,8 +1658,8 @@ class speedy_xtraEventManualSearch(Screen, ConfigListScreen):
                     poster = p1['images'][config.plugins.speedy_xtraEvent.PB.value][i]['file_path']
                     if poster:
                         url_poster = "https://image.tmdb.org/t/p/{}{}".format(sz, poster)
-                        dwnldFile = "{}mSearch/{}-{}-{}.jpg".format(pathLoc, search_title, config.plugins.speedy_xtraEvent.PB.value, i + 1)
-                        open(dwnldFile, 'wb').write(requests.get(url_poster, stream=True, allow_redirects=True).content)
+                        dwnldFile = "{}mSearch/{}-{}-{}.jpg".format(pathLoc, _sxe.cache_title(self.manual_file_title()), config.plugins.speedy_xtraEvent.PB.value, i + 1)
+                        open(dwnldFile, 'wb').write(requests.get(url_poster, stream=True, allow_redirects=True, timeout=(5, 15)).content)
                         downloaded += 1
                         self.prgrs(downloaded, n)
             else:
@@ -1754,8 +1670,7 @@ class speedy_xtraEventManualSearch(Screen, ConfigListScreen):
         except Exception as err:
             logout(data="------------------ def tmdb except")
             self.safeSetStatus("Download Ends : no files found")
-            with open("/tmp/speedy_xtraEvent.log", "a+") as f:
-                f.write("Manuel Search tmdb , %s, %s\n" % (self.title, err))
+            _sxe.log('/tmp/speedy_xtraEvent.log', 'Manuel Search tmdb , %s, %s\n' % (self.title, err))
 
     def tvdb(self):
         logout(data="--------------------------- def tvdb")
@@ -1774,7 +1689,7 @@ class speedy_xtraEventManualSearch(Screen, ConfigListScreen):
             if self.year != 0:
                 logout(data="--------------------------- def tvdb 2")
                 url += "%20{}".format(self.year)
-            url_read = requests.get(url).text
+            url_read = requests.get(url, timeout=(5, 15)).text
             series_id = re.findall('<seriesid>(.*?)</seriesid>', url_read)[0]
             if config.plugins.speedy_xtraEvent.PB.value == "posters":
                 logout(data="--------------------------- def tvdb 3")
@@ -1787,7 +1702,7 @@ class speedy_xtraEventManualSearch(Screen, ConfigListScreen):
             logout(data=str(url))
             if config.plugins.speedy_xtraEvent.searchLang.value:
                 logout(data="--------------------------- def tvdb 5")
-                u = requests.get(url, headers={"Accept-Language": "{}".format(lang)})
+                u = requests.get(url, headers={"Accept-Language": "{}".format(lang)}, timeout=(5, 15))
             try:
                 logout(data="--------------------------- def tvdb 6")
                 pb_no = u.json()["data"]
@@ -1807,8 +1722,8 @@ class speedy_xtraEventManualSearch(Screen, ConfigListScreen):
                     url = "https://artworks.thetvdb.com/banners/{}".format(img_pb)
                     logout(data="------------------ def tvdb url 3 ist")
                     logout(data=str(url))
-                    dwnldFile = "{}mSearch/{}-{}-{}.jpg".format(pathLoc, search_title, config.plugins.speedy_xtraEvent.PB.value, i + 1)
-                    open(dwnldFile, 'wb').write(requests.get(url, stream=True, allow_redirects=True).content)
+                    dwnldFile = "{}mSearch/{}-{}-{}.jpg".format(pathLoc, _sxe.cache_title(self.manual_file_title()), config.plugins.speedy_xtraEvent.PB.value, i + 1)
+                    open(dwnldFile, 'wb').write(requests.get(url, stream=True, allow_redirects=True, timeout=(5, 15)).content)
                     downloaded += 1
                     self.prgrs(downloaded, n)
             else:
@@ -1818,8 +1733,7 @@ class speedy_xtraEventManualSearch(Screen, ConfigListScreen):
         except Exception as err:
             logout(data="--------------------------- def tvdb 10")
             self.safeSetStatus("Download Ends : no files found")
-            with open("/tmp/speedy_xtraEvent.log", "a+") as f:
-                f.write("Manuel Search tvdb , %s, %s\n" % (self.title, err))
+            _sxe.log('/tmp/speedy_xtraEvent.log', 'Manuel Search tvdb , %s, %s\n' % (self.title, err))
             return
 
     def fanart(self):
@@ -1835,11 +1749,10 @@ class speedy_xtraEventManualSearch(Screen, ConfigListScreen):
                 url_maze = "http://api.tvmaze.com/singlesearch/shows?q={}".format(quote(search_title))
                 logout(data="------------------ def fanart url maze")
                 logout(data=str(url_maze))
-                mj = requests.get(url_maze).json()
+                mj = requests.get(url_maze, timeout=(5, 15)).json()
                 id = (mj['externals']['thetvdb'])
             except Exception as err:
-                with open("/tmp/speedy_xtraEvent.log", "a+") as f:
-                    f.write("fanart maze man.search, %s, %s\n" % (self.title, err))
+                _sxe.log('/tmp/speedy_xtraEvent.log', 'fanart maze man.search, %s, %s\n' % (self.title, err))
         else:
             try:
                 self.year = config.plugins.speedy_xtraEvent.searchMANUELyear.value
@@ -1850,11 +1763,10 @@ class speedy_xtraEventManualSearch(Screen, ConfigListScreen):
                     url += "&primary_release_year={}&year={}".format(self.year, self.year)
                     logout(data="------------------ def fanart url 1453")
                     logout(data=str(url))
-                id = requests.get(url).json()['results'][0]['id']
+                id = requests.get(url, timeout=(5, 15)).json()['results'][0]['id']
             except Exception as err:
                 self.safeSetStatus("Download Ende : no json info found")
-                with open("/tmp/speedy_xtraEvent.log", "a+") as f:
-                    f.write("fanart tvdb id man.search, %s, %s\n" % (self.title, err))
+                _sxe.log('/tmp/speedy_xtraEvent.log', 'fanart tvdb id man.search, %s, %s\n' % (self.title, err))
         try:
             m_type = config.plugins.speedy_xtraEvent.FanartSearchType.value
             url_fanart = "https://webservice.fanart.tv/v3/{}/{}?api_key={}".format(m_type, id, fanart_api)
@@ -1897,8 +1809,8 @@ class speedy_xtraEventManualSearch(Screen, ConfigListScreen):
                                 url = (fjs['moviebackground'][i]['url'])
                                 logout(data="------------------ def fanart url moviebackground")
                                 logout(data=str(url))
-                        dwnldFile = "{}mSearch/{}-{}-{}.jpg".format(pathLoc, search_title, config.plugins.speedy_xtraEvent.PB.value, i + 1)
-                        open(dwnldFile, 'wb').write(requests.get(url, verify=True).content)
+                        dwnldFile = "{}mSearch/{}-{}-{}.jpg".format(pathLoc, _sxe.cache_title(self.manual_file_title()), config.plugins.speedy_xtraEvent.PB.value, i + 1)
+                        open(dwnldFile, 'wb').write(requests.get(url, verify=True, timeout=(5, 15)).content)
                         downloaded += 1
                         self.prgrs(downloaded, n)
                         scl = 1
@@ -1911,16 +1823,14 @@ class speedy_xtraEventManualSearch(Screen, ConfigListScreen):
                         im1.save(dwnldFile)
                     except Exception as err:
                         logout(data=" -----------------  def fanart 1479")
-                        with open("/tmp/speedy_xtraEvent.log", "a+") as f:
-                            f.write("fanart man.search save, %s, %s\n" % (self.title, err))
+                        _sxe.log('/tmp/speedy_xtraEvent.log', 'fanart man.search save, %s, %s\n' % (self.title, err))
             else:
                 self.safeSetStatus(_(lng.get(lang, '56')))
             config.plugins.speedy_xtraEvent.imgNmbr.value = 1
         except Exception as err:
             logout(data=" -----------------  def fanart 1487")
             self.safeSetStatus("Download Ends : no files found")
-            with open("/tmp/speedy_xtraEvent.log", "a+") as f:
-                f.write("fanart man.search2, %s, %s\n" % (self.title, err))
+            _sxe.log('/tmp/speedy_xtraEvent.log', 'fanart man.search2, %s, %s\n' % (self.title, err))
 
     def imdb(self):
         logout(data="-------------------- def imdb")
@@ -2016,7 +1926,7 @@ class speedy_xtraEventManualSearch(Screen, ConfigListScreen):
 
             logout(data="imdb poster url={}".format(img_url))
 
-            dwnldFile = "{}mSearch/{}-poster-1.jpg".format(pathLoc, search_title)
+            dwnldFile = "{}mSearch/{}-poster-1.jpg".format(pathLoc, _sxe.cache_title(self.manual_file_title()))
 
             response = requests.get(
                 img_url,
@@ -2056,8 +1966,7 @@ class speedy_xtraEventManualSearch(Screen, ConfigListScreen):
         except Exception as err:
             logout(data="imdb error={}".format(str(err)))
             self.safeSetStatus("Download Ends : no files found")
-            with open("/tmp/speedy_xtraEvent.log", "a+") as f:
-                f.write("imdb man.search2, %s, %s\n" % (self.title, err))
+            _sxe.log('/tmp/speedy_xtraEvent.log', 'imdb man.search2, %s, %s\n' % (self.title, err))
             return
 
     def bing(self):
@@ -2073,7 +1982,7 @@ class speedy_xtraEventManualSearch(Screen, ConfigListScreen):
                 url += "+backdrop"
             headers = {"User-Agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_4) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/83.0.4103.97 Safari/537.36"}
             try:
-                ff = requests.get(url, stream=True, headers=headers).text
+                ff = requests.get(url, stream=True, headers=headers, timeout=(5, 15)).text
                 p = re.findall(r'ihk="/th\?id=(.*?)&', ff)
             except:
                 pass
@@ -2082,8 +1991,8 @@ class speedy_xtraEventManualSearch(Screen, ConfigListScreen):
             for i in range(n):
                 try:
                     url = re.findall(',&quot;murl&quot;:&quot;(.*?)&', ff)[i]
-                    dwnldFile = "{}mSearch/{}-{}-{}.jpg".format(pathLoc, search_title, config.plugins.speedy_xtraEvent.PB.value, i + 1)
-                    open(dwnldFile, 'wb').write(requests.get(url, stream=True, allow_redirects=True).content)
+                    dwnldFile = "{}mSearch/{}-{}-{}.jpg".format(pathLoc, _sxe.cache_title(self.manual_file_title()), config.plugins.speedy_xtraEvent.PB.value, i + 1)
+                    open(dwnldFile, 'wb').write(requests.get(url, stream=True, allow_redirects=True, timeout=(5, 15)).content)
                     downloaded += 1
                     self.prgrs(downloaded, n)
                 except:
@@ -2092,8 +2001,7 @@ class speedy_xtraEventManualSearch(Screen, ConfigListScreen):
             config.plugins.speedy_xtraEvent.imgNmbr.value = 1
         except Exception as err:
             self.safeSetStatus(_(str(err)))
-            with open("/tmp/speedy_xtraEvent.log", "a+") as f:
-                f.write("bing man.search2, %s, %s\n" % (self.title, err))
+            _sxe.log('/tmp/speedy_xtraEvent.log', 'bing man.search2, %s, %s\n' % (self.title, err))
 
     def google(self):
         logout(data="------------------ def google")
@@ -2192,7 +2100,7 @@ class speedy_xtraEventManualSearch(Screen, ConfigListScreen):
 
                     dwnldFile = "{}mSearch/{}-{}-{}.jpg".format(
                         pathLoc,
-                        search_title,
+                        _sxe.cache_title(self.manual_file_title()),
                         config.plugins.speedy_xtraEvent.PB.value,
                         i + 1
                     )
@@ -2238,8 +2146,7 @@ class speedy_xtraEventManualSearch(Screen, ConfigListScreen):
         except Exception as err:
             logout(data="google error={}".format(str(err)))
             self.safeSetStatus("Download Ends : no files found")
-            with open("/tmp/speedy_xtraEvent.log", "a+") as f:
-                f.write("google man.search2, %s, %s\n" % (self.title, err))
+            _sxe.log('/tmp/speedy_xtraEvent.log', 'google man.search2, %s, %s\n' % (self.title, err))
             return
 
     def prgrs(self, downloaded, n):
@@ -2346,8 +2253,7 @@ class speedy_xtraEventBouquets(Screen):
                 return bouquets
             return None
         except Exception as err:
-            with open("/tmp/speedy_xtraEvent.log", "a+") as f:
-                f.write("getBouquetList, %s\n"%(err))
+            _sxe.log('/tmp/speedy_xtraEvent.log', 'getBouquetList, %s\n' % err)
 
     def getProviderList(self):
         logout(data="getProviderList")
@@ -2364,8 +2270,7 @@ class speedy_xtraEventBouquets(Screen):
             return plists
 
         except Exception as err:
-            with open("/tmp/speedy_xtraEvent.log", "a+") as f:
-                f.write("getProviderList, %s\n"%(err))
+            _sxe.log('/tmp/speedy_xtraEvent.log', 'getProviderList, %s\n' % err)
 
     def buqChList(self, bqtNm):
         logout(data="buqChList")
@@ -2390,8 +2295,7 @@ class speedy_xtraEventBouquets(Screen):
                 return channels
             return
         except Exception as err:
-            with open("/tmp/speedy_xtraEvent.log", "a+") as f:
-                f.write("chList Bouquet, %s\n"%(err))
+            _sxe.log('/tmp/speedy_xtraEvent.log', 'chList Bouquet, %s\n' % err)
 
     def provChList(self, prvNm):
         logout(data="provChList")
@@ -2417,8 +2321,7 @@ class speedy_xtraEventBouquets(Screen):
                 return channels
             return
         except Exception as err:
-            with open("/tmp/speedy_xtraEvent.log", "a+") as f:
-                f.write("chList Bouquet, %s\n"%(err))
+            _sxe.log('/tmp/speedy_xtraEvent.log', 'chList Bouquet, %s\n' % err)
 
     def bqtinchannelsold(self):
         logout(data="bqtinchannelsold")
@@ -2451,8 +2354,7 @@ class speedy_xtraEventBouquets(Screen):
             else:
                 return
         except Exception as err:
-            with open("/tmp/speedy_xtraEvent.log", "a+") as f:
-                f.write("bqtinchannels, %s\n" % (err))
+            _sxe.log('/tmp/speedy_xtraEvent.log', 'bqtinchannels, %s\n' % err)
 
     def bqtinchannels(self):
         logout(data="bqtinchannels")
@@ -2492,8 +2394,7 @@ class speedy_xtraEventBouquets(Screen):
                 list = [(_(lng.get(lang, '53')), self.withPluginDownload), (_(lng.get(lang, '54')), self.withTimerDownload), (_(lng.get(lang, '35')), self.cancel)]
                 self.session.openWithCallback(self.menuCallback, ChoiceBox, title=_('Download ?'), list=list)
         except Exception as err:
-            with open("/tmp/speedy_xtraEvent.log", "a+") as f:
-                f.write("bqtinchannels, %s\n"%(err))
+            _sxe.log('/tmp/speedy_xtraEvent.log', 'bqtinchannels, %s\n' % err)
 
     def withPluginDownload(self):
         logout(data="withPluginDownload")
@@ -2514,7 +2415,7 @@ class speedy_xtraEventBouquets(Screen):
     def restart(self, answer):
         logout(data="restart")
         if answer is True:
-            configfile.save()
+            save_settings()
             self.session.open(TryQuitMainloop, 3)
         else:
             self.close()

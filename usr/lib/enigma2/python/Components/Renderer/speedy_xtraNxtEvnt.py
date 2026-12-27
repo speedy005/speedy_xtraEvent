@@ -7,6 +7,7 @@
 # for event names...
 
 from __future__ import absolute_import
+from Plugins.Extensions.speedy_xtraEvent import compat as _sxe
 from Components.Renderer.Renderer import Renderer
 from enigma import eLabel, eEPGCache
 from Components.VariableText import VariableText
@@ -29,46 +30,20 @@ from os import remove
 from os.path import isfile
 
 dir_path = "/tmp/speedy_xtraEvent"
-
-try:
-    if not os.path.exists(dir_path):
-        os.makedirs(dir_path)
-        print("Directory has been created:", dir_path)
-    else:
-        print("Directory already exists:", dir_path)
-except Exception as e:
-    print("Error creating directory:", e)
-
 myfile = dir_path + "/speedy_xtraNxtEvnt.log"
-if isfile(myfile):
-    remove(myfile)
-
-logstatus = "off"
-if config.plugins.speedy_xtraEvent.logFiles.value == True:
-    logstatus = "on"
-else:
-    logstatus = "off"
-
 
 def write_log(msg):
-    if logstatus == 'on':
-        with open(myfile, "a") as log:
-            log.write(datetime.now().strftime("%Y/%d/%m, %H:%M:%S.%f") + ": " + str(msg) + "\n")
-            return
-    return
+    _sxe.log(myfile, msg)
 
 
 def logout(data):
-    if logstatus == 'on':
-        write_log(data)
-        return
-    return
+    write_log(data)
 
 
 logout(data="speedy_xtraNxtEvnt start")
 
 
-class speedy_xtraNxtEvnt(Renderer, VariableText):
+class speedy_xtraNxtEvnt(_sxe.RenderJobs, Renderer, VariableText):
 
     def __init__(self):
         Renderer.__init__(self)
@@ -93,30 +68,24 @@ class speedy_xtraNxtEvnt(Renderer, VariableText):
 
     GUI_WIDGET = eLabel
 
-    def changed(self, what):
+    def _clear_view(self):
         self.text = ''
-        try:
-            ref = self.source.service
-            if ref:
-                events = self.epgcache.lookupEvent(['IBDCT', (ref.toString(), 0, -1, 1200)])
-                logout(data="events={}".format(str(events)))
 
-                if events and self.snglEvnt == "":
-                    for i in range(int(self.nxEvnt)):
-                        evnts = events[i + 1][4]
-                        evnts = get_translated_event_name(evnts)
-                        bt = localtime(events[i + 1][1])
-                        self.text = "%s %02d:%02d - %s\n" % (self.text, bt[3], bt[4], evnts)
+    def _changed(self, what):
+        self.text = ''
+        ref = self.source.service
+        if not ref:
+            return
+        events = self.epgcache.lookupEvent(['IBDCT', (ref.toString(), 0, -1, 1200)]) or []
+        indices = ([int(self.snglEvnt)] if self.snglEvnt != '' else
+                   range(1, min(len(events), int(self.nxEvnt) + 1)))
+        rows = [(localtime(events[i][1]), events[i][4]) for i in indices if 0 <= i < len(events)]
+        def render(translate):
+            return ''.join(" %02d:%02d - %s\n" % (t[3], t[4], translate(title)) for t, title in rows)
+        self.text = render(normalize_event_title_for_translation)
+        if rows and is_translate_event_name_enabled():
+            self._request(lambda: render(get_translated_event_name), self._translated, True)
 
-                if events and self.snglEvnt != "":
-                    evnts = events[int(self.snglEvnt)][4]
-                    evnts = get_translated_event_name(evnts)
-                    bt = localtime(events[int(self.snglEvnt)][1])
-                    self.text = "%s %02d:%02d - %s\n" % (self.text, bt[3], bt[4], evnts)
-                else:
-                    return ""
-            else:
-                return ""
-        except Exception as err:
-            logout(data="speedy_xtraNxtEvnt changed error={}".format(str(err)))
-            return ""
+    def _translated(self, text):
+        if text:
+            self.text = text

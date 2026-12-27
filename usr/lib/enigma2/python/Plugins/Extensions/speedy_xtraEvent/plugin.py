@@ -10,6 +10,8 @@ from datetime import datetime, timedelta
 from Plugins.Plugin import PluginDescriptor
 from Components.config import config
 from enigma import eTimer
+from . import online_update
+online_update.recover()
 from . import compat
 from . import speedy_xtraEventMain as main_screen
 from . import speedy_xtraEventDownload as download

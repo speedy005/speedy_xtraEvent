@@ -1,5 +1,6 @@
 # -*- coding: utf-8 -*-
 # ------------------- von Python ------------------------------------
+from Plugins.Extensions.speedy_xtraEvent import compat as _sxe
 import json
 import re
 import os
@@ -21,46 +22,15 @@ from os.path import isfile
 
 ########################### log file loeschen ##################################
 
-myfile="/tmp/speedy_xtraEvent_name.log"
-
-## If file exists, delete it ##
-if isfile(myfile):
-    remove(myfile)
-############################## File copieren ############################################
-# fuer py2 die int und str anweisung raus genommen und das Grad zeichen
-
-###########################  log file anlegen ##################################
-# kitte888 logfile anlegen die eingabe in logstatus
-from Components.config import config
-
-logstatus = "off"
-if config.plugins.speedy_xtraEvent.logFiles.value == True:
-    logstatus = "on"
-else:
-    logstatus = "off"
-
-#logstatus = "on"
-
-
-# ________________________________________________________________________________
+dir_path = "/tmp/speedy_xtraEvent"
+myfile = "/tmp/speedy_xtraEvent_name.log"
 
 def write_log(msg):
-    if logstatus == ('on'):
-        with open(myfile, "a") as log:
-
-            log.write(datetime.now().strftime("%Y/%d/%m, %H:%M:%S.%f") + ": " + msg + "\n")
-
-            return
-    return
-
-# ****************************  test ON/OFF Logfile ************************************************
+    _sxe.log(myfile, msg)
 
 
 def logout(data):
-    if logstatus == ('on'):
-        write_log(data)
-        return
-    return
+    write_log(data)
 
 
 # ----------------------------- so muss das commando aussehen , um in den file zu schreiben  ------------------------------
@@ -108,10 +78,10 @@ def eventname(Name):
     logout(data="")
     logout(data="start eventname")
     logout(data=">>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>> name aus der json in eventname start umwandelen")
-    caller_frame = inspect.currentframe().f_back
-    caller_name = inspect.getframeinfo(caller_frame).function
-    log_message = "Die Funktion getText() wurde von {} aufgerufen.".format(caller_name)
-    logout(data=log_message)
+
+
+
+
 
     logout(data=Name)
     # hier live: entfernen

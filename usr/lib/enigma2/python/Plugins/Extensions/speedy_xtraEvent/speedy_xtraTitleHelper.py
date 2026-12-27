@@ -1,6 +1,7 @@
 # -*- coding: utf-8 -*-
 # mod by mnasr...03.2026
 from __future__ import absolute_import
+from Plugins.Extensions.speedy_xtraEvent import compat as _sxe
 import os
 import re
 import json
@@ -9,28 +10,9 @@ from os import remove
 from os.path import isfile
 from Plugins.Extensions.speedy_xtraEvent.speedy_xtraEventTranslate import translate_text
 
-dir_path = "/tmp/speedy_xtraEvent"
-
-try:
-    if not os.path.exists(dir_path):
-        os.makedirs(dir_path)
-        print("Directory has been created:", dir_path)
-    else:
-        print("Directory already exists:", dir_path)
-except Exception as e:
-    print("Error creating directory:", e)
-
-myfile=dir_path + "/speedy_xtraTitleHelper.log"
-
-if isfile(myfile):
-    remove(myfile)
-
 def helper_log(message):
-    try:
-        with open("/tmp/speedy_xtraEvent/speedy_xtraTitleHelper.log", "a") as f:
-            f.write("speedy_xtraTitleHelper " + safe_str(message) + "\n")
-    except Exception:
-        pass
+    _sxe.log("/tmp/speedy_xtraEvent/speedy_xtraTitleHelper.log", message)
+
 
 def safe_str(value):
     try:
@@ -134,7 +116,15 @@ def translate_event_name_with_google_api(title, target_lang):
         return safe_str(title)
 
 
+_translation_lock = _sxe.threading.Lock()
+
+
 def get_translated_event_name(title):
+    with _translation_lock:
+        return _translate_title(title)
+
+
+def _translate_title(title):
     """
     Translate event title for UI display using cache + speedy_xtraEventTranslate.
     Keeps original function behavior if translation is disabled or fails.

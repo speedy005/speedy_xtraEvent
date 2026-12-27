@@ -23,63 +23,19 @@ from os import remove
 from os.path import isfile
 
 
-
 ########################### log file loeschen ##################################
 
 import os
 ########################### log file loeschen ##################################
 dir_path = "/tmp/speedy_xtraEvent"
-
-try:
-    if not os.path.exists(dir_path):
-        os.makedirs(dir_path)
-        print("Verzeichnis wurde erstellt:", dir_path)
-    else:
-        print("Verzeichnis existiert bereits:", dir_path)
-except Exception as e:
-    print("Fehler beim Erstellen des Verzeichnisses:", e)
-
-
-
-
-myfile=dir_path + "/NextEventsLogo.log"
-## If file exists, delete it ##
-if isfile(myfile):
-    remove(myfile)
-############################## File copieren ############################################
-# fuer py2 die int und str anweisung raus genommen und das Grad zeichen
-
-###########################  log file anlegen ##################################
-# kitte888 logfile anlegen die eingabe in logstatus
-
-
-
-logstatus = "off"
-if config.plugins.speedy_xtraEvent.logFiles.value == True:
-    logstatus = "on"
-else:
-    logstatus = "off"
-
-
-# ________________________________________________________________________________
+myfile = dir_path + "/NextEventsLogo.log"
 
 def write_log(msg):
-    if logstatus == ('on'):
-        with open(myfile, "a") as log:
-
-            log.write(datetime.now().strftime("%Y/%d/%m, %H:%M:%S.%f") + ": " + msg + "\n")
-
-            return
-    return
-
-# ****************************  test ON/OFF Logfile ************************************************
+    _sxe.log(myfile, msg)
 
 
 def logout(data):
-    if logstatus == ('on'):
-        write_log(data)
-        return
-    return
+    write_log(data)
 
 
 # ----------------------------- so muss das commando aussehen , um in den file zu schreiben  ------------------------------
@@ -119,7 +75,7 @@ REGEX = re.compile(
         r'\d+$'                     # Entfernt Zahlen am Ende
         , re.DOTALL)
 
-class speedy_xtraNextEventsLogo(Renderer):
+class speedy_xtraNextEventsLogo(_sxe.RenderJobs, Renderer):
 
     def __init__(self):
         Renderer.__init__(self)
@@ -128,8 +84,7 @@ class speedy_xtraNextEventsLogo(Renderer):
         self.nxEvntUsed = ""
         self.delayPicTime = 100
         self.epgcache = eEPGCache.getInstance()
-        self.timer = eTimer()
-        _sxe.bind_timer(self, self.timer, self.showPicture)
+
 
     def applySkin(self, desktop, parent):
         logout(data="applySkin")
@@ -150,18 +105,20 @@ class speedy_xtraNextEventsLogo(Renderer):
         return Renderer.applySkin(self, desktop, parent)
 
     GUI_WIDGET = ePixmap
-    def changed(self, what):
+    def _changed(self, what):
         logout(data="changed")
         if not self.instance:
             return
         else:
             if what[0] != self.CHANGED_CLEAR:
                 self.instance.hide()
-                self.timer.start(self.delayPicTime, True)
+                self._delay(self.delayPicTime, self.showPicture)
             else:
                 self.instance.hide()
 
     def showPicture(self):
+        if not self._render_active or not self.instance:
+            return
         evnt = ''
         pstrNm = ''
         evntNm = ''
@@ -170,7 +127,7 @@ class speedy_xtraNextEventsLogo(Renderer):
             ref = self.source.service
             if ref:
                 events = self.epgcache.lookupEvent(['T', (ref.toString(), 0, -1, 1200)])
-                if events:
+                if events and -len(events) <= self.nxEvnt < len(events):
                     logout(data="showPicture")
                     evnt = events[self.nxEvnt][0]
                     logout(data=str(evnt))
@@ -195,12 +152,7 @@ class speedy_xtraNextEventsLogo(Renderer):
                     pstrNm = "{}speedy_xtraEvent/logo/{}{}.png".format(pathLoc, self.nxEvntUsed, evntNm)
                     #pstrNm = "{}speedy_xtraEvent/{}/{}.jpg".format(pathLoc, self.nxEvntUsed, evntNm)
                     logout(data=str(pstrNm))
-                    if os.path.exists(pstrNm):
-                        _sxe.set_pixmap(self.instance, loadPNG(pstrNm))
-                        self.instance.setScale(1)
-                        self.instance.show()
-                    else:
-                        self.instance.hide()
+                    self._images([pstrNm], loadPNG, ignore_case=False)
                 else:
                     self.instance.hide()
             else:

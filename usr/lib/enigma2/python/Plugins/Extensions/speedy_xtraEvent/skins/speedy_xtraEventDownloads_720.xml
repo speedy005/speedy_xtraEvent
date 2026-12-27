@@ -1,4 +1,4 @@
-<screen name="speedy_xtraEventDownloads" position="0,0" size="1280,720" title="speedy_xtraEvent 7.5" flags="wfNoBorder" backgroundColor="#00000000" transparent="0">
+<screen name="speedy_xtraEventDownloads" position="0,0" size="1280,720" title="speedy_xtraEvent 7.8" flags="wfNoBorder" backgroundColor="#00000000" transparent="0">
   <eLabel backgroundColor="{1}" zPosition="-2" position="28,26" size="776,666" />
   <eLabel backgroundColor="{0}" zPosition="-1" position="28,26" size="776,50" />
   <eLabel backgroundColor="{1}" zPosition="-2" position="825,26" size="430,666" />

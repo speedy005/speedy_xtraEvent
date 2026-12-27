@@ -5,6 +5,7 @@
 # position="80,455" size="154,462" zPosition="1" backgroundColor="background" transparent="1" />
 
 from __future__ import absolute_import
+from Plugins.Extensions.speedy_xtraEvent import compat as _sxe
 from Components.Renderer.Renderer import Renderer
 from enigma import ePoint, eWidget, eSize, eLabel, gFont, ePixmap, eEPGCache, loadJPG
 from skin import parseColor
@@ -25,59 +26,16 @@ import inspect
 import os
 ########################### log file loeschen ##################################
 dir_path = "/tmp/speedy_xtraEvent"
-
-try:
-    if not os.path.exists(dir_path):
-        os.makedirs(dir_path)
-        print("Verzeichnis wurde erstellt:", dir_path)
-    else:
-        print("Verzeichnis existiert bereits:", dir_path)
-except Exception as e:
-    print("Fehler beim Erstellen des Verzeichnisses:", e)
-
-
-
-
-myfile=dir_path + "/castsmall.log"
-## If file exists, delete it ##
-if isfile(myfile):
-    remove(myfile)
-############################## File copieren ############################################
-# fuer py2 die int und str anweisung raus genommen und das Grad zeichen
-
-###########################  log file anlegen ##################################
-# kitte888 logfile anlegen die eingabe in logstatus
-
-
-
-logstatus = "on"
-if config.plugins.speedy_xtraEvent.logFiles.value == True:
-    logstatus = "on"
-else:
-    logstatus = "off"
-
-
-# ________________________________________________________________________________
+myfile = dir_path + "/castsmall.log"
 
 def write_log(msg):
-    if logstatus == ('on'):
-        with open(myfile, "a") as log:
-
-            log.write(datetime.now().strftime("%Y/%d/%m, %H:%M:%S.%f") + ": " + msg + "\n")
-
-            return
-    return
-
-# ****************************  test ON/OFF Logfile ************************************************
+    _sxe.log(myfile, msg)
 
 
 def logout(data):
-    if logstatus == ('on'):
-        write_log(data)
-        return
-    return
+    write_log(data)
 
-class speedy_xtraCastsmall(Renderer):
+class speedy_xtraCastsmall(_sxe.RenderJobs, Renderer):
     def __init__(self):
         logout(data="init")
         Renderer.__init__(self)
@@ -132,7 +90,7 @@ class speedy_xtraCastsmall(Renderer):
         return Renderer.applySkin(self, desktop, screen)
 
     GUI_WIDGET = eWidget
-    def changed(self, what):
+    def _changed(self, what):
         logout(data="changed")
         if not self.instance:
             return
@@ -161,87 +119,74 @@ class speedy_xtraCastsmall(Renderer):
                 logout(data=str(pathLoc))
                 logout(data="castsFolder")
                 logout(data=str(castsFolder))
-                if os.path.isdir(castsFolder):
-                    logout(data="file vorhanden")
-                    castFiles = sorted(os.listdir(castsFolder))
-                    logout(data="list files")
-                    logout(data=str(castFiles))
-                    if castFiles:
-                        try:
-                            cf = castFiles[self.castNamenumber]
-                            logout(data="cf")
-                            logout(data=str(cf))
-                        except:
-                            return
-                        self.castNamePic.setPixmapFromFile("{}/{}".format(castsFolder, cf))
-                        logout(data="namePic")
-                        logout(data=str(self.castNamePic.setPixmapFromFile))
-                        self.castNamePic.resize(eSize(self.csx, self.csy // 2))
+                number = self.castNamenumber
+                def find():
+                    files = sorted(n for n in os.listdir(castsFolder) if n.lower().endswith(('.jpg', '.jpeg', '.png')))
+                    if -len(files) <= number < len(files):
+                        cf = files[number]
+                        return cf, _sxe.read_image(os.path.join(castsFolder, cf))
+                self._request(find, self._show_cast)
+            except Exception as error:
+                logout(data=str(error))
 
-                        self.castNamePic.move(ePoint(0,0))
-                        logout(data="csy")
-                        logout(data=str(self.castNamePic))
+    def _clear_view(self):
+        self.castName.hide()
+        self.castNamePic.hide()
+        self.castCaracter.hide()
 
-
-                        self.castNamePic.setTransparent(1)
-                        self.castNamePic.setZPosition(3)
-                        self.castNamePic.setScale(1)
-                        self.castNamePic.setAlphatest(2)
-                        self.castNamePic.show()
-
-                        cName = cf[:-4][3:].split("(")[0]
-                        cCrctr = cf[:-4][3:].split("(")[1].replace(")", "")
-
-                        self.castName.setText(cName)
-                        self.castName.setBackgroundColor(parseColor(self.backgroundColor))
-                        self.castName.setForegroundColor(parseColor(self.castNameColor))
-                        self.castName.resize(eSize(self.csx, int(self.castNamefontSize) + 4))
-
-                        self.castName.move(ePoint(0, (self.csy // 2) + 5))
-                        logout(data="csy1")
-                        logout(data=str(self.castName.move))
-
-
-                        self.castName.setFont(gFont(self.castNamefontType, int(self.castNamefontSize)))
-                        self.castName.setHAlign(eLabel.alignLeft)
-                        self.castName.setTransparent(1)
-                        self.castName.setZPosition(99)
-                        self.castName.show()
-
-                        self.castCaracter.setText(cCrctr)
-                        self.castCaracter.setBackgroundColor(parseColor(self.backgroundColor))
-                        self.castCaracter.setForegroundColor(parseColor(self.castCaracterColor))
-                        self.castCaracter.resize(eSize(self.csx, self.csy // 2))
-
-                        self.castCaracter.move(ePoint(0, (self.csy // 2) + 10 + int(self.castNamefontSize)))
-                        logout(data="csy2")
-                        logout(data=str(self.castCaracter.move))
-
-                        self.castCaracter.setFont(gFont(self.castCaracterfontType, int(self.castCaracterfontSize)))
-                        self.castCaracter.setHAlign(eLabel.alignLeft)
-                        self.castCaracter.setTransparent(1)
-                        self.castCaracter.setZPosition(99)
-                        self.castCaracter.show()
-                    else:
-                        logout(data="file nicht vorhanden 1")
-                        self.castName.hide()
-                        self.castNamePic.hide()
-                        self.castCaracter.hide()
-                else:
-                    logout(data="file nicht vorhanden 2")
-                    self.castName.hide()
-                    self.castNamePic.hide()
-                    self.castCaracter.hide()
-
-            except Exception as err:
-                logout(data="file error ")
-               
-        else:
-            logout(data="file nicht vorhanden 3")
-            self.castName.hide()
-            self.castNamePic.hide()
-            self.castCaracter.hide()
+    def _show_cast(self, found):
+        if not found or not found[1]:
             return
+        cf, image = found
+        from enigma import loadPNG
+        decoder = loadPNG if cf.lower().endswith('.png') else loadJPG
+        _sxe.set_pixmap(self.castNamePic, decoder(_sxe.image_name(image)))
+        self.castNamePic.resize(eSize(self.csx, self.csy // 2))
+
+        self.castNamePic.move(ePoint(0,0))
+        logout(data="csy")
+        logout(data=str(self.castNamePic))
+
+
+        self.castNamePic.setTransparent(1)
+        self.castNamePic.setZPosition(3)
+        self.castNamePic.setScale(1)
+        self.castNamePic.setAlphatest(2)
+        self.castNamePic.show()
+
+        cName = os.path.splitext(cf)[0][3:].partition("(")[0]
+        cCrctr = os.path.splitext(cf)[0][3:].partition("(")[2].rstrip(")")
+
+        self.castName.setText(cName)
+        self.castName.setBackgroundColor(parseColor(self.backgroundColor))
+        self.castName.setForegroundColor(parseColor(self.castNameColor))
+        self.castName.resize(eSize(self.csx, int(self.castNamefontSize) + 4))
+
+        self.castName.move(ePoint(0, (self.csy // 2) + 5))
+        logout(data="csy1")
+        logout(data=str(self.castName.move))
+
+
+        self.castName.setFont(gFont(self.castNamefontType, int(self.castNamefontSize)))
+        self.castName.setHAlign(eLabel.alignLeft)
+        self.castName.setTransparent(1)
+        self.castName.setZPosition(99)
+        self.castName.show()
+
+        self.castCaracter.setText(cCrctr)
+        self.castCaracter.setBackgroundColor(parseColor(self.backgroundColor))
+        self.castCaracter.setForegroundColor(parseColor(self.castCaracterColor))
+        self.castCaracter.resize(eSize(self.csx, self.csy // 2))
+
+        self.castCaracter.move(ePoint(0, (self.csy // 2) + 10 + int(self.castNamefontSize)))
+        logout(data="csy2")
+        logout(data=str(self.castCaracter.move))
+
+        self.castCaracter.setFont(gFont(self.castCaracterfontType, int(self.castCaracterfontSize)))
+        self.castCaracter.setHAlign(eLabel.alignLeft)
+        self.castCaracter.setTransparent(1)
+        self.castCaracter.setZPosition(99)
+        self.castCaracter.show()
 
     def GUIcreate(self, parent):
         logout(data="GUIcreate")
@@ -255,3 +200,4 @@ class speedy_xtraCastsmall(Renderer):
         self.castName = None
         self.castCaracter = None
         self.castNamePic = None
+        _sxe.RenderJobs.GUIdelete(self)
