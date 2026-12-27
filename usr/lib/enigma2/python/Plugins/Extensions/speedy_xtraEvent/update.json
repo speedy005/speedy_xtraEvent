@@ -30,7 +30,39 @@
     "art_removed": "Images removed",
     "art_error": "Check storage",
     "art_clear": "Delete images in the plugin artwork folders?",
-    "art_broken": "Remove damaged images?"
+    "art_broken": "Remove damaged images?",
+    "columns": [
+      "Poster",
+      "Backdrop",
+      "Banner",
+      "Info",
+      "Logo",
+      "Cast",
+      "Total"
+    ],
+    "actions": [
+      "Back",
+      "Download",
+      "Delete all",
+      "Hide"
+    ],
+    "remove": "Delete",
+    "missing": "No info",
+    "backup": "API backup",
+    "search": "Search",
+    "save": "Save",
+    "skip": "Skip live events and sport",
+    "demand": "Poster on demand",
+    "titles": "Titles",
+    "messages": [
+      "Download started",
+      "Download complete",
+      "No files found",
+      "No JSON data",
+      "No IMDb page",
+      "IMDb supports posters only",
+      "Google blocked or requires JavaScript"
+    ]
   },
   "de": {
     "installed": "Installiert",
@@ -63,7 +95,39 @@
     "art_removed": "Bilder entfernt",
     "art_error": "Speicher prüfen",
     "art_clear": "Bilder in den Bildordnern des Plugins löschen?",
-    "art_broken": "Defekte Bilder entfernen?"
+    "art_broken": "Defekte Bilder entfernen?",
+    "columns": [
+      "Poster",
+      "Hintergrund",
+      "Banner",
+      "Info",
+      "Logo",
+      "Besetzung",
+      "Gesamt"
+    ],
+    "actions": [
+      "Zurück",
+      "Download",
+      "Alle löschen",
+      "Ausblenden"
+    ],
+    "remove": "Löschen",
+    "missing": "Ohne Info",
+    "backup": "API-Sicherung",
+    "search": "Suchen",
+    "save": "Speichern",
+    "skip": "Sport und Live überspringen",
+    "demand": "Poster auf Abruf",
+    "titles": "Titel",
+    "messages": [
+      "Download gestartet",
+      "Download beendet",
+      "Keine Dateien gefunden",
+      "Keine JSON-Daten",
+      "Keine IMDb-Seite",
+      "Nur Poster bei IMDb",
+      "Google blockiert oder JavaScript erforderlich"
+    ]
   },
   "tr": {
     "installed": "Kurulu",
@@ -96,7 +160,39 @@
     "art_removed": "Silinen görseller",
     "art_error": "Depolamayı kontrol edin",
     "art_clear": "Eklenti klasörlerindeki görseller silinsin mi?",
-    "art_broken": "Bozuk görseller silinsin mi?"
+    "art_broken": "Bozuk görseller silinsin mi?",
+    "columns": [
+      "Afiş",
+      "Arka plan",
+      "Afiş şeridi",
+      "Bilgi",
+      "Logo",
+      "Oyuncular",
+      "Toplam"
+    ],
+    "actions": [
+      "Geri",
+      "İndir",
+      "Tümünü sil",
+      "Gizle"
+    ],
+    "remove": "Sil",
+    "missing": "Bilgi yok",
+    "backup": "API yedeği",
+    "search": "Ara",
+    "save": "Kaydet",
+    "skip": "Spor ve canlı yayını atla",
+    "demand": "İstek üzerine afiş",
+    "titles": "Başlıklar",
+    "messages": [
+      "İndirme başladı",
+      "İndirme tamamlandı",
+      "Dosya bulunamadı",
+      "JSON verisi yok",
+      "IMDb sayfası yok",
+      "IMDb yalnızca afiş destekler",
+      "Google engellendi veya JavaScript gerekli"
+    ]
   },
   "ru": {
     "installed": "Установлено",
@@ -129,7 +225,39 @@
     "art_removed": "Удалено изображений",
     "art_error": "Проверьте накопитель",
     "art_clear": "Удалить картинки из папок плагина?",
-    "art_broken": "Удалить повреждённые изображения?"
+    "art_broken": "Удалить повреждённые изображения?",
+    "columns": [
+      "Постер",
+      "Фон",
+      "Баннер",
+      "Сведения",
+      "Логотип",
+      "Актёры",
+      "Всего"
+    ],
+    "actions": [
+      "Назад",
+      "Скачать",
+      "Удалить всё",
+      "Скрыть"
+    ],
+    "remove": "Удалить",
+    "missing": "Нет данных",
+    "backup": "Копия API",
+    "search": "Поиск",
+    "save": "Сохранить",
+    "skip": "Пропуск спорта и эфира",
+    "demand": "Постер по запросу",
+    "titles": "Названия",
+    "messages": [
+      "Загрузка начата",
+      "Загрузка завершена",
+      "Файлы не найдены",
+      "Нет данных JSON",
+      "Нет страницы IMDb",
+      "IMDb поддерживает только постеры",
+      "Google заблокирован или нужен JavaScript"
+    ]
   },
   "ar": {
     "installed": "المثبت",
@@ -162,7 +290,39 @@
     "art_removed": "الصور المحذوفة",
     "art_error": "تحقق من التخزين",
     "art_clear": "حذف الصور من مجلدات الإضافة؟",
-    "art_broken": "حذف الصور التالفة؟"
+    "art_broken": "حذف الصور التالفة؟",
+    "columns": [
+      "ملصق",
+      "خلفية",
+      "لافتة",
+      "معلومات",
+      "شعار",
+      "الممثلون",
+      "المجموع"
+    ],
+    "actions": [
+      "رجوع",
+      "تنزيل",
+      "حذف الكل",
+      "إخفاء"
+    ],
+    "remove": "حذف",
+    "missing": "بلا معلومات",
+    "backup": "نسخ API",
+    "search": "بحث",
+    "save": "حفظ",
+    "skip": "تخطي الرياضة والبث المباشر",
+    "demand": "ملصق عند الطلب",
+    "titles": "العناوين",
+    "messages": [
+      "بدأ التنزيل",
+      "اكتمل التنزيل",
+      "لا توجد ملفات",
+      "لا توجد بيانات JSON",
+      "لا توجد صفحة IMDb",
+      "يدعم IMDb الملصقات فقط",
+      "تم حظر Google أو يلزم JavaScript"
+    ]
   },
   "fr": {
     "installed": "Installé",
@@ -195,7 +355,39 @@
     "art_removed": "Images supprimées",
     "art_error": "Vérifier le stockage",
     "art_clear": "Supprimer les images des dossiers du plugin ?",
-    "art_broken": "Supprimer les images endommagées ?"
+    "art_broken": "Supprimer les images endommagées ?",
+    "columns": [
+      "Affiche",
+      "Fond",
+      "Bannière",
+      "Infos",
+      "Logo",
+      "Acteurs",
+      "Total"
+    ],
+    "actions": [
+      "Retour",
+      "Télécharger",
+      "Tout effacer",
+      "Masquer"
+    ],
+    "remove": "Effacer",
+    "missing": "Sans infos",
+    "backup": "Copie API",
+    "search": "Chercher",
+    "save": "Enregistrer",
+    "skip": "Ignorer le sport et le direct",
+    "demand": "Affiche à la demande",
+    "titles": "Titres",
+    "messages": [
+      "Téléchargement lancé",
+      "Téléchargement terminé",
+      "Aucun fichier",
+      "Aucune donnée JSON",
+      "Page IMDb absente",
+      "IMDb accepte uniquement les affiches",
+      "Google bloqué ou JavaScript requis"
+    ]
   },
   "es": {
     "installed": "Instalada",
@@ -228,7 +420,39 @@
     "art_removed": "Imágenes borradas",
     "art_error": "Revisar almacenamiento",
     "art_clear": "¿Borrar las imágenes de las carpetas del plugin?",
-    "art_broken": "¿Borrar las imágenes dañadas?"
+    "art_broken": "¿Borrar las imágenes dañadas?",
+    "columns": [
+      "Cartel",
+      "Fondo",
+      "Banner",
+      "Info",
+      "Logo",
+      "Reparto",
+      "Total"
+    ],
+    "actions": [
+      "Volver",
+      "Descargar",
+      "Borrar todo",
+      "Ocultar"
+    ],
+    "remove": "Borrar",
+    "missing": "Sin datos",
+    "backup": "Copia API",
+    "search": "Buscar",
+    "save": "Guardar",
+    "skip": "Omitir deporte y directos",
+    "demand": "Cartel a pedido",
+    "titles": "Títulos",
+    "messages": [
+      "Descarga iniciada",
+      "Descarga finalizada",
+      "Sin archivos",
+      "Sin datos JSON",
+      "Sin página de IMDb",
+      "IMDb solo admite carteles",
+      "Google bloqueado o requiere JavaScript"
+    ]
   },
   "it": {
     "installed": "Installata",
@@ -261,7 +485,39 @@
     "art_removed": "Immagini eliminate",
     "art_error": "Verifica memoria",
     "art_clear": "Eliminare le immagini delle cartelle del plugin?",
-    "art_broken": "Rimuovere le immagini danneggiate?"
+    "art_broken": "Rimuovere le immagini danneggiate?",
+    "columns": [
+      "Locandina",
+      "Sfondo",
+      "Banner",
+      "Info",
+      "Logo",
+      "Cast",
+      "Totale"
+    ],
+    "actions": [
+      "Indietro",
+      "Scarica",
+      "Elimina tutto",
+      "Nascondi"
+    ],
+    "remove": "Elimina",
+    "missing": "Senza info",
+    "backup": "Copia API",
+    "search": "Cerca",
+    "save": "Salva",
+    "skip": "Ignora sport e dirette",
+    "demand": "Locandina su richiesta",
+    "titles": "Titoli",
+    "messages": [
+      "Download avviato",
+      "Download terminato",
+      "Nessun file",
+      "Nessun dato JSON",
+      "Pagina IMDb assente",
+      "IMDb solo locandine",
+      "Google bloccato o richiede JavaScript"
+    ]
   },
   "pt": {
     "installed": "Instalada",
@@ -294,7 +550,39 @@
     "art_removed": "Imagens eliminadas",
     "art_error": "Verificar armazenamento",
     "art_clear": "Eliminar as imagens das pastas do plugin?",
-    "art_broken": "Eliminar imagens danificadas?"
+    "art_broken": "Eliminar imagens danificadas?",
+    "columns": [
+      "Cartaz",
+      "Fundo",
+      "Faixa",
+      "Info",
+      "Logo",
+      "Elenco",
+      "Total"
+    ],
+    "actions": [
+      "Voltar",
+      "Baixar",
+      "Apagar tudo",
+      "Ocultar"
+    ],
+    "remove": "Apagar",
+    "missing": "Sem dados",
+    "backup": "Cópia API",
+    "search": "Buscar",
+    "save": "Salvar",
+    "skip": "Ignorar desporto e diretos",
+    "demand": "Cartaz a pedido",
+    "titles": "Títulos",
+    "messages": [
+      "Download iniciado",
+      "Download concluído",
+      "Nenhum arquivo",
+      "Sem dados JSON",
+      "Sem página IMDb",
+      "IMDb apenas para cartazes",
+      "Google bloqueado ou requer JavaScript"
+    ]
   },
   "pl": {
     "installed": "Zainstalowano",
@@ -327,7 +615,39 @@
     "art_removed": "Usunięte obrazy",
     "art_error": "Sprawdź pamięć",
     "art_clear": "Usunąć obrazy z folderów wtyczki?",
-    "art_broken": "Usunąć uszkodzone obrazy?"
+    "art_broken": "Usunąć uszkodzone obrazy?",
+    "columns": [
+      "Plakat",
+      "Tło",
+      "Baner",
+      "Info",
+      "Logo",
+      "Obsada",
+      "Razem"
+    ],
+    "actions": [
+      "Wróć",
+      "Pobierz",
+      "Usuń wszystko",
+      "Ukryj"
+    ],
+    "remove": "Usuń",
+    "missing": "Brak info",
+    "backup": "Kopia API",
+    "search": "Szukaj",
+    "save": "Zapisz",
+    "skip": "Pomiń sport i relacje na żywo",
+    "demand": "Plakat na żądanie",
+    "titles": "Tytuły",
+    "messages": [
+      "Rozpoczęto pobieranie",
+      "Pobieranie zakończone",
+      "Nie znaleziono plików",
+      "Brak danych JSON",
+      "Brak strony IMDb",
+      "IMDb obsługuje tylko plakaty",
+      "Blokada Google lub wymagany JavaScript"
+    ]
   },
   "el": {
     "installed": "Εγκατεστημένη",
@@ -360,6 +680,38 @@
     "art_removed": "Διαγραμμένες εικόνες",
     "art_error": "Ελέγξτε τον χώρο",
     "art_clear": "Διαγραφή εικόνων από τους φακέλους του πρόσθετου;",
-    "art_broken": "Διαγραφή κατεστραμμένων εικόνων;"
+    "art_broken": "Διαγραφή κατεστραμμένων εικόνων;",
+    "columns": [
+      "Αφίσα",
+      "Φόντο",
+      "Μπάνερ",
+      "Πληροφορίες",
+      "Λογότυπο",
+      "Ηθοποιοί",
+      "Σύνολο"
+    ],
+    "actions": [
+      "Πίσω",
+      "Λήψη",
+      "Διαγραφή όλων",
+      "Απόκρυψη"
+    ],
+    "remove": "Διαγραφή",
+    "missing": "Χωρίς στοιχεία",
+    "backup": "Κλειδιά API",
+    "search": "Εύρεση",
+    "save": "Αποθήκευση",
+    "skip": "Παράλειψη σπορ και ζωντανών",
+    "demand": "Αφίσα κατά παραγγελία",
+    "titles": "Τίτλοι",
+    "messages": [
+      "Έναρξη λήψης",
+      "Τέλος λήψης",
+      "Δεν βρέθηκαν αρχεία",
+      "Χωρίς δεδομένα JSON",
+      "Χωρίς σελίδα IMDb",
+      "IMDb μόνο για αφίσες",
+      "Φραγή Google ή απαιτείται JavaScript"
+    ]
   }
 }

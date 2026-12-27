@@ -25,9 +25,9 @@ def layout(width):
         return ('<widget name="%s" position="%d,%d" size="%d,%d" font="Regular;%d" %s />'
                 % (name, size(x), size(y), size(w), size(h), size(font), style))
     screen = '<screen name="SpeedyUpdate" position="center,center" size="%d,%d">' % (size(1000), size(580))
-    screen += widget('versions', 30, 18, 940, 46, 28)
+    screen += widget('versions', 30, 18, 940, 46, 28, 'foregroundColor="#78e7d0" valign="center"')
     screen += widget('status', 30, 72, 940, 74, 24)
-    screen += widget('notes', 30, 154, 940, 318, 23)
+    screen += widget('notes', 30, 154, 940, 330, 22)
     for i, (name, color) in enumerate((('exit', '842c32'), ('go', '176134'), ('back', '825a09'))):
         screen += widget(name, 30 + 318*i, 506, 304, 52, 23,
                          'halign="center" valign="center" foregroundColor="#ffffff" backgroundColor="#%s"' % color)

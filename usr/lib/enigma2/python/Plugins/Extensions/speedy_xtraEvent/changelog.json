@@ -89,5 +89,18 @@
     "pt": "Um ícone PNG junto à versão indica a ligação. Atualização automática em segundo plano. Mantém-se a correção de arranque da versão 8.0. A contagem por pasta e o total são atualizados em segundo plano. Consulte as subpastas no menu.",
     "ru": "Значок PNG рядом с версией показывает состояние соединения и обновляется в фоновом режиме. Исправление запуска из версии 8.0 сохранено. Количество изображений по папкам и общая сумма обновляются в фоне. Подпапки доступны в меню.",
     "tr": "Sürümün yanındaki PNG simgesi bağlantı durumunu gösterir. Durum arka planda otomatik yenilenir. 8.0 başlatma düzeltmesi korundu. Klasör başına görsel sayısı ve toplam arka planda güncellenir. Alt klasörler menüde gösterilir."
+  },
+  "8.2": {
+    "de": "Bildstatistik und Download-Fortschritt aktualisiert. API-Schlüssel maskiert.",
+    "en": "Updated image statistics and download progress. API keys are masked.",
+    "fr": "Statistiques et progression actualisées. Clés API masquées.",
+    "es": "Estadísticas y progreso actualizados. Claves API ocultas.",
+    "pt": "Estatísticas e progresso atualizados. Chaves API ocultas.",
+    "it": "Statistiche e avanzamento aggiornati. Chiavi API nascoste.",
+    "ru": "Обновлены статистика и ход загрузки. Ключи API скрыты.",
+    "tr": "Görsel sayımı ve indirme ilerlemesi güncellendi. API anahtarları gizlendi.",
+    "pl": "Zaktualizowano statystyki i postęp pobierania. Ukryto klucze API.",
+    "el": "Νέα στατιστικά και πρόοδος λήψης. Απόκρυψη κλειδιών API.",
+    "ar": "تحديث إحصاءات الصور وتقدم التنزيل وإخفاء مفاتيح API."
   }
 }

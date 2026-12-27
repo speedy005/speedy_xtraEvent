@@ -204,6 +204,7 @@ class speedy_xtraEventDownloads(Screen):
         logout(data="init")
         Screen.__init__(self, session)
         self.session = session
+        self._cache_path = _sxe.cache()
         if session:
             _sxe.async_messages(self)
         self.skin = _sxe.layout(_sxe_skins, "speedy_xtraEventDownloads")
@@ -222,16 +223,13 @@ class speedy_xtraEventDownloads(Screen):
         self['Picture'] = Pixmap()
         self['Picture2'] = Pixmap()
         self['int_statu'] = Label()
-        self['key_red'] = Label(_('Back'))
-        self['key_green'] = Label(_('Download'))
-        # self['key_yellow'] = Label(_('Show'))
-        self['key_yellow'] = Label(_('Delete All'))
-        self['key_1'] = Label(_('Delete Poster             :1'))
-        self['key_2'] = Label(_('Delete Backdrop        :2'))
-        self['key_3'] = Label(_('Delete Banner            :3'))
-        self['key_4'] = Label(_('Delete Infos               :4'))
-        self['key_5'] = Label(_('Delete Noinfos           :5'))
-        self['key_blue'] = Label(_(lng.get(lang, '66')))
+        self._art_stats = _sxe.ImageStats(self, lang, download=True) if session else None
+        if session:
+            labels = self._art_stats.text
+            for key, text in zip(('red', 'green', 'yellow', 'blue'), labels['actions']):
+                self['key_' + key] = Label(text)
+            for i, text in enumerate(labels['columns'][:4] + [labels['missing']], 1):
+                self['key_%d' % i] = Label('%d  %s %s' % (i, labels['remove'], text))
         self['actions'] = ActionMap(['speedy_xtraEventAction'],
 
         {
@@ -250,39 +248,6 @@ class speedy_xtraEventDownloads(Screen):
         }, -2)
         # ---------------------------- hier anzahl der dateien einbauen anzahl bei 1540 ----------------------------------
 
-        self.countposter = 0
-        if threading.current_thread() is _sxe.MAIN_THREAD:
-            self['infoposter'].setText(str(self.countposter))
-        else:
-            self._enqueue_ui_call('_set_count', 'infoposter', str(self.countposter))
-        self.countbackdrop = 0
-        if threading.current_thread() is _sxe.MAIN_THREAD:
-            self['infobackdrop'].setText(str(self.countbackdrop))
-        else:
-            self._enqueue_ui_call('_set_count', 'infobackdrop', str(self.countbackdrop))
-        self.countbanner = 0
-        if threading.current_thread() is _sxe.MAIN_THREAD:
-            self['infobanner'].setText(str(self.countbanner))
-        else:
-            self._enqueue_ui_call('_set_count', 'infobanner', str(self.countbanner))
-        self.countinfos = 0
-        if threading.current_thread() is _sxe.MAIN_THREAD:
-            self['infoinfos'].setText(str(self.countinfos))
-        else:
-            self._enqueue_ui_call('_set_count', 'infoinfos', str(self.countinfos))
-        self.countlogo = 0
-        if threading.current_thread() is _sxe.MAIN_THREAD:
-            self['infologo'].setText(str(self.countlogo))
-        else:
-            self._enqueue_ui_call('_set_count', 'infologo', str(self.countlogo))
-        self.countcasts = 0
-        if threading.current_thread() is _sxe.MAIN_THREAD:
-            self['infocasts'].setText(str(self.countcasts))
-        else:
-            self._enqueue_ui_call('_set_count', 'infocasts', str(self.countcasts))
-        self.downloadcount = 0
-        self['downloadcount'].setText(str(self.downloadcount))
-        # -----------------------------------------------------------------------------------------------
         self['progress'] = ProgressBar()
         self['progress'].setRange((0, 100))
         if threading.current_thread() is _sxe.MAIN_THREAD:
@@ -292,7 +257,7 @@ class speedy_xtraEventDownloads(Screen):
         self.setTitle(_(lng.get(lang, '45')))
         self.screen_hide = False
         # -------------------------------------------------------------------------------------------------
-        # startup file counting removed to avoid UI stalls on very large folders
+        # ImageStats starts when the screen becomes visible.
         # --------------------------------------------------------------------------------------------------
         testver = version
         self.testver = testver
@@ -332,7 +297,11 @@ class speedy_xtraEventDownloads(Screen):
 
     def _apply_info_text(self, text):
         try:
-            self['info'].setText(text)
+            for i, key in enumerate(('POSTER','BACKDROP','BANNER','INFO','LOGO','CAST')):
+                if text.endswith(', ' + key):
+                    text = text[:-len(key)] + self._art_stats.text['columns'][i]
+                    break
+            self['info'].setText(_sxe.masked(text))
         except Exception as err:
             logout(data="apply info text error={}".format(err))
 
@@ -344,7 +313,8 @@ class speedy_xtraEventDownloads(Screen):
 
     def _apply_progress_bar(self, text, value):
         try:
-            self['status2'].setText(text)
+            self._processed = text
+            self.refresh_elapsed(time.monotonic())
             self['progress'].setValue(value)
         except Exception as err:
             logout(data="apply progress bar error={}".format(err))
@@ -423,7 +393,7 @@ class speedy_xtraEventDownloads(Screen):
             raise ValueError("Empty elcinema title")
         work_id = self.elcinemaSearchFirstWorkId(title)
         html_file = self.saveElcinemaWorkHtml(title, work_id)
-        json_file = save_elcinema_info_from_html(html_file, pathLoc, title_override=title)
+        json_file = save_elcinema_info_from_html(html_file, self._cache_path, title_override=title)
         logout(data="elcinema info json saved={}".format(json_file))
         logout(data="saveElcinemaHtmlAndJson ++++++++++++++++++++++++ end")
         return title, work_id, html_file, json_file
@@ -454,97 +424,6 @@ class speedy_xtraEventDownloads(Screen):
             return False
 
 
-
-    def anzahlfiles_in_poster(self):
-        logout(data="anzahl poster ")
-        directory = "{}poster".format(pathLoc)
-        count = 0
-        for filename in os.listdir(directory):
-            filepath = os.path.join(directory, filename)
-            if os.path.isfile(filepath):
-                count += 1
-        self.countposter = count
-        logout(data=str(self.countposter))
-        if threading.current_thread() is _sxe.MAIN_THREAD:
-            self['infoposter'].setText(str(self.countposter))
-        else:
-            self._enqueue_ui_call('_set_count', 'infoposter', str(self.countposter))
-
-    def anzahlfiles_in_backdrop(self):
-        logout(data="anzahl backdrop")
-        directory = "{}backdrop".format(pathLoc)
-        count = 0
-        for filename in os.listdir(directory):
-            filepath = os.path.join(directory, filename)
-            if os.path.isfile(filepath):
-                count += 1
-        self.countbackdrop = count
-        logout(data=str(self.countbackdrop))
-        if threading.current_thread() is _sxe.MAIN_THREAD:
-            self['infobackdrop'].setText(str(self.countbackdrop))
-        else:
-            self._enqueue_ui_call('_set_count', 'infobackdrop', str(self.countbackdrop))
-
-
-    def anzahlfiles_in_banner(self):
-        logout(data="anzahl banner")
-        directory = "{}banner".format(pathLoc)
-        count = 0
-        for filename in os.listdir(directory):
-            filepath = os.path.join(directory, filename)
-            if os.path.isfile(filepath):
-                count += 1
-        self.countbanner = count
-        logout(data=str(self.countbanner))
-        if threading.current_thread() is _sxe.MAIN_THREAD:
-            self['infobanner'].setText(str(self.countbanner))
-        else:
-            self._enqueue_ui_call('_set_count', 'infobanner', str(self.countbanner))
-
-    def anzahlfiles_in_infos(self):
-        logout(data="anzahl infos")
-        directory = "{}infos".format(pathLoc)
-        count = 0
-        for filename in os.listdir(directory):
-            filepath = os.path.join(directory, filename)
-            if os.path.isfile(filepath):
-                count += 1
-        self.countinfos = count
-        logout(data=str(self.countinfos))
-        if threading.current_thread() is _sxe.MAIN_THREAD:
-            self['infoinfos'].setText(str(self.countinfos))
-        else:
-            self._enqueue_ui_call('_set_count', 'infoinfos', str(self.countinfos))
-
-    def anzahlfiles_in_logo(self):
-        logout(data="anzahl logo ")
-        directory = "{}logo".format(pathLoc)
-        count = 0
-        for filename in os.listdir(directory):
-            filepath = os.path.join(directory, filename)
-            if os.path.isfile(filepath):
-                count += 1
-        self.countlogo = count
-        logout(data=str(self.countlogo))
-        if threading.current_thread() is _sxe.MAIN_THREAD:
-            self['infologo'].setText(str(self.countlogo))
-        else:
-            self._enqueue_ui_call('_set_count', 'infologo', str(self.countlogo))
-
-    def anzahlfiles_in_casts(self):
-        logout(data="anzahl casts ")
-        directory = "{}casts".format(pathLoc)
-        count = 0
-        for filename in os.listdir(directory):
-            filepath = os.path.join(directory, filename)
-            if os.path.isdir(filepath):
-                count += 1
-        self.countcasts = count
-        logout(data=str(self.countcasts))
-        if threading.current_thread() is _sxe.MAIN_THREAD:
-            self['infocasts'].setText(str(self.countcasts))
-        else:
-            self._enqueue_ui_call('_set_count', 'infocasts', str(self.countcasts))
 
     def intCheck(self):
         logout(data="intCheck")
@@ -600,172 +479,167 @@ class speedy_xtraEventDownloads(Screen):
 
     def deletfilesposter(self):
         logout(data="deletfilesposter")
-        directoryposter = "{}poster".format(pathLoc)
+        directoryposter = "{}poster".format(self._cache_path)
         files = os.listdir(directoryposter)
         for file in files:
             file_path = os.path.join(directoryposter, file)
             if os.path.isfile(file_path):
                 _sxe.remove_file(file_path)
-        self.anzahlfiles_in_poster()
+        _sxe.images_changed()
 
     def deletfileslogo(self):
         logout(data="deletfileslogo")
-        directoryposter = "{}logo".format(pathLoc)
+        directoryposter = "{}logo".format(self._cache_path)
         files = os.listdir(directoryposter)
         for file in files:
             file_path = os.path.join(directoryposter, file)
             if os.path.isfile(file_path):
                 _sxe.remove_file(file_path)
-        self.anzahlfiles_in_logo()
+        _sxe.images_changed()
 
     def deletfilescasts(self):
         logout(data="deletfilescasts")
-        directoryposter = "{}casts".format(pathLoc)
+        directoryposter = "{}casts".format(self._cache_path)
         files = os.listdir(directoryposter)
         for file in files:
             file_path = os.path.join(directoryposter, file)
             if os.path.isdir(file_path):
                 _sxe.remove_tree(file_path)
-        self.anzahlfiles_in_casts()
+        _sxe.images_changed()
 
     def deletfilesbackdrop(self):
         logout(data="deletfilesbackdrop")
-        directorybackdrop = "{}backdrop".format(pathLoc)
+        directorybackdrop = "{}backdrop".format(self._cache_path)
         files = os.listdir(directorybackdrop)
         for file in files:
             file_path = os.path.join(directorybackdrop, file)
             if os.path.isfile(file_path):
                 _sxe.remove_file(file_path)
-        self.anzahlfiles_in_backdrop()
+        _sxe.images_changed()
 
     def deletfilesbanner(self):
         logout(data="deletfilesbanner")
-        directorybanner = "{}banner".format(pathLoc)
+        directorybanner = "{}banner".format(self._cache_path)
         files = os.listdir(directorybanner)
         for file in files:
             file_path = os.path.join(directorybanner, file)
             if os.path.isfile(file_path):
                 _sxe.remove_file(file_path)
-        self.anzahlfiles_in_banner()
+        _sxe.images_changed()
 
     def deletfilesinfos(self):
         logout(data="deletfilesinfos")
-        directoryinfos = "{}infos".format(pathLoc)
+        directoryinfos = "{}infos".format(self._cache_path)
         files = os.listdir(directoryinfos)
         for file in files:
             file_path = os.path.join(directoryinfos, file)
             if os.path.isfile(file_path):
                 _sxe.remove_file(file_path)
-        self.anzahlfiles_in_infos()
+        _sxe.images_changed()
 
     def deletfilesnoinfos(self):
         logout(data="deletfilesinfos")
-        directoryinfos = "{}noinfos".format(pathLoc)
+        directoryinfos = "{}noinfos".format(self._cache_path)
         files = os.listdir(directoryinfos)
         for file in files:
             file_path = os.path.join(directoryinfos, file)
             if os.path.isfile(file_path):
                 _sxe.remove_file(file_path)
-        self.anzahlfiles_in_infos()
+        _sxe.images_changed()
 
     def deletfilesinfosomdb(self):
         logout(data="deletfilesinfosomdb")
-        directoryinfos = "{}infosomdb".format(pathLoc)
+        directoryinfos = "{}infosomdb".format(self._cache_path)
         files = os.listdir(directoryinfos)
         for file in files:
             file_path = os.path.join(directoryinfos, file)
             if os.path.isfile(file_path):
                 _sxe.remove_file(file_path)
-        self.anzahlfiles_in_infos()
+        _sxe.images_changed()
 
     def deletfilesinfosomdbsterne(self):
         logout(data="deletfilesinfosomdbsterne")
-        directoryinfos = "{}infosomdbsterne".format(pathLoc)
+        directoryinfos = "{}infosomdbsterne".format(self._cache_path)
         files = os.listdir(directoryinfos)
         for file in files:
             file_path = os.path.join(directoryinfos, file)
             if os.path.isfile(file_path):
                 _sxe.remove_file(file_path)
-        self.anzahlfiles_in_infos()
+        _sxe.images_changed()
 
     def deletfilesinfossterne(self):
         logout(data="deletfilesinfossterne")
-        directoryinfos = "{}infossterne".format(pathLoc)
+        directoryinfos = "{}infossterne".format(self._cache_path)
         files = os.listdir(directoryinfos)
         for file in files:
             file_path = os.path.join(directoryinfos, file)
             if os.path.isfile(file_path):
                 _sxe.remove_file(file_path)
-        self.anzahlfiles_in_infos()
+        _sxe.images_changed()
 
     def deletfiles(self):
         logout(data="deletfiles")
-        directoryposter = "{}poster".format(pathLoc)
+        directoryposter = "{}poster".format(self._cache_path)
         files = os.listdir(directoryposter)
         for file in files:
             file_path = os.path.join(directoryposter, file)
             if os.path.isfile(file_path):
                 _sxe.remove_file(file_path)
-        directorybackdrop = "{}backdrop".format(pathLoc)
+        directorybackdrop = "{}backdrop".format(self._cache_path)
         files = os.listdir(directorybackdrop)
         for file in files:
             file_path = os.path.join(directorybackdrop, file)
             if os.path.isfile(file_path):
                 _sxe.remove_file(file_path)
-        directorybanner = "{}banner".format(pathLoc)
+        directorybanner = "{}banner".format(self._cache_path)
         files = os.listdir(directorybanner)
         for file in files:
             file_path = os.path.join(directorybanner, file)
             if os.path.isfile(file_path):
                 _sxe.remove_file(file_path)
-        directoryinfos = "{}infos".format(pathLoc)
+        directoryinfos = "{}infos".format(self._cache_path)
         files = os.listdir(directoryinfos)
         for file in files:
             file_path = os.path.join(directoryinfos, file)
             if os.path.isfile(file_path):
                 _sxe.remove_file(file_path)
-        directorylogo = "{}logo".format(pathLoc)
+        directorylogo = "{}logo".format(self._cache_path)
         files = os.listdir(directorylogo)
         for file in files:
             file_path = os.path.join(directorylogo, file)
             if os.path.isfile(file_path):
                 _sxe.remove_file(file_path)
-        directorycasts = "{}casts".format(pathLoc)
+        directorycasts = "{}casts".format(self._cache_path)
         files = os.listdir(directorycasts)
         for file in files:
             file_path = os.path.join(directorycasts, file)
             if os.path.isfile(file_path):
                 _sxe.remove_file(file_path)
-        directoryinfosomdb = "{}infosomdb".format(pathLoc)
+        directoryinfosomdb = "{}infosomdb".format(self._cache_path)
         files = os.listdir(directoryinfosomdb)
         for file in files:
             file_path = os.path.join(directoryinfosomdb, file)
             if os.path.isfile(file_path):
                 _sxe.remove_file(file_path)
-        directoryinfossterne = "{}infossterne".format(pathLoc)
+        directoryinfossterne = "{}infossterne".format(self._cache_path)
         files = os.listdir(directoryinfossterne)
         for file in files:
             file_path = os.path.join(directoryinfossterne, file)
             if os.path.isfile(file_path):
                 _sxe.remove_file(file_path)
-        directoryinfosomdbsterne = "{}infosomdbsterne".format(pathLoc)
+        directoryinfosomdbsterne = "{}infosomdbsterne".format(self._cache_path)
         files = os.listdir(directoryinfosomdbsterne)
         for file in files:
             file_path = os.path.join(directoryinfosomdbsterne, file)
             if os.path.isfile(file_path):
                 _sxe.remove_file(file_path)
-        directoryinfosomdbrated = "{}infosomdbrated".format(pathLoc)
+        directoryinfosomdbrated = "{}infosomdbrated".format(self._cache_path)
         files = os.listdir(directoryinfosomdbrated)
         for file in files:
             file_path = os.path.join(directoryinfosomdbrated, file)
             if os.path.isfile(file_path):
                 _sxe.remove_file(file_path)
-        self.anzahlfiles_in_poster()
-        self.anzahlfiles_in_backdrop()
-        self.anzahlfiles_in_banner()
-        self.anzahlfiles_in_infos()
-        self.anzahlfiles_in_logo()
-        self.anzahlfiles_in_casts()
+        _sxe.images_changed()
         logout(data="------------------ def delet")
 
 
@@ -829,10 +703,10 @@ class speedy_xtraEventDownloads(Screen):
 
 #############################################################################  neue python ###########################################################
         # Check if the bouquets file exists
-        #bqts_path = f"{pathLoc}bqts"
+        #bqts_path = f"{self._cache_path}bqts"
 
 
-        bqts_path = "{}bqts".format(pathLoc)  # Ergebnis: "/example/path/bqts"
+        bqts_path = "{}bqts".format(self._cache_path)  # Ergebnis: "/example/path/bqts"
 
         if not os.path.exists(bqts_path):
             logout(data="----------------------------- 687 speedy_xtraEventBouquets file not exists --------------------------------")
@@ -949,13 +823,28 @@ class speedy_xtraEventDownloads(Screen):
 
     ########################################################################################################################
     def downloadEvents(self):
+        try:
+            self._download_events()
+        finally:
+            _sxe.images_changed()
+            self._enqueue_ui_call('_stop_clock', time.monotonic())
+
+    def _stop_clock(self, end):
+        self.refresh_elapsed(end)
+        self._started_at = None
+
+    def _download_events(self):
         logout(data="")
         logout(data="-------------- downloadEvents 691")
 
         dwnldFile=""
         self.title = ""
         self._enqueue_ui_call('_apply_progress_reset', 0)
-        lang = None
+        self._started_at = time.monotonic()
+        self._written = set()
+        self._enqueue_ui_call('_apply_progress_status', '')
+        words = _sxe.captions(lang)
+        self._enqueue_ui_call('_apply_progress_bar', '', 0)
         now = datetime.now()
         st = now.strftime("%d/%m/%Y %H:%M:%S ")
         tmdb_poster_downloaded = 0
@@ -1020,17 +909,15 @@ class speedy_xtraEventDownloads(Screen):
                                 continue
                             self.setDownloadTitle(title)
                             elcinema_dir = self.getElcinemaDir()
-                            _, html_file, json_file = ensure_elcinema_info_for_title(title, pathLoc, elcinema_dir, request_headers=get_headers())
+                            _, html_file, json_file = ensure_elcinema_info_for_title(title, self._cache_path, elcinema_dir, request_headers=get_headers())
                             if not json_file:
                                 raise ValueError("No elcinema json created for {}".format(title))
                             self.extra3_info_downloaded += 1
                             downloaded = self.extra3_info_downloaded
-                            if n > 0:
-                                self.prgrs(downloaded, n)
                             self.setInfoText("► {}, EXTRA3, HTML".format(title.upper()))
                             logout(data="elcinema html file={}".format(html_file))
                             logout(data="elcinema json file={}".format(json_file))
-                            poster_file = "{}poster/{}.jpg".format(pathLoc, title)
+                            poster_file = "{}poster/{}.jpg".format(self._cache_path, title)
                             if not os.path.exists(poster_file):
                                 self.tryArabicElcinemaPoster(title, poster_file)
                             time.sleep(1)
@@ -1054,10 +941,11 @@ class speedy_xtraEventDownloads(Screen):
             logout(data=str(downloadrunning))
 ########################################################################################################################
             logout(data=" ")
-            downloadcount=0
+            self.prgrs2(n, 0)
             id_nummer_gefunden = 0
             self.id_nummer_gefunden = id_nummer_gefunden
             for i in range(n):
+                self.prgrs2(n, i)
                 logout(data=" Title in List und Year")
                 title = self.titles[i]
                 title = title.strip()
@@ -1079,15 +967,14 @@ class speedy_xtraEventDownloads(Screen):
                 logout(data=" Year4")
                 logout(data=str(year))
                 logout(data=" Year5")
-                downloadcount += 1  # Increase counter
-                self.prgrs2(n, downloadcount)
+
 #######################################################  Poster ########################################################
                 logout(data="")
                 logout(data=" ---------------------- 975 The question is whether to download the poster (YES/NO). ")
                 logout(data=str(config.plugins.speedy_xtraEvent.poster.value))
                 if config.plugins.speedy_xtraEvent.poster.value == True:
                     logout(data=" Poster download ist JA")
-                    dwnldFile = "{}poster/{}.jpg".format(pathLoc, title)
+                    dwnldFile = "{}poster/{}.jpg".format(self._cache_path, title)
                     logout(data=" Poster download path")
                     logout(data=str(dwnldFile))
                     ####################################################################################################
@@ -1098,7 +985,7 @@ class speedy_xtraEventDownloads(Screen):
                     logout(data=str(evntNm))
                     evntYear=year
                     logout(data=str(evntYear))
-                    pstrNm = "{}poster/{}.jpg".format(pathLoc, title) # solange suchen bis er auch poster hat
+                    pstrNm = "{}poster/{}.jpg".format(self._cache_path, title) # solange suchen bis er auch poster hat
                     logout(data=" ------------------ 1028 query tmdb download new process YES/NO  ")
                     if config.plugins.speedy_xtraEvent.tmdb.value == True:  # abfrage tmdb ja/nein wegen postersize
                         logout(data=" ----------- 1030 New TMDB expiration at 2500  ")
@@ -1243,8 +1130,8 @@ class speedy_xtraEventDownloads(Screen):
                                         # Dateipfad im temporären Verzeichnis erstellen
                                         #file_path = os.path.join('/tmp', 'poster.json')
                                         logout(data=str(title))
-                                        logout(data=str(pathLoc))
-                                        file_path = "{}infos/{}.json".format(pathLoc, title)
+                                        logout(data=str(self._cache_path))
+                                        file_path = "{}infos/{}.json".format(self._cache_path, title)
                                         logout(data=" json path kpl zum schreiben ")
                                         logout(data=str(file_path))
 
@@ -1252,6 +1139,7 @@ class speedy_xtraEventDownloads(Screen):
                                         with open(file_path, 'w') as file:
                                             json.dump(response.json(), file)
                                             logout(data=" json geschrieben ")
+                                        self.prgrs(file_path)
                                     # --------------------------  file geschrieben wenn auch keine info drin ist -------------------------------
                                     # -------------------------- jetzt poster url suchen  wird aus dem results 0 geholt --------------------------------------------------------
                                     poster = ""
@@ -1276,13 +1164,13 @@ class speedy_xtraEventDownloads(Screen):
                                     if poster != "":
                                         logout(data="------------------------------------------- poster url vorhanden ")
                                         open(dwnldFile, 'wb').write(requests.get(url, timeout=(5, 15), stream=True, allow_redirects=True).content)
+                                        self.prgrs(dwnldFile)
                                         #time.sleep (5)
                                     if os.path.exists(dwnldFile):
                                         logout(data="--------------------------- if os.path exist download hochzaehlen")
                                         self.setInfoText("►  {}, TMDB, POSTER".format(title.upper()))
                                         tmdb_poster_downloaded += 1
                                         downloaded = tmdb_poster_downloaded
-                                        self.prgrs(downloaded, n)
 
 
                                     backdrop = ""
@@ -1293,19 +1181,19 @@ class speedy_xtraEventDownloads(Screen):
                                     logout(data=str(url))
                                     logout(data=" URL ende download von dieser url backdrop ")
 
-                                    dwnldFile_backdrop = "{}backdrop/{}.jpg".format(pathLoc, title)
+                                    dwnldFile_backdrop = "{}backdrop/{}.jpg".format(self._cache_path, title)
                                     logout(data=str(dwnldFile_backdrop))
                                     if backdrop != "":
                                         logout(data="------------------------------------------------ poster vorhanden ")
                                         open(dwnldFile_backdrop, 'wb').write(requests.get(url, timeout=(5, 15), stream=True, allow_redirects=True).content)
+                                        self.prgrs(dwnldFile_backdrop)
 
 
-                                    if os.path.exists(dwnldFile):
+                                    if os.path.exists(dwnldFile_backdrop):
                                         logout(data="------------------------------------------------ if os.path exist")
-                                        self.setInfoText("►  {}, TMDB, POSTER".format(title.upper()))
+                                        self.setInfoText("►  {}, TMDB, BACKDROP".format(title.upper()))
                                         tmdb_backdrop_downloaded += 1
                                         downloaded = tmdb_backdrop_downloaded
-                                        self.prgrs(downloaded, n)
 
 
 
@@ -1379,11 +1267,11 @@ class speedy_xtraEventDownloads(Screen):
                                             url = url.replace(".jpg", "_t.jpg")
                                             logout(data=str(url))
                                         open(dwnldFile, 'wb').write(requests.get(url, timeout=(5, 15), stream=True, allow_redirects=True).content)
+                                        self.prgrs(dwnldFile)
                                         if os.path.exists(dwnldFile):
                                             self.setInfoText("►  {}, TVDB, POSTER".format(title.upper()))
                                             tvdb_poster_downloaded += 1
                                             downloaded = tvdb_poster_downloaded
-                                            self.prgrs(downloaded, n)
                                             self.showPoster(dwnldFile)
                                             #continue
                                             try:
@@ -1422,11 +1310,11 @@ class speedy_xtraEventDownloads(Screen):
                                 url = requests.get(url_maze, timeout=(5, 15)).json()[0]['show']['image']['medium']
                                 logout(data=str(url))
                                 open(dwnldFile, 'wb').write(requests.get(url, timeout=(5, 15), stream=True, allow_redirects=True).content)
+                                self.prgrs(dwnldFile)
                                 if os.path.exists(dwnldFile):
                                     self.setInfoText("►  {}, MAZE, POSTER".format(title.upper()))
                                     maze_poster_downloaded += 1
                                     downloaded = maze_poster_downloaded
-                                    self.prgrs(downloaded, n)
                                     self.showPoster(dwnldFile)
                                     try:
                                         img = Image.open(dwnldFile)
@@ -1494,11 +1382,11 @@ class speedy_xtraEventDownloads(Screen):
                                                 url = fjs['movieposter'][0]['url']
                                             if url:
                                                 open(dwnldFile, 'wb').write(requests.get(url, timeout=(5, 15), stream=True, allow_redirects=True, verify=True).content)
+                                                self.prgrs(dwnldFile)
                                             if os.path.exists(dwnldFile):
                                                 self.setInfoText("►  {}, FANART, POSTER".format(title.upper()))
                                                 fanart_poster_downloaded += 1
                                                 downloaded = fanart_poster_downloaded
-                                                self.prgrs(downloaded, n)
                                                 self.showPoster(dwnldFile)
                                                 try:
                                                     img = Image.open(dwnldFile)
@@ -1523,7 +1411,7 @@ class speedy_xtraEventDownloads(Screen):
                 logout(data=str(config.plugins.speedy_xtraEvent.backdrop.value))
                 if config.plugins.speedy_xtraEvent.backdrop.value == True:
                     logout(data="1478 backdrop downloaden ist JA")
-                    dwnldFile = "{}backdrop/{}.jpg".format(pathLoc, title)
+                    dwnldFile = "{}backdrop/{}.jpg".format(self._cache_path, title)
                     if config.plugins.speedy_xtraEvent.extra.value == True:
                         logout(data="1481 extra downloaden ist ON ")
                         if not os.path.exists(dwnldFile):
@@ -1541,11 +1429,11 @@ class speedy_xtraEventDownloads(Screen):
                                 except:
                                     pass
                                 open(dwnldFile, 'wb').write(requests.get(url, timeout=(5, 15), stream=True, allow_redirects=True).content)
+                                self.prgrs(dwnldFile)
                                 if os.path.exists(dwnldFile):
                                     self.setInfoText("►  {}, EXTRA, BACKDROP".format(title.upper()))
                                     extra_downloaded += 1
                                     downloaded = extra_downloaded
-                                    self.prgrs(downloaded, n)
                                     self.showBackdrop(dwnldFile)
                                     try:
                                         img = Image.open(dwnldFile)
@@ -1594,11 +1482,11 @@ class speedy_xtraEventDownloads(Screen):
                                     logout(data="url ")
                                     logout(data=str(url))
                                     open(dwnldFile, 'wb').write(requests.get(url, timeout=(5, 15), stream=True, allow_redirects=True).content)
+                                    self.prgrs(dwnldFile)
                                     if os.path.exists(dwnldFile):
                                         self.setInfoText("►  {}, TMDB, BACKDROP".format(title.upper()))
                                         tmdb_backdrop_downloaded += 1
                                         downloaded = tmdb_backdrop_downloaded
-                                        self.prgrs(downloaded, n)
                                         self.showBackdrop(dwnldFile)
                                         try:
                                             img = Image.open(dwnldFile)
@@ -1648,11 +1536,11 @@ class speedy_xtraEventDownloads(Screen):
                                         if config.plugins.speedy_xtraEvent.TVDBbackdropsize.value == "thumbnail":
                                             url = url.replace(".jpg", "_t.jpg")
                                         open(dwnldFile, 'wb').write(requests.get(url, timeout=(5, 15), stream=True, allow_redirects=True).content)
+                                        self.prgrs(dwnldFile)
                                         if os.path.exists(dwnldFile):
                                             self.setInfoText("►  {}, TVDB, BACKDROP".format(title.upper()))
                                             tvdb_backdrop_downloaded += 1
                                             downloaded = tvdb_backdrop_downloaded
-                                            self.prgrs(downloaded, n)
                                             self.showBackdrop(dwnldFile)
                                             try:
                                                 img = Image.open(dwnldFile)
@@ -1728,13 +1616,13 @@ class speedy_xtraEventDownloads(Screen):
                                 logout(data="try extra2 ")
                                 with open(dwnldFile, 'wb') as f:
                                     f.write(requests.get(url, timeout=(5, 15), stream=True, allow_redirects=True).content)
+                                self.prgrs(dwnldFile)
                                 if os.path.exists(dwnldFile):
                                     logout(data="try extra2 ")
                                     self.setInfoText("►  {}, EXTRA2, BACKDROP".format(title.upper()))
                                     logout(data="try extra2 ")
                                     extra2_downloaded += 1
                                     downloaded = extra2_downloaded
-                                    self.prgrs(downloaded, n)
                                     logout(data="try extra2 ")
                                     self.showBackdrop(dwnldFile)
                                     logout(data="try extra2 ")
@@ -1761,7 +1649,7 @@ class speedy_xtraEventDownloads(Screen):
                 logout(data=str(config.plugins.speedy_xtraEvent.banner.value))
                 if config.plugins.speedy_xtraEvent.banner.value == True:
                     logout(data="Banner download ist JA")
-                    dwnldFile = "{}banner/{}.jpg".format(pathLoc, title)
+                    dwnldFile = "{}banner/{}.jpg".format(self._cache_path, title)
                     try:
                         img = Image.open(dwnldFile)
                         img.verify()
@@ -1783,11 +1671,11 @@ class speedy_xtraEventDownloads(Screen):
                                     url = "https://artworks.thetvdb.com{}".format(banner_img)
                                     if url:
                                         open(dwnldFile, 'wb').write(requests.get(url, timeout=(5, 15), stream=True, allow_redirects=True).content)
+                                        self.prgrs(dwnldFile)
                                         if os.path.exists(dwnldFile):
                                             self.setInfoText("►  {}, TVDB, BANNER".format(title.upper()))
                                             banner_downloaded += 1
                                             downloaded = banner_downloaded
-                                            self.prgrs(downloaded, n)
                                             self.showBanner(dwnldFile)
                                             try:
                                                 img = Image.open(dwnldFile)
@@ -1835,11 +1723,11 @@ class speedy_xtraEventDownloads(Screen):
                                     url = fjs["moviebanner"][0]["url"]
                                     if url:
                                         open(dwnldFile, 'wb').write(requests.get(url, stream=True, allow_redirects=True, verify=True, timeout=(5, 15)).content)
+                                        self.prgrs(dwnldFile)
                                         if os.path.exists(dwnldFile):
                                             self.setInfoText("►  {}, FANART, BANNER".format(title.upper()))
                                             banner_downloaded += 1
                                             downloaded = banner_downloaded
-                                            self.prgrs(downloaded, n)
                                             self.showBanner(dwnldFile)
                                             try:
                                                 img = Image.open(dwnldFile)
@@ -1872,11 +1760,11 @@ class speedy_xtraEventDownloads(Screen):
                                     try:
                                         if url:
                                             open(dwnldFile, 'wb').write(requests.get(url, timeout=(5, 15), stream=True, allow_redirects=True, verify=True).content)
+                                            self.prgrs(dwnldFile)
                                             if os.path.exists(dwnldFile):
                                                 self.setInfoText("►  {}, FANART, BANNER".format(title.upper()))
                                                 banner_downloaded += 1
                                                 downloaded = banner_downloaded
-                                                self.prgrs(downloaded, n)
                                                 self.showBanner(dwnldFile)
                                                 try:
                                                     img = Image.open(dwnldFile)
@@ -1929,7 +1817,7 @@ class speedy_xtraEventDownloads(Screen):
 
 
 
-                    info_files = "{}infosomdb/{}.json".format(pathLoc, title)
+                    info_files = "{}infosomdb/{}.json".format(self._cache_path, title)
                     if config.plugins.speedy_xtraEvent.omdbAPI.value:
                         omdb_api_input = config.plugins.speedy_xtraEvent.omdbAPI.value
                         logout(data="omdb_apis Eingabe")
@@ -2012,15 +1900,16 @@ class speedy_xtraEventDownloads(Screen):
                                         logout(data="url variablen 3")
 
                                         # Speichere die JSON-Datei in infosomdb
-                                        info_files = "{}infosomdb/{}.json".format(pathLoc, title)
+                                        info_files = "{}infosomdb/{}.json".format(self._cache_path, title)
                                         logout(data=str(info_files))
                                         _sxe.ensure_dir(os.path.dirname(info_files))
                                         with open(info_files, "w") as f:
                                             json.dump(info_omdb, f, indent=4)
                                             logout(data="url ombd json schreiben")
+                                        self.prgrs(info_files)
 
                                         if Rated != "N/A":
-                                            rated_files = "{}infosomdbrated/{}.json".format(pathLoc, title)
+                                            rated_files = "{}infosomdbrated/{}.json".format(self._cache_path, title)
                                             rated_data = {
                                                 "Rated": Rated
                                             }
@@ -2030,7 +1919,7 @@ class speedy_xtraEventDownloads(Screen):
 
                                         try:
                                             if float(imdbRating) > 1.0:
-                                                sterne_files = "{}infosomdbsterne/{}.json".format(pathLoc, title)
+                                                sterne_files = "{}infosomdbsterne/{}.json".format(self._cache_path, title)
                                                 sterne_data = {
                                                     "vote_average": imdbRating
                                                 }
@@ -2126,11 +2015,11 @@ class speedy_xtraEventDownloads(Screen):
                             js = json.dumps(data, ensure_ascii=False)
                             with open(info_files, "w") as f:
                                 f.write(js)
+                            self.prgrs(info_files)
 
                             if os.path.exists(info_files):
                                 info_downloaded += 1
                                 downloaded = info_downloaded
-                                self.prgrs(downloaded, n)
                                 self.setInfoText("►  {}, IMDB, INFO".format(title.upper()))
                                 #logout(data="info ende")
                             continue
@@ -2140,6 +2029,7 @@ class speedy_xtraEventDownloads(Screen):
                     logout(data=" --------------------------------------------------------------------------------------- 2032 abfrage Info Download ist nein")
                     logout(data="")
 
+            self.prgrs2(n, n)
 # --------------------------------  report nach dem download ---------------------------------------------------------
             logout(data="")
             logout(data="")
@@ -2151,12 +2041,7 @@ class speedy_xtraEventDownloads(Screen):
             logout(data=str(tmdb_poster_downloaded))
             posterdownloads = tmdb_poster_downloaded + tvdb_poster_downloaded + maze_poster_downloaded + fanart_poster_downloaded
             backdropdownloads = tmdb_backdrop_downloaded + tvdb_backdrop_downloaded + fanart_backdrop_downloaded + extra_downloaded + extra2_downloaded
-            self.anzahlfiles_in_poster()
-            self.anzahlfiles_in_backdrop()
-            self.anzahlfiles_in_banner()
-            self.anzahlfiles_in_infos()
-            self.anzahlfiles_in_logo()
-            self.anzahlfiles_in_casts()
+            _sxe.images_changed()
             logout(data="zu datetime")
             now = datetime.now()
             logout(data="zurueck datetime")
@@ -2164,7 +2049,7 @@ class speedy_xtraEventDownloads(Screen):
             extra3_info_downloaded = self.extra3_info_downloaded
             dt = now.strftime("%d/%m/%Y %H:%M:%S")
             report = (
-                "Start {}    End {}\n"
+                "{}   →   {}\n"
                 "Total {}    Poster {}    Backdrop {}\n"
                 "Poster    TMDB {}    TVDB {}    Maze {}    Fanart {}\n"
                 "Backdrop    TMDB {}    TVDB {}    Fanart {}\n"
@@ -2176,6 +2061,9 @@ class speedy_xtraEventDownloads(Screen):
                      fanart_backdrop_downloaded, extra_downloaded, extra2_downloaded,
                      banner_downloaded, info_downloaded, extra3_poster_downloaded, extra3_info_downloaded)
 
+            for key, label in zip(('Poster', 'Backdrop', 'Banner', 'Info', 'Total'),
+                                  words['columns'][:4] + [words['titles']]):
+                report = report.replace(key + ' ', label + ' ')
             self._enqueue_ui_call('_finish_report', report)
             self.report = report
             logout(data=" report ")
@@ -2224,7 +2112,7 @@ class speedy_xtraEventDownloads(Screen):
     def delete_oldfilesinfoselcinema(self):
         logout(data="------------------------------------------ delete old files - infoselcinema")
         if config.plugins.speedy_xtraEvent.deletFiles.value == True:
-            directory = "{}infoselcinema".format(pathLoc)
+            directory = "{}infoselcinema".format(self._cache_path)
             if not os.path.exists(directory):
                 return
 
@@ -2248,7 +2136,7 @@ class speedy_xtraEventDownloads(Screen):
         #logout(data=str(config.plugins.speedy_xtraEvent.deletFiles.value))
         # Verzeichnispfad angeben
         if config.plugins.speedy_xtraEvent.deletFiles.value == True:
-            directory = "{}poster".format(pathLoc)
+            directory = "{}poster".format(self._cache_path)
             logout(data=str(directory))
             # Aktuelles Datum erhalten
             heute = datetime.today().date()
@@ -2277,7 +2165,7 @@ class speedy_xtraEventDownloads(Screen):
         logout(data="------------------------------------------------ delete old files - backdrop")
         if config.plugins.speedy_xtraEvent.deletFiles.value == True:
             # Verzeichnispfad angeben
-            directory = "{}backdrop".format(pathLoc)
+            directory = "{}backdrop".format(self._cache_path)
             logout(data=str(directory))
 
             # Aktuelles Datum erhalten
@@ -2306,7 +2194,7 @@ class speedy_xtraEventDownloads(Screen):
         logout(data="--------------------------------------------- delete old files - banner")
         if config.plugins.speedy_xtraEvent.deletFiles.value == True:
             # Verzeichnispfad angeben
-            directory = "{}banner".format(pathLoc)
+            directory = "{}banner".format(self._cache_path)
             logout(data=str(directory))
 
             # Aktuelles Datum erhalten
@@ -2335,7 +2223,7 @@ class speedy_xtraEventDownloads(Screen):
         logout(data="------------------------------------------ delete old files - infos")
         if config.plugins.speedy_xtraEvent.deletFiles.value == True:
             # Verzeichnispfad angeben
-            directory = "{}infos".format(pathLoc)
+            directory = "{}infos".format(self._cache_path)
             logout(data=str(directory))
 
             # Aktuelles Datum erhalten
@@ -2366,7 +2254,7 @@ class speedy_xtraEventDownloads(Screen):
             logout(data="------------------------------------------------ delete files start infos")
             if config.plugins.speedy_xtraEvent.deletFiles.value == True:
                 # Verzeichnispfad angeben
-                directory = "{}noinfos".format(pathLoc)
+                directory = "{}noinfos".format(self._cache_path)
                 logout(data=str(directory))
 
                 # Aktuelles Datum erhalten
@@ -2397,7 +2285,7 @@ class speedy_xtraEventDownloads(Screen):
         logout(data="------------------------------------------ delete old files - infosomdb")
         if config.plugins.speedy_xtraEvent.deletFiles.value == True:
             # Verzeichnispfad angeben
-            directory = "{}infosomdb".format(pathLoc)
+            directory = "{}infosomdb".format(self._cache_path)
             logout(data=str(directory))
 
             # Aktuelles Datum erhalten
@@ -2428,7 +2316,7 @@ class speedy_xtraEventDownloads(Screen):
         logout(data="------------------------------------------ delete old files - infossterne")
         if config.plugins.speedy_xtraEvent.deletFiles.value == True:
             # Verzeichnispfad angeben
-            directory = "{}infossterne".format(pathLoc)
+            directory = "{}infossterne".format(self._cache_path)
             logout(data=str(directory))
 
             # Aktuelles Datum erhalten
@@ -2459,7 +2347,7 @@ class speedy_xtraEventDownloads(Screen):
         logout(data="------------------------------------------ delete old files - infosomdbsterne")
         if config.plugins.speedy_xtraEvent.deletFiles.value == True:
             # Verzeichnispfad angeben
-            directory = "{}infosomdbsterne".format(pathLoc)
+            directory = "{}infosomdbsterne".format(self._cache_path)
             logout(data=str(directory))
 
             # Aktuelles Datum erhalten
@@ -2491,7 +2379,7 @@ class speedy_xtraEventDownloads(Screen):
 
         if config.plugins.speedy_xtraEvent.deletFiles.value:
             # Verzeichnispfad angeben
-            directory = "{}casts".format(pathLoc)
+            directory = "{}casts".format(self._cache_path)
             logout(data=str(directory))
 
             # Aktuelles Datum erhalten
@@ -2515,33 +2403,27 @@ class speedy_xtraEventDownloads(Screen):
             logout(data="delete old directories off")
 
 #########################################################################################################################################
-    def prgrs(self, downloaded, n):
-        logout(data="--------------------------------------------------------------------------------------- 2387 def prgrs start")
-        self._enqueue_ui_call('_apply_progress_status', "Download : {} / {}".format(downloaded, n))
-
+    def prgrs(self, path):
+        try:
+            stat = os.stat(path, follow_symlinks=False)
+            if not stat.st_size or not hasattr(self, '_written') or os.path.islink(path):
+                return
+            self._written.add(path)
+        except OSError:
+            return
+        _sxe.images_changed()
+        self._enqueue_ui_call('_apply_progress_status', '↓ %d' % len(self._written))
 
     def prgrs2(self, n, downloadcount):
-        logout(data="--------------------------------------------------------------------------------------- 2387 def prgrs start")
-        downloadzeit = n * 3.0 / 60
-        logout(data="downloadzeit dezimal")
-        logout(data=str(downloadzeit))
-        #downloadzeit = round(downloadzeit, 1)
-        #self['status2'].setText("Download : {} / {}      min : {}".format(n, downloadcount, downloadzeit))
+        self._enqueue_ui_call('_apply_progress_bar', '%d / %d' % (downloadcount, n),
+                              100 * downloadcount // n if n else 0)
 
-        # Berechnung von Minuten und Sekunden
-        minuten = int(downloadzeit)  # Ganze Minuten
-        sekunden = int((downloadzeit % 1) * 60)  # Sekunden aus dem Dezimalrest
-        logout(data=str(minuten))
-        logout(data=str(sekunden))
-
-        # Text in Minuten:Sekunden-Format oder als Dezimalminuten
-        zeit_dezimal = round(downloadzeit, 1)
-        zeit_format = "{}:{:02d}".format(minuten, sekunden)
-
-        # Update des Status-Textes
-        self._enqueue_ui_call('_apply_progress_bar',
-                              "Download : {} / {}      min : {} ".format(n, downloadcount, zeit_format),
-                              int(100 * downloadcount // n) if n else 0)
+    def refresh_elapsed(self, now):
+        start = getattr(self, '_started_at', None)
+        if start is not None:
+            seconds = int(max(0, now - start))
+            self['status2'].setText('%s     %02d:%02d:%02d' % (
+                getattr(self, '_processed', ''), seconds // 3600, seconds // 60 % 60, seconds % 60))
 
     def showPoster(self, dwnldFile):
         if getattr(self, "session", None):
@@ -2566,11 +2448,11 @@ class speedy_xtraEventDownloads(Screen):
 
     def brokenImageRemove(self):
         logout(data="------------------------------------------------------------------------------------------------------- def brokenImageRemove start")
-        b = os.listdir(pathLoc)
+        b = os.listdir(self._cache_path)
         rmvd = 0
         try:
             for i in b:
-                bb = "{}{}/".format(pathLoc, i)
+                bb = "{}{}/".format(self._cache_path, i)
                 fc = os.path.isdir(bb)
                 if fc != False:
                     for f in os.listdir(bb):
@@ -2590,12 +2472,12 @@ class speedy_xtraEventDownloads(Screen):
     def brokenInfoRemove(self):
         logout(data="------------------- def brokenInfoRemove start")
         try:
-            infs = os.listdir("{}infos".format(pathLoc))
+            infs = os.listdir("{}infos".format(self._cache_path))
             for i in infs:
-                with open("{}infos/{}".format(pathLoc, i)) as f:
+                with open("{}infos/{}".format(self._cache_path, i)) as f:
                     rj = json.load(f)
                 if rj["Response"] == "False":
-                    _sxe.remove_file("{}infos/{}".format(pathLoc, i))
+                    _sxe.remove_file("{}infos/{}".format(self._cache_path, i))
         except:
             pass
 
@@ -2805,12 +2687,12 @@ class speedy_xtraEventDownloads(Screen):
         logout(data="")
         logout(data=" 2742 ---- def download json start ---- ")
         logout(data="")
-        pathPoster = "{}poster/".format(pathLoc)
-        pathBackdrop = "{}backdrop/".format(pathLoc)
-        pathLogo = "{}logo/".format(pathLoc)
-        pathJsonTmdb = "{}infos/".format(pathLoc)
-        pathJsonOmdb = "{}infosomdb/".format(pathLoc)
-        pathBanner = "{}banner/".format(pathLoc)
+        pathPoster = "{}poster/".format(self._cache_path)
+        pathBackdrop = "{}backdrop/".format(self._cache_path)
+        pathLogo = "{}logo/".format(self._cache_path)
+        pathJsonTmdb = "{}infos/".format(self._cache_path)
+        pathJsonOmdb = "{}infosomdb/".format(self._cache_path)
+        pathBanner = "{}banner/".format(self._cache_path)
 
         #postersize = "w185"
         postersize = config.plugins.speedy_xtraEvent.TMDBpostersize.value
@@ -3068,8 +2950,8 @@ class speedy_xtraEventDownloads(Screen):
 
                             if float(vote_average) > 1.0:
                                 logout(data="------------- path sterne save")
-                                sterne2_files = "{}infossterne/{}.json".format(pathLoc, evntNm)
-                                sterne2_path = "{}infossterne".format(pathLoc)
+                                sterne2_files = "{}infossterne/{}.json".format(self._cache_path, evntNm)
+                                sterne2_path = "{}infossterne".format(self._cache_path)
                                 logout(data="------------- path json sterne")
                                 logout(data=str(sterne2_files))
                                 sterne_data = {
@@ -3100,6 +2982,7 @@ class speedy_xtraEventDownloads(Screen):
                         log_time = " zeit von start bis json geschrieben %s sekunden." % time_nameok
                         logout(data=log_time)
                         logout(data="")
+                    self.prgrs(dwn_json)
 
                 else:
                     logout(
@@ -3308,8 +3191,8 @@ class speedy_xtraEventDownloads(Screen):
         logout(data=" id nummer ist ")
         logout(data=str(id_nummer))
         logout(data=str(evntNm))
-        logout(data=str(pathLoc))
-        name_dir = pathLoc + "casts/" + evntNm
+        logout(data=str(self._cache_path))
+        name_dir = self._cache_path + "casts/" + evntNm
         logout(data=str(name_dir))
 
         if id_nummer != "":
@@ -3856,6 +3739,7 @@ class speedy_xtraEventDownloads(Screen):
                             with open(output_file, "wb") as file:
                                 logout(data="Starte Download für Bild0: {}".format(image_url))
                                 file.write(response.content)
+                            self.prgrs(output_file)
                             logout(data="Bild0 erfolgreich heruntergeladen und gespeichert: {}".format(output_file))
                         else:
                             logout(data="Fehler beim Herunterladen des Bildes: {}".format(response.status_code))
@@ -3889,6 +3773,7 @@ class speedy_xtraEventDownloads(Screen):
                             with open(output_file, "wb") as file:
                                 logout(data="Starte Download für Bild1: {}".format(image_url))
                                 file.write(response.content)
+                            self.prgrs(output_file)
                             logout(data="Bild1 erfolgreich heruntergeladen und gespeichert: {}".format(output_file))
                         else:
                             logout(data="Fehler beim Herunterladen des Bildes: {}".format(response.status_code))
@@ -3921,6 +3806,7 @@ class speedy_xtraEventDownloads(Screen):
                             with open(output_file, "wb") as file:
                                 logout(data="Starte Download für Bild2: {}".format(image_url))
                                 file.write(response.content)
+                            self.prgrs(output_file)
                             logout(data="Bild2 erfolgreich heruntergeladen und gespeichert: {}".format(output_file))
                         else:
                             logout(data="Fehler beim Herunterladen des Bildes: {}".format(response.status_code))
@@ -3953,6 +3839,7 @@ class speedy_xtraEventDownloads(Screen):
                             with open(output_file, "wb") as file:
                                 logout(data="Starte Download für Bild3: {}".format(image_url))
                                 file.write(response.content)
+                            self.prgrs(output_file)
                             logout(data="Bild3 erfolgreich heruntergeladen und gespeichert: {}".format(output_file))
                         else:
                             logout(data="Fehler beim Herunterladen des Bildes: {}".format(response.status_code))
@@ -3986,6 +3873,7 @@ class speedy_xtraEventDownloads(Screen):
                             with open(output_file, "wb") as file:
                                 logout(data="Starte Download für Bild4: {}".format(image_url))
                                 file.write(response.content)
+                            self.prgrs(output_file)
                             logout(data="Bild4 erfolgreich heruntergeladen und gespeichert: {}".format(output_file))
                         else:
                             logout(data="Fehler beim Herunterladen des Bildes: {}".format(response.status_code))
@@ -4018,6 +3906,7 @@ class speedy_xtraEventDownloads(Screen):
                             with open(output_file, "wb") as file:
                                 logout(data="Starte Download für Bild5: {}".format(image_url))
                                 file.write(response.content)
+                            self.prgrs(output_file)
                             logout(data="Bild5 erfolgreich heruntergeladen und gespeichert: {}".format(output_file))
                         else:
                             logout(data="Fehler beim Herunterladen des Bildes: {}".format(response.status_code))
@@ -4051,6 +3940,7 @@ class speedy_xtraEventDownloads(Screen):
                             with open(output_file, "wb") as file:
                                 logout(data="Starte Download für Bild6: {}".format(image_url))
                                 file.write(response.content)
+                            self.prgrs(output_file)
                             logout(data="Bild6 erfolgreich heruntergeladen und gespeichert: {}".format(output_file))
                         else:
                             logout(data="Fehler beim Herunterladen des Bildes: {}".format(response.status_code))
@@ -4083,6 +3973,7 @@ class speedy_xtraEventDownloads(Screen):
                             with open(output_file, "wb") as file:
                                 logout(data="Starte Download für Bild7: {}".format(image_url))
                                 file.write(response.content)
+                            self.prgrs(output_file)
                             logout(data="Bild7 erfolgreich heruntergeladen und gespeichert: {}".format(output_file))
                         else:
                             logout(data="Fehler beim Herunterladen des Bildes: {}".format(response.status_code))
@@ -4115,6 +4006,7 @@ class speedy_xtraEventDownloads(Screen):
                             with open(output_file, "wb") as file:
                                 logout(data="Starte Download für Bild8: {}".format(image_url))
                                 file.write(response.content)
+                            self.prgrs(output_file)
                             logout(data="Bild8 erfolgreich heruntergeladen und gespeichert: {}".format(output_file))
                         else:
                             logout(data="Fehler beim Herunterladen des Bildes: {}".format(response.status_code))
@@ -4147,6 +4039,7 @@ class speedy_xtraEventDownloads(Screen):
                             with open(output_file, "wb") as file:
                                 logout(data="Starte Download für Bild9: {}".format(image_url))
                                 file.write(response.content)
+                            self.prgrs(output_file)
                             logout(data="Bild9 erfolgreich heruntergeladen und gespeichert: {}".format(output_file))
                         else:
                             logout(data="Fehler beim Herunterladen des Bildes: {}".format(response.status_code))
@@ -4180,6 +4073,7 @@ class speedy_xtraEventDownloads(Screen):
                             with open(output_file, "wb") as file:
                                 logout(data="Starte Download für Bild10: {}".format(image_url))
                                 file.write(response.content)
+                            self.prgrs(output_file)
                             logout(data="Bild10 erfolgreich heruntergeladen und gespeichert: {}".format(output_file))
                         else:
                             logout(data="Fehler beim Herunterladen des Bildes: {}".format(response.status_code))
@@ -4216,6 +4110,7 @@ class speedy_xtraEventDownloads(Screen):
                 image.close()
             os.rename(tmp, dwn_path)
             tmp = None
+            self.prgrs(dwn_path)
             return url
         except Exception as error:
             logout(data="Image transfer failed: " + type(error).__name__)

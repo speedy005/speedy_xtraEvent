@@ -390,6 +390,7 @@ def _execute(job):
         result['value'] = value
 
 
+_inventory = _Jobs(1, 4, _execute)
 _reads = _Jobs(2, 128, _execute)
 _network = _Jobs(2, 48, _execute)
 
@@ -410,7 +411,7 @@ def defer(owner, work, done, network=False):
     from enigma import eTimer
     cancel_task(owner)
     result = {}
-    if not (_network if network else _reads).submit((work, result)):
+    if not (_network if network else _inventory if isinstance(owner, ImageStats) else _reads).submit((work, result)):
         done(None)
         return
     timer = eTimer()
@@ -780,12 +781,27 @@ def _art_root(base):
     root = os.path.join(os.path.normpath(base), NAME)
     if os.path.realpath(root) != root or not os.path.isdir(root):
         return None
-    if base.rstrip('/') != '/tmp' and not storage_ready(root):
+    # Read-only inventory does not require a writable cache. Keep write guards separate.
+    if not os.path.isabs(base) or os.path.ismount(root):
+        return None
+    if os.stat(root).st_dev != os.stat(base).st_dev:
+        return None
+    if os.path.commonpath([root, _USB]) == _USB and not os.path.ismount(_USB):
         return None
     return root
 
 
-def _artwork(root, cancelled, folders=None):
+def masked(text):
+    import re
+    value = str(text)
+    for name in ('tmdbAPI','tvdbAPI','omdbAPI','fanartAPI'):
+        key = getattr(getattr(config.plugins.speedy_xtraEvent, name, None), 'value', '')
+        if isinstance(key, str) and key:
+            value = value.replace(key, '********')
+    return re.sub(r'(?i)((?:api_?key|token|access_token)=)[^&\s]+', r'\1********', value)
+
+
+def _artwork(root, cancelled, folders=None, metadata=None):
     device = os.stat(root).st_dev
     stack = [root]
     while stack and not cancelled.is_set():
@@ -804,17 +820,21 @@ def _artwork(root, cancelled, folders=None):
                 if entry.is_dir(follow_symlinks=False):
                     if folder != root or folders is None or entry.name in folders:
                         stack.append(entry.path)
+                elif (metadata is not None and rel in ('infos', 'infosomdb', 'infoselcinema')
+                      and entry.name.lower().endswith(('.json', '.txt', '.info'))
+                      and entry.is_file(follow_symlinks=False) and entry.stat(follow_symlinks=False).st_size):
+                    metadata['infos'] += 1
                 elif (folders is None or folder != root) and entry.name.lower().endswith(_ART_EXT):
                     if entry.is_file(follow_symlinks=False) and entry.stat(follow_symlinks=False).st_size:
                         yield rel, entry.path
 
 
-def _count_images(base, cancelled):
+def _count_images(base, cancelled, metadata=None):
     root = _art_root(base)
     if root is None:
         return None
     totals, details = {}, {}
-    for rel, path in _artwork(root, cancelled):
+    for rel, path in _artwork(root, cancelled, metadata=metadata):
         top = rel.split(os.sep, 1)[0]
         totals[top] = totals.get(top, 0) + int(path is not None)
         if path and rel != top:
@@ -857,15 +877,21 @@ def _art_pages(rows):
     return pages or [[]]
 
 
+def captions(language):
+    with open(resource('update.json'), encoding='utf-8') as stream:
+        strings = json.load(stream)
+    return strings.get(language, strings['en'])
+
+
 class ImageStats(object):
-    def __init__(self, screen, language):
+    def __init__(self, screen, language, download=False):
         from Components.Label import Label
         from enigma import eTimer
-        with open(resource('update.json'), encoding='utf-8') as stream:
-            strings = json.load(stream)
-        self.text = strings.get(language, strings['en'])
+        self.text = captions(language)
         self.screen = screen
         self.visible = self.closed = self.detail = False
+        self.download = download
+        self.until = 0
         self.page = 0
         self.data = None
         self.pages = ([[]], [[]])
@@ -874,7 +900,10 @@ class ImageStats(object):
         self.cancelled = threading.Event()
         bind_timer(self, self.timer, self.tick)
         bind_timer(self, self.turn, self.advance)
-        for key in ['art_title', 'art_total', 'art_page'] + [
+        if download:
+            for i, caption in enumerate(self.text['columns']):
+                screen['column%d' % i] = Label(caption)
+        for key in [] if download else ['art_title', 'art_total', 'art_page'] + [
                 'art_%s%d' % (key, i) for i in range(7) for key in ('name', 'count')]:
             screen[key] = Label('')
         screen.onLayoutFinish.append(self.show)
@@ -887,20 +916,34 @@ class ImageStats(object):
             return
         self.visible = True
         self.revision = None
-        self.timer.start(1500, False)
+        self.timer.start(1000 if self.download else 1500, False)
         self.tick()
 
     def tick(self):
-        if not self.visible or getattr(self, '_speedy_task', None):
+        if not self.visible:
+            return
+        now = time.monotonic()
+        if self.download:
+            self.screen.refresh_elapsed(now)
+        if getattr(self, '_speedy_task', None):
+            if now - self.started > 15 and self.data is None:
+                self.data = '-'
+                self.paint()
+            if now - self.started > 60:
+                self.cancelled.set()
+                cancel_task(self)
+                self.revision = None
+            return
             return
         base = config.plugins.speedy_xtraEvent.loc.value
-        if self.revision is _art_revision and self.base == base and time.monotonic() < self.until:
+        if self.revision is _art_revision and self.base == base and now < self.until:
             return
         if getattr(self, 'base', None) != base:
             self.data = None
             self.detail = False
             self.pages = ([[]], [[]])
             self.paint()
+        self.started = now
         self.base = base
         self.revision = _art_revision
         self.cancelled = threading.Event()
@@ -909,19 +952,32 @@ class ImageStats(object):
     def done(self, result):
         if not self.visible:
             return
-        if self.base != config.plugins.speedy_xtraEvent.loc.value or self.revision is not _art_revision:
+        if self.base != config.plugins.speedy_xtraEvent.loc.value:
             self.revision = None
             return
-        self.until = time.monotonic() + (60 if result else 10)
+        self.until = time.monotonic() + ((3 if self.download else 30) if result else 5)
         if result is None:
             self.data, self.pages = '-', ([[]], [[]])
         else:
-            self.data, self.pages = result
+            self.data, pages, self.counts = result
+            if pages == self.pages and self.data == getattr(self, 'painted', None) and not self.download:
+                return
+            self.pages = pages
         if not self.pages[1][0]:
             self.detail = False
         self.paint()
 
     def paint(self):
+        self.painted = self.data
+        if self.download:
+            valid = isinstance(self.data, int)
+            counts = self.counts if valid else {}
+            for key in ('poster', 'backdrop', 'banner', 'infos', 'logo', 'casts'):
+                self.screen['info' + key].setText(str(counts.get(key, 0)) if valid else
+                                                 ('…' if self.data is None else '-'))
+            total = sum(counts.get(k, 0) for k in ('poster','backdrop','banner','infos','logo','casts'))
+            self.screen['downloadcount'].setText(str(total) if valid else ('…' if self.data is None else '-'))
+            return
         pages = self.pages[int(self.detail)]
         self.page %= len(pages)
         rows = pages[self.page]
@@ -930,6 +986,8 @@ class ImageStats(object):
         self.screen['art_page'].setText('%d/%d' % (self.page + 1, len(pages)) if len(pages) > 1 else '')
         for i in range(7):
             label, value = rows[i] if i < len(rows) else ('', '')
+            if not self.detail and label in ('poster', 'backdrop', 'banner', 'logo', 'casts'):
+                label = self.text['columns'][('poster','backdrop','banner','infos','logo','casts').index(label)]
             self.screen['art_name%d' % i].setText(label)
             self.screen['art_count%d' % i].setText(value)
         self.turn.stop()
@@ -963,11 +1021,14 @@ class ImageStats(object):
 
 
 def _scan_pages(base, cancelled):
-    result = _count_images(base, cancelled)
+    metadata = {"infos": 0}
+    result = _count_images(base, cancelled, metadata)
     if result is None or cancelled.is_set():
         return None
     rows, details, total = result
-    return total, (_art_pages(rows), _art_pages(details))
+    counts = dict(rows)
+    counts.update(metadata)
+    return total, (_art_pages(rows), _art_pages(details)), counts
 
 
 def _clean_artwork(root, folders, broken):

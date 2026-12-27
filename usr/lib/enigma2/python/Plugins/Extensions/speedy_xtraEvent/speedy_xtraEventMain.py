@@ -307,10 +307,17 @@ config.plugins.speedy_xtraEvent.imgNmbr = ConfigSelectionNumber(0, 999, 1, defau
 config.plugins.speedy_xtraEvent.searchModManuel = ConfigSelection(default = lng.get(lang, '16'), choices = [(lng.get(lang, '16')), (lng.get(lang, '17'))])
 config.plugins.speedy_xtraEvent.EMCloc = ConfigDirectory(default='/media/hdd/movie/')
 config.plugins.speedy_xtraEvent.apis = ConfigYesNo(default = False)
-config.plugins.speedy_xtraEvent.tmdbAPI = ConfigText(default="", visible_width=100, fixed_size=False)
-config.plugins.speedy_xtraEvent.tvdbAPI = ConfigText(default="", visible_width=100, fixed_size=False)
-config.plugins.speedy_xtraEvent.omdbAPI = ConfigText(default="", visible_width=100, fixed_size=False)
-config.plugins.speedy_xtraEvent.fanartAPI = ConfigText(default="", visible_width=100, fixed_size=False)
+class _MaskedKey(ConfigText):
+    def getText(self):
+        return '*' * min(10, len(self.value or ''))
+
+    def getMulti(self, selected):
+        return ('text', self.getText())
+
+config.plugins.speedy_xtraEvent.tmdbAPI = _MaskedKey(default="", visible_width=100, fixed_size=False)
+config.plugins.speedy_xtraEvent.tvdbAPI = _MaskedKey(default="", visible_width=100, fixed_size=False)
+config.plugins.speedy_xtraEvent.omdbAPI = _MaskedKey(default="", visible_width=100, fixed_size=False)
+config.plugins.speedy_xtraEvent.fanartAPI = _MaskedKey(default="", visible_width=100, fixed_size=False)
 config.plugins.speedy_xtraEvent.searchMANUEL_EMC = ConfigText(default="movies name", visible_width=100, fixed_size=False)
 config.plugins.speedy_xtraEvent.searchMANUEL = ConfigText(default="event name", visible_width=100, fixed_size=False)
 # config.plugins.speedy_xtraEvent.searchLang = ConfigText(default="", visible_width=100, fixed_size=False)
@@ -498,9 +505,10 @@ class speedy_xtraEvent(Screen, ConfigListScreen):
         list = []
         ConfigListScreen.__init__(self, list, session=session)
 
-        self['key_red'] = Label(_('exit'))
+        self._art_stats = _sxe.ImageStats(self, lang)
+        self['key_red'] = Label(self._art_stats.text['actions'][0])
         self['key_green'] = Label(_(lng.get(lang, '40')))
-        self['key_yellow'] = Label(_('Backup/Restore'))
+        self['key_yellow'] = Label(self._art_stats.text['backup'])
         self['key_blue'] = Label(_(lng.get(lang, '18')))
         self["actions"] = ActionMap(["speedy_xtraEventAction"],
         {
@@ -524,7 +532,6 @@ class speedy_xtraEvent(Screen, ConfigListScreen):
         self['testver'] = Label(version)
         self['int_statu'] = Pixmap()
         self._signal = _sxe.NetworkStatus(self)
-        self._art_stats = _sxe.ImageStats(self, lang)
         self['help'] = StaticText()
 
         _sxe.async_messages(self, receive=False)
@@ -585,6 +592,7 @@ class speedy_xtraEvent(Screen, ConfigListScreen):
         if res and os.path.isabs(res) and os.path.isdir(res):
             config.plugins.speedy_xtraEvent.loc.value = os.path.join(os.path.normpath(res), "")
             _sxe.prepare_cache()
+            _sxe.images_changed()
             self.updateFinish()
         logout(data="path selected nichts gemacht")
     # ------------------------------------------------ check new folders ---------------------------
@@ -648,11 +656,11 @@ class speedy_xtraEvent(Screen, ConfigListScreen):
             list.append(getConfigListEntry(" ▀ {}".format(lng.get(lang, '28'))))
             list.append(getConfigListEntry(""))
     # skip words
-            list.append(getConfigListEntry("Skip sport/live events", config.plugins.speedy_xtraEvent.skipSportEvents, _("Exclude predefined sport/live titles from download and display")))
+            list.append(getConfigListEntry(self._art_stats.text['skip'], config.plugins.speedy_xtraEvent.skipSportEvents, _("Exclude predefined sport/live titles from download and display")))
     # poster__________________________________________________________________________________________________________________
             list.append(getConfigListEntry("POSTER", config.plugins.speedy_xtraEvent.poster, _("...")))
             if config.plugins.speedy_xtraEvent.poster.value == True:
-                list.append(getConfigListEntry("    On-demand poster download", config.plugins.speedy_xtraEvent.onDemandPosterDownload, _("Allow speedy_xtraPoster to fetch missing posters while rendering")))
+                list.append(getConfigListEntry('    ' + self._art_stats.text['demand'], config.plugins.speedy_xtraEvent.onDemandPosterDownload, _("Allow speedy_xtraPoster to fetch missing posters while rendering")))
                 list.append(getConfigListEntry("    TMDB", config.plugins.speedy_xtraEvent.tmdb, _(" ")))
                 if config.plugins.speedy_xtraEvent.tmdb.value:
                     list.append(getConfigListEntry("        Tmdb Poster {}".format(lng.get(lang, '49')), config.plugins.speedy_xtraEvent.TMDBpostersize, _(" ")))
@@ -905,7 +913,7 @@ class speedy_xtraEvent(Screen, ConfigListScreen):
                 self['info'].setText(_("{} images optimization end...\nGain : {}KB to {}KB".format(len(lstdr), old_size, new_size)))
         except Exception as err:
             _sxe.log('/tmp/speedy_xtraEvent.log', 'compressImg, %s\n' % err)
-            self['info'].setText(str(err))
+            self['info'].setText(_sxe.masked(err))
 
 
     def brokenImageRemove(self):
@@ -993,6 +1001,7 @@ class speedy_xtraEventManualSearch(Screen, ConfigListScreen):
 
         testver = version
         self.testver = testver
+        self._words = _sxe.captions(lang)
         self["testver"] = Label(version)
         self.isClosing = False
         _sxe.async_messages(self)
@@ -1012,7 +1021,7 @@ class speedy_xtraEventManualSearch(Screen, ConfigListScreen):
             if getattr(self, "isClosing", True):
                 return
             if "status" in self:
-                self["status"].setText(text)
+                self["status"].setText(_sxe.masked(text))
         except Exception as err:
             logout(data="safeSetStatus error={}".format(str(err)))
 
@@ -1368,7 +1377,7 @@ class speedy_xtraEventManualSearch(Screen, ConfigListScreen):
 
     def tmdb_logo(self):
         logout(data="------------------ def tmdb_logo")
-        self.safeSetStatus("Download Start")
+        self.safeSetStatus(self._words["messages"][0])
         self.safeSetProgress(0)
 
         try:
@@ -1392,7 +1401,7 @@ class speedy_xtraEventManualSearch(Screen, ConfigListScreen):
             js = requests.get(url, timeout=(5, 15)).json()
             results = js.get('results', [])
             if not results:
-                self.safeSetStatus("Download Ends : no files found")
+                self.safeSetStatus(self._words["messages"][2])
                 return
 
             item = results[0]
@@ -1408,7 +1417,7 @@ class speedy_xtraEventManualSearch(Screen, ConfigListScreen):
                     media_type = "tv"
 
             if not tmdb_id:
-                self.safeSetStatus("Download Ends : no files found")
+                self.safeSetStatus(self._words["messages"][2])
                 return
 
             url = "https://api.themoviedb.org/3/{}/{}?api_key={}&append_to_response=images".format(media_type, int(tmdb_id), tmdb_api)
@@ -1441,7 +1450,7 @@ class speedy_xtraEventManualSearch(Screen, ConfigListScreen):
 
         except Exception as err:
             logout(data="------------------ def tmdb_logo except")
-            self.safeSetStatus("Download Ends : no files found")
+            self.safeSetStatus(self._words["messages"][2])
             _sxe.log('/tmp/speedy_xtraEvent.log', 'Manuel Search tmdb_logo, %s, %s\n' % (self.title, err))
 
     def picShow(self):
@@ -1594,7 +1603,7 @@ class speedy_xtraEventManualSearch(Screen, ConfigListScreen):
 
     def tmdb(self):
         logout(data="------------------ def tmdb")
-        self.safeSetStatus("Download Start")
+        self.safeSetStatus(self._words["messages"][0])
         self.safeSetProgress(0)
         try:
             self.srch = config.plugins.speedy_xtraEvent.searchType.value
@@ -1674,12 +1683,12 @@ class speedy_xtraEventManualSearch(Screen, ConfigListScreen):
 
         except Exception as err:
             logout(data="------------------ def tmdb except")
-            self.safeSetStatus("Download Ends : no files found")
+            self.safeSetStatus(self._words["messages"][2])
             _sxe.log('/tmp/speedy_xtraEvent.log', 'Manuel Search tmdb , %s, %s\n' % (self.title, err))
 
     def tvdb(self):
         logout(data="--------------------------- def tvdb")
-        self.safeSetStatus("Download Start")
+        self.safeSetStatus(self._words["messages"][0])
         self.safeSetProgress(0)
         try:
             logout(data="--------------------------- def tvdb 1")
@@ -1737,13 +1746,13 @@ class speedy_xtraEventManualSearch(Screen, ConfigListScreen):
             config.plugins.speedy_xtraEvent.imgNmbr.value = 1
         except Exception as err:
             logout(data="--------------------------- def tvdb 10")
-            self.safeSetStatus("Download Ends : no files found")
+            self.safeSetStatus(self._words["messages"][2])
             _sxe.log('/tmp/speedy_xtraEvent.log', 'Manuel Search tvdb , %s, %s\n' % (self.title, err))
             return
 
     def fanart(self):
         logout(data=" -----------------  def fanart")
-        self.safeSetStatus("Download Start")
+        self.safeSetStatus(self._words["messages"][0])
         self.safeSetProgress(0)
         id = "-"
         from requests.utils import quote
@@ -1770,7 +1779,7 @@ class speedy_xtraEventManualSearch(Screen, ConfigListScreen):
                     logout(data=str(url))
                 id = requests.get(url, timeout=(5, 15)).json()['results'][0]['id']
             except Exception as err:
-                self.safeSetStatus("Download Ende : no json info found")
+                self.safeSetStatus(self._words["messages"][3])
                 _sxe.log('/tmp/speedy_xtraEvent.log', 'fanart tvdb id man.search, %s, %s\n' % (self.title, err))
         try:
             m_type = config.plugins.speedy_xtraEvent.FanartSearchType.value
@@ -1834,17 +1843,17 @@ class speedy_xtraEventManualSearch(Screen, ConfigListScreen):
             config.plugins.speedy_xtraEvent.imgNmbr.value = 1
         except Exception as err:
             logout(data=" -----------------  def fanart 1487")
-            self.safeSetStatus("Download Ends : no files found")
+            self.safeSetStatus(self._words["messages"][2])
             _sxe.log('/tmp/speedy_xtraEvent.log', 'fanart man.search2, %s, %s\n' % (self.title, err))
 
     def imdb(self):
         logout(data="-------------------- def imdb")
-        self.safeSetStatus("Download Start")
+        self.safeSetStatus(self._words["messages"][0])
         self.safeSetProgress(0)
 
         try:
             if config.plugins.speedy_xtraEvent.PB.value != "posters":
-                self.safeSetStatus("Download Ends : IMDB supports poster search only")
+                self.safeSetStatus(self._words["messages"][5])
                 return
 
             search_title = self.get_manual_search_title()
@@ -1897,7 +1906,7 @@ class speedy_xtraEventManualSearch(Screen, ConfigListScreen):
                     continue
 
             if not ff:
-                self.safeSetStatus("Download Ends : no imdb page")
+                self.safeSetStatus(self._words["messages"][4])
                 return
 
             patterns = [
@@ -1919,7 +1928,7 @@ class speedy_xtraEventManualSearch(Screen, ConfigListScreen):
 
             if not img_url:
                 logout(data="imdb no poster match found")
-                self.safeSetStatus("Download Ends : no files found")
+                self.safeSetStatus(self._words["messages"][2])
                 return
 
             size = config.plugins.speedy_xtraEvent.imdb_Poster_size.value
@@ -1946,12 +1955,12 @@ class speedy_xtraEventManualSearch(Screen, ConfigListScreen):
             logout(data="imdb image content_type={}".format(content_type))
 
             if response.status_code != 200:
-                self.safeSetStatus("Download Ends : no files found")
+                self.safeSetStatus(self._words["messages"][2])
                 return
 
             if "image" not in content_type and response.content[:2] != b"\xff\xd8" and response.content[:8] != b"\x89PNG\r\n\x1a\n":
                 logout(data="imdb non-image response")
-                self.safeSetStatus("Download Ends : no files found")
+                self.safeSetStatus(self._words["messages"][2])
                 return
 
             with open(dwnldFile, "wb") as f:
@@ -1966,17 +1975,17 @@ class speedy_xtraEventManualSearch(Screen, ConfigListScreen):
                     _sxe.remove_file(dwnldFile)
                 except:
                     pass
-                self.safeSetStatus("Download Ends : no files found")
+                self.safeSetStatus(self._words["messages"][2])
 
         except Exception as err:
             logout(data="imdb error={}".format(str(err)))
-            self.safeSetStatus("Download Ends : no files found")
+            self.safeSetStatus(self._words["messages"][2])
             _sxe.log('/tmp/speedy_xtraEvent.log', 'imdb man.search2, %s, %s\n' % (self.title, err))
             return
 
     def bing(self):
         logout(data=" -----------------  def bing")
-        self.safeSetStatus("Download Start")
+        self.safeSetStatus(self._words["messages"][0])
         self.safeSetProgress(0)
         try:
             search_title = self.get_manual_search_title()
@@ -2001,7 +2010,7 @@ class speedy_xtraEventManualSearch(Screen, ConfigListScreen):
                     downloaded += 1
                     self.prgrs(downloaded, n)
                 except:
-                    self.safeSetStatus("Download Ende")
+                    self.safeSetStatus(self._words["messages"][1])
                     pass
             config.plugins.speedy_xtraEvent.imgNmbr.value = 1
         except Exception as err:
@@ -2010,7 +2019,7 @@ class speedy_xtraEventManualSearch(Screen, ConfigListScreen):
 
     def google(self):
         logout(data="------------------ def google")
-        self.safeSetStatus("Download Start")
+        self.safeSetStatus(self._words["messages"][0])
         self.safeSetProgress(0)
 
         try:
@@ -2069,7 +2078,7 @@ class speedy_xtraEventManualSearch(Screen, ConfigListScreen):
             #logout(data="google text={}".format(ff))
             if "/httpservice/retry/enablejs" in ff or "Google Search" in ff and "enablejs" in ff:
                 logout(data="google returned enablejs/challenge page")
-                self.safeSetStatus("Google blocked or requires JavaScript")
+                self.safeSetStatus(self._words["messages"][6])
                 return
 
             # collect image urls from Google page
@@ -2091,7 +2100,7 @@ class speedy_xtraEventManualSearch(Screen, ConfigListScreen):
                         urls.append(img_url)
 
             if not urls:
-                self.safeSetStatus("Download Ends : no files found")
+                self.safeSetStatus(self._words["messages"][2])
                 logout(data="google no image urls found")
                 return
 
@@ -2143,14 +2152,14 @@ class speedy_xtraEventManualSearch(Screen, ConfigListScreen):
                     continue
 
             if downloaded == 0:
-                self.safeSetStatus("Download Ends : no files found")
+                self.safeSetStatus(self._words["messages"][2])
             else:
                 config.plugins.speedy_xtraEvent.imgNmbr.value = 1
                 self.prgrs(downloaded, downloaded)
 
         except Exception as err:
             logout(data="google error={}".format(str(err)))
-            self.safeSetStatus("Download Ends : no files found")
+            self.safeSetStatus(self._words["messages"][2])
             _sxe.log('/tmp/speedy_xtraEvent.log', 'google man.search2, %s, %s\n' % (self.title, err))
             return
 
@@ -2197,8 +2206,8 @@ class speedy_xtraEventBouquets(Screen):
                 "blue": self["list"].toggleAllSelection,
                 "ok": self["list"].toggleSelection
             }, -1)
-        self["key_red"] = Label(_("Search"))
-        self["key_green"] = Label(_("Save"))
+        self["key_red"] = Label(_sxe.captions(lang)['search'])
+        self["key_green"] = Label(_sxe.captions(lang)['save'])
         self["key_yellow"] = Label(_(lng.get(lang, '43')))
         self["key_blue"] = Label(_(lng.get(lang, '44')))
         self.setTitle(_(lng.get(lang, '55')))
@@ -2207,6 +2216,7 @@ class speedy_xtraEventBouquets(Screen):
 
         testver = version
         self.testver = testver
+        self._words = _sxe.captions(lang)
         self["testver"] = Label(version)
         self["testver"].setText("%s " % (self.testver))
 # mit rot die alte liste nehmen und suchen
