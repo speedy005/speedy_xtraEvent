@@ -192,6 +192,9 @@ REGEX = re.compile(
     re.DOTALL
 )
 
+_download_lock = threading.Lock()
+
+
 class speedy_xtraEventDownloads(Screen):
     logout(data="------------------------------------------------------------------------------- class download screen")
 
@@ -202,6 +205,12 @@ class speedy_xtraEventDownloads(Screen):
 
     def __init__(self, session):
         logout(data="init")
+        self.launched = False
+        if session is None:
+            self.session = None
+            self._cache_path = _sxe.cache()
+            self.titles = []
+            return
         Screen.__init__(self, session)
         self.session = session
         self._cache_path = _sxe.cache()
@@ -222,7 +231,8 @@ class speedy_xtraEventDownloads(Screen):
         self['info2'] = Label()
         self['Picture'] = Pixmap()
         self['Picture2'] = Pixmap()
-        self['int_statu'] = Label()
+        self._placeholder = _sxe.placeholder()
+        self['int_statu'] = Pixmap()
         self._art_stats = _sxe.ImageStats(self, lang, download=True) if session else None
         if session:
             labels = self._art_stats.text
@@ -248,6 +258,7 @@ class speedy_xtraEventDownloads(Screen):
         }, -2)
         # ---------------------------- hier anzahl der dateien einbauen anzahl bei 1540 ----------------------------------
 
+        self['percent'] = Label('0 %')
         self['progress'] = ProgressBar()
         self['progress'].setRange((0, 100))
         if threading.current_thread() is _sxe.MAIN_THREAD:
@@ -316,12 +327,14 @@ class speedy_xtraEventDownloads(Screen):
             self._processed = text
             self.refresh_elapsed(time.monotonic())
             self['progress'].setValue(value)
+            self['percent'].setText('%d %%' % value)
         except Exception as err:
             logout(data="apply progress bar error={}".format(err))
 
     def _apply_progress_reset(self, value):
         try:
             self['progress'].setValue(value)
+            self['percent'].setText('%d %%' % value)
         except Exception as err:
             logout(data="apply progress reset error={}".format(err))
 
@@ -457,6 +470,8 @@ class speedy_xtraEventDownloads(Screen):
 
 
 
+        if _download_lock.locked():
+            return
         if config.plugins.speedy_xtraEvent.searchMOD.value == lng.get(lang, '14'):
             logout(data="-------------------------- save - gehe zu currentCHEpgs -------------------------------------")
             self.currentChEpgs()
@@ -688,13 +703,12 @@ class speedy_xtraEventDownloads(Screen):
             self.titles = unique_titles
             self.year = unique_years
 
-            start_new_thread(self.downloadEvents, ())
+            self._launch()
 
         except Exception as err:
             _sxe.log('/tmp/speedy_xtraEvent.log', 'currentChEpgs, %s\n' % err)
     def speedy_xtraEventBouquets(self):
 
-        from threading import Thread
         logout(data="---------- speedy_xtraEventBouquets --------")
 
 
@@ -818,14 +832,27 @@ class speedy_xtraEventDownloads(Screen):
 
         # Start downloadEvents in a new thread
         logout(data="---------------------------- 680 speedy_xtraEventBouquets zu downloadEvents ------------------------------")
-        Thread(target=self.downloadEvents).start()
+        self._launch()
         logout(data="----------------------------- 684 speedy_xtraEventBouquets von downloadEvents zurueck --------------------")
 
     ########################################################################################################################
+    def _launch(self):
+        if not self.titles or not _download_lock.acquire(False):
+            return
+        try:
+            threading.Thread(target=self.downloadEvents).start()
+            self.launched = True
+        except Exception:
+            _download_lock.release()
+            raise
+
     def downloadEvents(self):
         try:
+            _sxe.diagnose('download start titles=%d' % len(self.titles))
             self._download_events()
         finally:
+            _download_lock.release()
+            _sxe.diagnose('download worker stopped')
             _sxe.images_changed()
             self._enqueue_ui_call('_stop_clock', time.monotonic())
 
@@ -834,6 +861,43 @@ class speedy_xtraEventDownloads(Screen):
         self._started_at = None
 
     def _download_events(self):
+        # The download lock allows one batch. Never reuse cookies across calls.
+        with requests.Session() as session:
+            self._batch_session = session
+            try:
+                self._run_batch()
+            finally:
+                self._batch_session = None
+
+    def _get(self, url, **kwargs):
+        session = getattr(self, '_batch_session', None)
+        if session is None:
+            return requests.get(url, **kwargs)
+        session.cookies.clear()
+        return session.get(url, **kwargs)
+
+    def _save_transfer(self, path, response):
+        import tempfile
+        with response:
+            response.raise_for_status()
+            if response.status_code != 200:
+                raise IOError('Incomplete download')
+            with tempfile.NamedTemporaryFile(dir=os.path.dirname(path), prefix='.sxe-', delete=False) as out:
+                temp = out.name
+                try:
+                    for part in response.iter_content(65536):
+                        out.write(part)
+                    length = response.headers.get('Content-Length')
+                    if not out.tell() or (length and not response.headers.get('Content-Encoding')
+                                          and out.tell() != int(length)):
+                        raise IOError('Empty or incomplete image')
+                    out.close()
+                    os.replace(temp, path)
+                except BaseException:
+                    os.unlink(temp)
+                    raise
+
+    def _run_batch(self):
         logout(data="")
         logout(data="-------------- downloadEvents 691")
 
@@ -874,17 +938,21 @@ class speedy_xtraEventDownloads(Screen):
         Type=""
 
         logout(data="----- 732 to delete old files at  1842 ------------ ")
-        self.delete_oldfilesposter()
-        self.delete_oldfilesbackdrop()
-        self.delete_oldfilesbanner()
-        self.delete_oldfilesinfos()
-        self.delete_oldfilesnoinfos()
-        self.delete_oldfilesinfosomdb()
-        self.delete_oldfilesinfosomdbsterne()
-        self.delete_oldfilesinfossterne()
-        self.delete_old_dirs_casts()
-        self.delete_oldfiles_elcinema()
-        self.delete_oldfilesinfoselcinema()
+        for cleanup in (self.delete_oldfilesposter,
+                        self.delete_oldfilesbackdrop,
+                        self.delete_oldfilesbanner,
+                        self.delete_oldfilesinfos,
+                        self.delete_oldfilesnoinfos,
+                        self.delete_oldfilesinfosomdb,
+                        self.delete_oldfilesinfosomdbsterne,
+                        self.delete_oldfilesinfossterne,
+                        self.delete_old_dirs_casts,
+                        self.delete_oldfiles_elcinema,
+                        self.delete_oldfilesinfoselcinema):
+            try:
+                cleanup()
+            except OSError as error:
+                _sxe.diagnose('cleanup %s errno=%s' % (cleanup.__name__, error.errno))
         logout(data="---- 741 back from delete old files -------------")
         logout(data="")
 ########################################################################################################################
@@ -1024,11 +1092,11 @@ class speedy_xtraEventDownloads(Screen):
                                     logout(data=str(url_tmdblng))
 
                                     # abfrage ist total result 0 keine json vorhanden dann nochmal anfragen
-                                    response = requests.get(url_tmdblng, timeout=(5, 15))
+                                    response = self._get(url_tmdblng, timeout=(5, 15))
                                     data = response.json()
                                     total_results = data.get("total_results", 0)
                                 else:
-                                    response = requests.get(url_tmdbnew, timeout=(5, 15))
+                                    response = self._get(url_tmdbnew, timeout=(5, 15))
                                     data = response.json()
                                     total_results = data.get("total_results", 0)
 
@@ -1042,7 +1110,7 @@ class speedy_xtraEventDownloads(Screen):
                                     logout(data=str(url_tmdb))
                                 # ------------------------  check od daten ok sind total resulst muss groesser 0 sein
 
-                                    response = requests.get(url_tmdblng, timeout=(5, 15))
+                                    response = self._get(url_tmdblng, timeout=(5, 15))
                                     data = response.json()
                                     total_results = data.get("total_results", 0)
                                     logout(data=" json total results vom json")
@@ -1051,7 +1119,7 @@ class speedy_xtraEventDownloads(Screen):
 
                                     if total_results == 0:
                                         logout(data=" json total results ist 0 keine daten im json")
-                                        response = requests.get(url_tmdb, timeout=(5, 15))
+                                        response = self._get(url_tmdb, timeout=(5, 15))
                                         data = response.json()
                                         total_results = data.get("total_results", 0)
                                         logout(data=" json total results vom json")
@@ -1082,11 +1150,11 @@ class speedy_xtraEventDownloads(Screen):
                                             logout(data=str(url_tmdblng))
 
                                             # abfrage ist total result 0 keine json vorhanden dann nochmal anfragen
-                                            response = requests.get(url_tmdblng, timeout=(5, 15))
+                                            response = self._get(url_tmdblng, timeout=(5, 15))
                                             data = response.json()
                                             total_results = data.get("total_results", 0)
                                         else:
-                                            response = requests.get(url_tmdbnew, timeout=(5, 15))
+                                            response = self._get(url_tmdbnew, timeout=(5, 15))
                                             data = response.json()
                                             total_results = data.get("total_results", 0)
 
@@ -1102,7 +1170,7 @@ class speedy_xtraEventDownloads(Screen):
                                             logout(data=str(url_tmdb))
                                             # ------------------------  check od daten ok sind total resulst muss groesser 0 sein
 
-                                            response = requests.get(url_tmdblng, timeout=(5, 15))
+                                            response = self._get(url_tmdblng, timeout=(5, 15))
                                             data = response.json()
                                             total_results = data.get("total_results", 0)
                                             logout(data=" json total results vom json")
@@ -1110,7 +1178,7 @@ class speedy_xtraEventDownloads(Screen):
 
                                             if total_results == 0:
                                                 logout(data=" json total results ist 0 keine daten im json")
-                                                response = requests.get(url_tmdb, timeout=(5, 15))
+                                                response = self._get(url_tmdb, timeout=(5, 15))
                                                 data = response.json()
                                                 total_results = data.get("total_results", 0)
                                                 logout(data=" json total results vom json")
@@ -1124,34 +1192,22 @@ class speedy_xtraEventDownloads(Screen):
 
                                 else:
                                     # -----------------------   als json datei speichern
-                                    response = requests.get(url_tmdb, timeout=(5, 15))
-                                    if response.status_code == 200:
-                                        logout(data=" json json info OK titel und path")
-                                        # Dateipfad im temporären Verzeichnis erstellen
-                                        #file_path = os.path.join('/tmp', 'poster.json')
-                                        logout(data=str(title))
-                                        logout(data=str(self._cache_path))
-                                        file_path = "{}infos/{}.json".format(self._cache_path, title)
-                                        logout(data=" json path kpl zum schreiben ")
-                                        logout(data=str(file_path))
-
-                                        # JSON-Daten speichern
-                                        with open(file_path, 'w') as file:
-                                            json.dump(response.json(), file)
-                                            logout(data=" json geschrieben ")
-                                        self.prgrs(file_path)
-                                    # --------------------------  file geschrieben wenn auch keine info drin ist -------------------------------
-                                    # -------------------------- jetzt poster url suchen  wird aus dem results 0 geholt --------------------------------------------------------
-                                    poster = ""
-                                    id_nummer = ""
-
-                                    poster = requests.get(url_tmdb, timeout=(5, 15)).json()['results'][0]['poster_path']
-                                    id_nummer = requests.get(url_tmdb, timeout=(5, 15)).json()['results'][0]['id']
+                                    response = self._get(url_tmdb, timeout=(5, 15))
+                                    response.raise_for_status()
+                                    search = response.json()
+                                    file_path = "{}infos/{}.json".format(self._cache_path, title)
+                                    _sxe.save_json(file_path, search)
+                                    self.prgrs(file_path)
+                                    result = search['results'][0]
+                                    poster = result.get('poster_path')
+                                    id_nummer = result['id']
+                                    backdrop = result.get('backdrop_path')
+                                    del result, search, response
                                     #abfrage logo download , wenn nein id nummer auf None dadurch kein download
 
                                     logout(data=" poster url aus json holen ")
                                     logout(data=str(poster))
-                                    #original_title = requests.get(url_tmdb, timeout=(5, 15)).json()['results'][0]['poster_path']
+                                    #original_title = self._get(url_tmdb, timeout=(5, 15)).json()['results'][0]['poster_path']
                                     #logout(data=str(original_title))
                                     p_size = config.plugins.speedy_xtraEvent.TMDBpostersize.value
                                     logout(data=str(p_size))
@@ -1161,9 +1217,9 @@ class speedy_xtraEventDownloads(Screen):
                                     logout(data=" URL ende download von dieser url poster  ")
 
 
-                                    if poster != "":
+                                    if poster:
                                         logout(data="------------------------------------------- poster url vorhanden ")
-                                        open(dwnldFile, 'wb').write(requests.get(url, timeout=(5, 15), stream=True, allow_redirects=True).content)
+                                        self._save_transfer(dwnldFile, self._get(url, timeout=(5, 15), stream=True, allow_redirects=True))
                                         self.prgrs(dwnldFile)
                                         #time.sleep (5)
                                     if os.path.exists(dwnldFile):
@@ -1173,8 +1229,6 @@ class speedy_xtraEventDownloads(Screen):
                                         downloaded = tmdb_poster_downloaded
 
 
-                                    backdrop = ""
-                                    backdrop = requests.get(url_tmdb, timeout=(5, 15)).json()['results'][0]['backdrop_path']
                                     p_size = 300
                                     logout(data=" URL start download backdrop")
                                     url = "https://image.tmdb.org/t/p/w{}{}".format(p_size, backdrop)
@@ -1183,9 +1237,9 @@ class speedy_xtraEventDownloads(Screen):
 
                                     dwnldFile_backdrop = "{}backdrop/{}.jpg".format(self._cache_path, title)
                                     logout(data=str(dwnldFile_backdrop))
-                                    if backdrop != "":
+                                    if backdrop:
                                         logout(data="------------------------------------------------ poster vorhanden ")
-                                        open(dwnldFile_backdrop, 'wb').write(requests.get(url, timeout=(5, 15), stream=True, allow_redirects=True).content)
+                                        self._save_transfer(dwnldFile_backdrop, self._get(url, timeout=(5, 15), stream=True, allow_redirects=True))
                                         self.prgrs(dwnldFile_backdrop)
 
 
@@ -1243,14 +1297,14 @@ class speedy_xtraEventDownloads(Screen):
                                 url_tvdb = "https://thetvdb.com/api/GetSeries.php?seriesname={}".format(quote(title))
                                 logout(data=str(url_tvdb))
                                 logout(data="url tvdb")
-                                url_read = requests.get(url_tvdb, timeout=(5, 15)).text
+                                url_read = self._get(url_tvdb, timeout=(5, 15)).text
                                 series_id = re.findall('<seriesid>(.*?)</seriesid>', url_read)[0]
                                 if series_id:
                                     logout(data="url id")
                                     url_tvdb = "https://thetvdb.com/api/{}/series/{}/{}".format(tvdb_api, series_id, self.searchLanguage())
                                     logout(data=str(url_tvdb))
                                     logout(data="url tvdb")
-                                    url_read = requests.get(url_tvdb, timeout=(5, 15)).text
+                                    url_read = self._get(url_tvdb, timeout=(5, 15)).text
 
 
 
@@ -1266,7 +1320,7 @@ class speedy_xtraEventDownloads(Screen):
                                         if config.plugins.speedy_xtraEvent.TVDBpostersize.value == "thumbnail":
                                             url = url.replace(".jpg", "_t.jpg")
                                             logout(data=str(url))
-                                        open(dwnldFile, 'wb').write(requests.get(url, timeout=(5, 15), stream=True, allow_redirects=True).content)
+                                        self._save_transfer(dwnldFile, self._get(url, timeout=(5, 15), stream=True, allow_redirects=True))
                                         self.prgrs(dwnldFile)
                                         if os.path.exists(dwnldFile):
                                             self.setInfoText("►  {}, TVDB, POSTER".format(title.upper()))
@@ -1307,9 +1361,9 @@ class speedy_xtraEventDownloads(Screen):
                             url_maze = "http://api.tvmaze.com/search/shows?q={}".format(quote(title))
                             logout(data=str(url_maze))
                             try:
-                                url = requests.get(url_maze, timeout=(5, 15)).json()[0]['show']['image']['medium']
+                                url = self._get(url_maze, timeout=(5, 15)).json()[0]['show']['image']['medium']
                                 logout(data=str(url))
-                                open(dwnldFile, 'wb').write(requests.get(url, timeout=(5, 15), stream=True, allow_redirects=True).content)
+                                self._save_transfer(dwnldFile, self._get(url, timeout=(5, 15), stream=True, allow_redirects=True))
                                 self.prgrs(dwnldFile)
                                 if os.path.exists(dwnldFile):
                                     self.setInfoText("►  {}, MAZE, POSTER".format(title.upper()))
@@ -1352,7 +1406,7 @@ class speedy_xtraEventDownloads(Screen):
                                 logout(data="fanart tmdb 810")
                                 url_tmdb = "https://api.themoviedb.org/3/search/{}?api_key={}&query={}".format(srch, tmdb_api, quote(title))
                                 logout(data=str(url_tmdb))
-                                bnnr = requests.get(url_tmdb, timeout=(5, 15), verify=True).json()
+                                bnnr = self._get(url_tmdb, timeout=(5, 15), verify=True).json()
                                 tmdb_id = (bnnr['results'][0]['id'])
                                 if tmdb_id:
                                     m_type = (bnnr['results'][0]['media_type'])
@@ -1364,13 +1418,13 @@ class speedy_xtraEventDownloads(Screen):
                                     logout(data="fanart maze 822")
                                     url_maze = "http://api.tvmaze.com/singlesearch/shows?q={}".format(quote(title))
                                     logout(data=str(url_maze))
-                                    mj = requests.get(url_maze, timeout=(5, 15), verify=True).json()
+                                    mj = self._get(url_maze, timeout=(5, 15), verify=True).json()
                                     tvdb_id = (mj['externals']['thetvdb'])
                                     if tvdb_id:
                                         logout(data="fanart fanart 828")
                                         url_fanart = "https://webservice.fanart.tv/v3/{}/{}?api_key={}".format(m_type, tvdb_id, fanart_api)
                                         logout(data=str(url_fanart))
-                                        fjs = requests.get(url_fanart, timeout=(5, 15), verify=True).json()
+                                        fjs = self._get(url_fanart, timeout=(5, 15), verify=True).json()
                                         if fjs:
                                             if m_type == "movies":
                                                 mm_type = (bnnr['results'][0]['media_type'])
@@ -1381,7 +1435,7 @@ class speedy_xtraEventDownloads(Screen):
                                             elif mm_type == "movies":
                                                 url = fjs['movieposter'][0]['url']
                                             if url:
-                                                open(dwnldFile, 'wb').write(requests.get(url, timeout=(5, 15), stream=True, allow_redirects=True, verify=True).content)
+                                                self._save_transfer(dwnldFile, self._get(url, timeout=(5, 15), stream=True, allow_redirects=True, verify=True))
                                                 self.prgrs(dwnldFile)
                                             if os.path.exists(dwnldFile):
                                                 self.setInfoText("►  {}, FANART, POSTER".format(title.upper()))
@@ -1423,12 +1477,12 @@ class speedy_xtraEventDownloads(Screen):
                                 logout(data="backdrop extra url ")
                                 try:
                                     logout(data="url ")
-                                    url = requests.get(url, timeout=(5, 15)).json()['results'][0]['images'][0]['filepath']['android-image-320-180']
+                                    url = self._get(url, timeout=(5, 15)).json()['results'][0]['images'][0]['filepath']['android-image-320-180']
                                     logout(data=str(url))
                                     logout(data="url ")
                                 except:
                                     pass
-                                open(dwnldFile, 'wb').write(requests.get(url, timeout=(5, 15), stream=True, allow_redirects=True).content)
+                                self._save_transfer(dwnldFile, self._get(url, timeout=(5, 15), stream=True, allow_redirects=True))
                                 self.prgrs(dwnldFile)
                                 if os.path.exists(dwnldFile):
                                     self.setInfoText("►  {}, EXTRA, BACKDROP".format(title.upper()))
@@ -1473,7 +1527,7 @@ class speedy_xtraEventDownloads(Screen):
                                 logout(data="url ")
                                 logout(data=str(url_tmdb))
                             try:
-                                backdrop = requests.get(url_tmdb, timeout=(5, 15)).json()['results'][0]['backdrop_path']
+                                backdrop = self._get(url_tmdb, timeout=(5, 15)).json()['results'][0]['backdrop_path']
                                 if backdrop:
                                     backdrop_size = config.plugins.speedy_xtraEvent.TMDBbackdropsize.value
                                     # backdrop_size = "w300"
@@ -1481,7 +1535,7 @@ class speedy_xtraEventDownloads(Screen):
                                     url = "https://image.tmdb.org/t/p/{}{}".format(backdrop_size, backdrop)
                                     logout(data="url ")
                                     logout(data=str(url))
-                                    open(dwnldFile, 'wb').write(requests.get(url, timeout=(5, 15), stream=True, allow_redirects=True).content)
+                                    self._save_transfer(dwnldFile, self._get(url, timeout=(5, 15), stream=True, allow_redirects=True))
                                     self.prgrs(dwnldFile)
                                     if os.path.exists(dwnldFile):
                                         self.setInfoText("►  {}, TMDB, BACKDROP".format(title.upper()))
@@ -1519,14 +1573,14 @@ class speedy_xtraEventDownloads(Screen):
                                 url_tvdb = "https://thetvdb.com/api/GetSeries.php?seriesname={}".format(quote(title))
                                 logout(data="url ")
                                 logout(data=str(url_tvdb))
-                                url_read = requests.get(url_tvdb, timeout=(5, 15)).text
+                                url_read = self._get(url_tvdb, timeout=(5, 15)).text
                                 series_id = re.findall('<seriesid>(.*?)</seriesid>', url_read)[0]
                                 if series_id:
                                     logout(data="url ")
                                     url_tvdb = "https://thetvdb.com/api/{}/series/{}/{}.xml".format(tvdb_api, series_id, self.searchLanguage())
                                     logout(data="url ")
                                     logout(data=str(url_tvdb))
-                                    url_read = requests.get(url_tvdb, timeout=(5, 15)).text
+                                    url_read = self._get(url_tvdb, timeout=(5, 15)).text
                                     backdrop = re.findall('<fanart>(.*?)</fanart>', url_read)[0]
                                     if backdrop:
                                         logout(data="url ")
@@ -1535,7 +1589,7 @@ class speedy_xtraEventDownloads(Screen):
                                         logout(data=str(url))
                                         if config.plugins.speedy_xtraEvent.TVDBbackdropsize.value == "thumbnail":
                                             url = url.replace(".jpg", "_t.jpg")
-                                        open(dwnldFile, 'wb').write(requests.get(url, timeout=(5, 15), stream=True, allow_redirects=True).content)
+                                        self._save_transfer(dwnldFile, self._get(url, timeout=(5, 15), stream=True, allow_redirects=True))
                                         self.prgrs(dwnldFile)
                                         if os.path.exists(dwnldFile):
                                             self.setInfoText("►  {}, TVDB, BACKDROP".format(title.upper()))
@@ -1581,7 +1635,7 @@ class speedy_xtraEventDownloads(Screen):
                                     logout(data="url ")
                                     url += "+backdrop"
                                 logout(data="url hier ca 500 ms 1000")
-                                ff = requests.get(url, timeout=(5, 15), stream=True, headers=get_headers()).text
+                                ff = self._get(url, timeout=(5, 15), stream=True, headers=get_headers()).text
                                 logout(data="url ")
                                 p = ',&quot;murl&quot;:&quot;(.*?)&'
                                 logout(data="url ")
@@ -1603,7 +1657,7 @@ class speedy_xtraEventDownloads(Screen):
                                         logout(data="url ")
                                         url += "+backdrop"
                                     logout(data="url 1022")
-                                    ff = requests.get(url, timeout=(5, 15), stream=True, headers=get_headers()).text
+                                    ff = self._get(url, timeout=(5, 15), stream=True, headers=get_headers()).text
                                     logout(data="url 1024")
                                     p = re.findall(r'\],\["https://(.*?)",\d+,\d+]', ff)[0]
                                     logout(data="url 1026")
@@ -1615,7 +1669,7 @@ class speedy_xtraEventDownloads(Screen):
                             try:
                                 logout(data="try extra2 ")
                                 with open(dwnldFile, 'wb') as f:
-                                    f.write(requests.get(url, timeout=(5, 15), stream=True, allow_redirects=True).content)
+                                    f.write(self._get(url, timeout=(5, 15), stream=True, allow_redirects=True).content)
                                 self.prgrs(dwnldFile)
                                 if os.path.exists(dwnldFile):
                                     logout(data="try extra2 ")
@@ -1665,12 +1719,12 @@ class speedy_xtraEventDownloads(Screen):
                             try:
                                 banner_img = ""
                                 url = "https://thetvdb.com/api/GetSeries.php?seriesname={}".format(quote(title))
-                                url = requests.get(url, timeout=(5, 15)).text
+                                url = self._get(url, timeout=(5, 15)).text
                                 banner_img = re.findall('<banner>(.*?)</banner>', url, re.I)[0]
                                 if banner_img:
                                     url = "https://artworks.thetvdb.com{}".format(banner_img)
                                     if url:
-                                        open(dwnldFile, 'wb').write(requests.get(url, timeout=(5, 15), stream=True, allow_redirects=True).content)
+                                        self._save_transfer(dwnldFile, self._get(url, timeout=(5, 15), stream=True, allow_redirects=True))
                                         self.prgrs(dwnldFile)
                                         if os.path.exists(dwnldFile):
                                             self.setInfoText("►  {}, TVDB, BANNER".format(title.upper()))
@@ -1707,7 +1761,7 @@ class speedy_xtraEventDownloads(Screen):
                         if not os.path.exists(dwnldFile):
                             try:
                                 url = "https://api.themoviedb.org/3/search/multi?api_key={}&query={}".format(tmdb_api, quote(title))
-                                jp = requests.get(url, timeout=(5, 15), verify=True).json()
+                                jp = self._get(url, timeout=(5, 15), verify=True).json()
                                 tmdb_id = (jp['results'][0]['id'])
                                 print(tmdb_id)
                                 if tmdb_id:
@@ -1719,10 +1773,10 @@ class speedy_xtraEventDownloads(Screen):
                                         mm_type = m_type
                                 if m_type == "movies":
                                     url = "https://webservice.fanart.tv/v3/{}/{}?api_key={}".format(m_type, tmdb_id, fanart_api)
-                                    fjs = requests.get(url, verify=True, timeout=(5, 15)).json()
+                                    fjs = self._get(url, verify=True, timeout=(5, 15)).json()
                                     url = fjs["moviebanner"][0]["url"]
                                     if url:
-                                        open(dwnldFile, 'wb').write(requests.get(url, stream=True, allow_redirects=True, verify=True, timeout=(5, 15)).content)
+                                        self._save_transfer(dwnldFile, self._get(url, stream=True, allow_redirects=True, verify=True, timeout=(5, 15)))
                                         self.prgrs(dwnldFile)
                                         if os.path.exists(dwnldFile):
                                             self.setInfoText("►  {}, FANART, BANNER".format(title.upper()))
@@ -1746,20 +1800,20 @@ class speedy_xtraEventDownloads(Screen):
                                 else:
                                     try:
                                         url_maze = "http://api.tvmaze.com/singlesearch/shows?q={}".format(quote(title))
-                                        mj = requests.get(url_maze, timeout=(5, 15), verify=True).json()
+                                        mj = self._get(url_maze, timeout=(5, 15), verify=True).json()
                                         tvdb_id = mj['externals']['thetvdb']
                                     except Exception as err:
                                         _sxe.log('/tmp/speedy_xtraEvent.log', 'fanart maze banner2, %s, %s\n' % (title, err))
                                     try:
                                         if tvdb_id:
                                             url = "https://webservice.fanart.tv/v3/tv/{}?api_key={}".format(tvdb_id, fanart_api)
-                                            fjs = requests.get(url, verify=True, timeout=(5, 15)).json()
+                                            fjs = self._get(url, verify=True, timeout=(5, 15)).json()
                                             url = fjs["tvbanner"][0]["url"]
                                     except Exception as err:
                                         _sxe.log('/tmp/speedy_xtraEvent.log', 'fanart banner3, %s, %s\n' % (title, err))
                                     try:
                                         if url:
-                                            open(dwnldFile, 'wb').write(requests.get(url, timeout=(5, 15), stream=True, allow_redirects=True, verify=True).content)
+                                            self._save_transfer(dwnldFile, self._get(url, timeout=(5, 15), stream=True, allow_redirects=True, verify=True))
                                             self.prgrs(dwnldFile)
                                             if os.path.exists(dwnldFile):
                                                 self.setInfoText("►  {}, FANART, BANNER".format(title.upper()))
@@ -1838,7 +1892,7 @@ class speedy_xtraEventDownloads(Screen):
                                 url_tmdb = "https://api.themoviedb.org/3/search/{}?api_key={}&query={}".format(srch, tmdb_api, quote(title))
                                 logout(data="url")
                                 logout(data=str(url_tmdb))
-                                title = requests.get(url_tmdb, timeout=(5, 15)).json()['results'][0]['original_title']   # ?????? warum
+                                title = self._get(url_tmdb, timeout=(5, 15)).json()['results'][0]['original_title']   # ?????? warum
                             except:
                                 pass
                             for omdb_api in omdb_apis:  # kann schnell sein das limit erreicht zum download weil alle nutzen
@@ -1867,7 +1921,7 @@ class speedy_xtraEventDownloads(Screen):
                                         logout(data="url omdb: {}".format(url))
 
                                         try:
-                                            response = requests.get(url, timeout=(5, 15))
+                                            response = self._get(url, timeout=(5, 15))
                                             if response.status_code == 200:
                                                 read_json = response.json()
                                                 if read_json.get("Response") == "True":
@@ -1935,13 +1989,13 @@ class speedy_xtraEventDownloads(Screen):
                             logout(data="--------------------------------------------------------------- url imbd 1937")
                             url_find = 'https://m.imdb.com/find?q={}'.format(title)
                             logout(data=str(url_find))
-                            ff = requests.get(url_find, timeout=(5, 15)).text
+                            ff = self._get(url_find, timeout=(5, 15)).text
                             rc = re.compile('<a href="/title/(.*?)/"', re.DOTALL)
                             imdbID = rc.search(ff).group(1)
                             logout(data="url 1159")
                             url= "https://m.imdb.com/title/{}/?ref_=fn_al_tt_0".format(imdbID)
                             logout(data=str(url))
-                            ff = requests.get(url, timeout=(5, 15)).text
+                            ff = self._get(url, timeout=(5, 15)).text
                             try:
                                 rtng = re.findall('"aggregateRating":{(.*?)}',ff)[0] #ratingValue":8.4
                                 imdbRating = rtng.partition('ratingValue":')[2].partition('}')[0].strip()
@@ -1980,18 +2034,18 @@ class speedy_xtraEventDownloads(Screen):
                                     logout(data="url 1198")
                                     url_tmdb = "https://api.themoviedb.org/3/search/{}?api_key={}&query={}&language={}".format(srch, tmdb_api, quote(title), self.searchLanguage())
                                     logout(data=str(url_tmdb))
-                                    Plot = requests.get(url_tmdb, timeout=(5, 15)).json()['results'][0]['overview']
+                                    Plot = self._get(url_tmdb, timeout=(5, 15)).json()['results'][0]['overview']
                                     if Plot == "":
                                         logout(data="url 1203")
                                         url_tvdb = "https://thetvdb.com/api/GetSeries.php?seriesname={}".format(title)
                                         logout(data=str(url_tvdb))
-                                        url_read = requests.get(url_tvdb, timeout=(5, 15)).text
+                                        url_read = self._get(url_tvdb, timeout=(5, 15)).text
                                         series_id = re.findall('<seriesid>(.*?)</seriesid>', url_read)[0]
                                         if series_id:
                                             logout(data="url 1209")
                                             url_tvdb = "https://thetvdb.com/api/{}/series/{}/{}".format(tvdb_api, series_id, self.searchLanguage())
                                             logout(data=str(url_tvdb))
-                                            url_read = requests.get(url_tvdb, timeout=(5, 15)).text
+                                            url_read = self._get(url_tvdb, timeout=(5, 15)).text
                                             Plot = re.findall('<Overview>(.*?)</Overview>', url_read)[0]
                             except:
                                 pass
@@ -2109,269 +2163,53 @@ class speedy_xtraEventDownloads(Screen):
         else:
             logout(data="delete old files off")
 
+    def _expire_files(self, folder):
+        if not config.plugins.speedy_xtraEvent.deletFiles.value:
+            return
+        directory = os.path.join(self._cache_path, folder)
+        cutoff = datetime.today().date() - timedelta(days=2)
+        if os.path.islink(directory):
+            return
+        try:
+            with os.scandir(directory) as entries:
+                for entry in entries:
+                    try:
+                        if not entry.is_file(follow_symlinks=False):
+                            continue
+                        stamp = entry.stat(follow_symlinks=False).st_mtime
+                        if datetime.fromtimestamp(stamp).date() < cutoff:
+                            _sxe.remove_file(entry.path)
+                    except OSError as error:
+                        logout(data="cleanup file error: {}".format(error.errno))
+        except OSError as error:
+            logout(data="cleanup directory error: {}".format(error.errno))
+
     def delete_oldfilesinfoselcinema(self):
-        logout(data="------------------------------------------ delete old files - infoselcinema")
-        if config.plugins.speedy_xtraEvent.deletFiles.value == True:
-            directory = "{}infoselcinema".format(self._cache_path)
-            if not os.path.exists(directory):
-                return
+        self._expire_files('infoselcinema')
 
-            heute = datetime.today().date()
-            zwei_tage_ago = heute - timedelta(days=2)
-
-            for filename in os.listdir(directory):
-                filepath = os.path.join(directory, filename)
-                if os.path.isfile(filepath):
-                    mtime = os.path.getmtime(filepath)
-                    modified_date = datetime.fromtimestamp(mtime).date()
-                    if modified_date < zwei_tage_ago:
-                        _sxe.remove_file(filepath)
-        else:
-            logout(data="delete old files off")
-
-# ---------------------------------------------------------------------------------------------------------------------------
     def delete_oldfilesposter(self):
-        # --------  hier alte files loeschen poster -------------------------
-        logout(data="------------------------------------------------ delete old files - poster")
-        #logout(data=str(config.plugins.speedy_xtraEvent.deletFiles.value))
-        # Verzeichnispfad angeben
-        if config.plugins.speedy_xtraEvent.deletFiles.value == True:
-            directory = "{}poster".format(self._cache_path)
-            logout(data=str(directory))
-            # Aktuelles Datum erhalten
-            heute = datetime.today().date()
-            zwei_tage_ago = heute - timedelta(days=2)
-            # Alle Dateien im Verzeichnis durchlaufen
-            for filename in os.listdir(directory):
-                filepath = os.path.join(directory, filename)
-                logout(data=str(filepath))
-                # Überprüfen, ob es sich um eine Datei handelt
-                if os.path.isfile(filepath):
-                    # Das Änderungsdatum der Datei abrufen
-                    mtime = os.path.getmtime(filepath)
-                    modified_date = datetime.fromtimestamp(mtime).date()
-                    # Überprüfen, ob das Änderungsdatum älter als das aktuelle Datum ist
-
-                    if modified_date < zwei_tage_ago:
-                        # Datei löschen
-                        _sxe.remove_file(filepath)
-                        logout(data="delete files ende poster")
-        else:
-            logout(data="delete files off")
-
+        self._expire_files('poster')
 
     def delete_oldfilesbackdrop(self):
-        # --------  hier alte files loeschen backdrop -------------------------
-        logout(data="------------------------------------------------ delete old files - backdrop")
-        if config.plugins.speedy_xtraEvent.deletFiles.value == True:
-            # Verzeichnispfad angeben
-            directory = "{}backdrop".format(self._cache_path)
-            logout(data=str(directory))
-
-            # Aktuelles Datum erhalten
-            heute = datetime.today().date()
-            zwei_tage_ago = heute - timedelta(days=2)
-            # Alle Dateien im Verzeichnis durchlaufen
-            for filename in os.listdir(directory):
-                filepath = os.path.join(directory, filename)
-                logout(data=str(filepath))
-                # Überprüfen, ob es sich um eine Datei handelt
-                if os.path.isfile(filepath):
-                    # Das Änderungsdatum der Datei abrufen
-                    mtime = os.path.getmtime(filepath)
-                    modified_date = datetime.fromtimestamp(mtime).date()
-                    # Überprüfen, ob das Änderungsdatum älter als das aktuelle Datum ist
-
-                    if modified_date < zwei_tage_ago:
-                        # Datei löschen
-                        _sxe.remove_file(filepath)
-                        logout(data="delete old files ende backdrop")
-        else:
-            logout(data="delete old files off")
+        self._expire_files('backdrop')
 
     def delete_oldfilesbanner(self):
-        # --------  hier alte files loeschen backdrop -------------------------
-        logout(data="--------------------------------------------- delete old files - banner")
-        if config.plugins.speedy_xtraEvent.deletFiles.value == True:
-            # Verzeichnispfad angeben
-            directory = "{}banner".format(self._cache_path)
-            logout(data=str(directory))
-
-            # Aktuelles Datum erhalten
-            heute = datetime.today().date()
-            zwei_tage_ago = heute - timedelta(days=2)
-            # Alle Dateien im Verzeichnis durchlaufen
-            for filename in os.listdir(directory):
-                filepath = os.path.join(directory, filename)
-                logout(data=str(filepath))
-                # Überprüfen, ob es sich um eine Datei handelt
-                if os.path.isfile(filepath):
-                    # Das Änderungsdatum der Datei abrufen
-                    mtime = os.path.getmtime(filepath)
-                    modified_date = datetime.fromtimestamp(mtime).date()
-                    # Überprüfen, ob das Änderungsdatum älter als das aktuelle Datum ist
-
-                    if modified_date < zwei_tage_ago:
-                        # Datei löschen
-                        _sxe.remove_file(filepath)
-                        logout(data="delete old files ende banner")
-
-        else:
-            logout(data="delete old files off")
+        self._expire_files('banner')
 
     def delete_oldfilesinfos(self):
-        logout(data="------------------------------------------ delete old files - infos")
-        if config.plugins.speedy_xtraEvent.deletFiles.value == True:
-            # Verzeichnispfad angeben
-            directory = "{}infos".format(self._cache_path)
-            logout(data=str(directory))
-
-            # Aktuelles Datum erhalten
-            heute = datetime.today().date()
-            zwei_tage_ago = heute - timedelta(days=2)
-
-            # Alle Dateien im Verzeichnis durchlaufen
-            for filename in os.listdir(directory):
-                filepath = os.path.join(directory, filename)
-                logout(data=str(filepath))
-                # Überprüfen, ob es sich um eine Datei handelt
-                if os.path.isfile(filepath):
-                    # Das Änderungsdatum der Datei abrufen
-                    mtime = os.path.getmtime(filepath)
-                    modified_date = datetime.fromtimestamp(mtime).date()
-                    # Überprüfen, ob das Änderungsdatum älter als das aktuelle Datum ist
-
-                    if modified_date < zwei_tage_ago:
-                        # Datei löschen
-                        _sxe.remove_file(filepath)
-                        logout(data="delete old files ende infos")
-
-        else:
-            logout(data="delete old files off")
+        self._expire_files('infos')
 
     def delete_oldfilesnoinfos(self):
-            # --------  hier alte files loeschen infos json -------------------------
-            logout(data="------------------------------------------------ delete files start infos")
-            if config.plugins.speedy_xtraEvent.deletFiles.value == True:
-                # Verzeichnispfad angeben
-                directory = "{}noinfos".format(self._cache_path)
-                logout(data=str(directory))
-
-                # Aktuelles Datum erhalten
-                heute = datetime.today().date()
-                zwei_tage_ago = heute - timedelta(days=2)
-
-                # Alle Dateien im Verzeichnis durchlaufen
-                for filename in os.listdir(directory):
-                    filepath = os.path.join(directory, filename)
-                    logout(data=str(filepath))
-                    # Überprüfen, ob es sich um eine Datei handelt
-                    if os.path.isfile(filepath):
-                        # Das Änderungsdatum der Datei abrufen
-                        mtime = os.path.getmtime(filepath)
-                        modified_date = datetime.fromtimestamp(mtime).date()
-                        # Überprüfen, ob das Änderungsdatum älter als das aktuelle Datum ist
-
-                        if modified_date < zwei_tage_ago:
-                            # Datei löschen
-                            _sxe.remove_file(filepath)
-                            logout(data="delete files ende infos")
-
-            else:
-                logout(data="delete files off")
+        self._expire_files('noinfos')
 
     def delete_oldfilesinfosomdb(self):
-        # --------  hier alte files loeschen infos json -------------------------
-        logout(data="------------------------------------------ delete old files - infosomdb")
-        if config.plugins.speedy_xtraEvent.deletFiles.value == True:
-            # Verzeichnispfad angeben
-            directory = "{}infosomdb".format(self._cache_path)
-            logout(data=str(directory))
-
-            # Aktuelles Datum erhalten
-            heute = datetime.today().date()
-            zwei_tage_ago = heute - timedelta(days=2)
-
-            # Alle Dateien im Verzeichnis durchlaufen
-            for filename in os.listdir(directory):
-                filepath = os.path.join(directory, filename)
-                logout(data=str(filepath))
-                # Überprüfen, ob es sich um eine Datei handelt
-                if os.path.isfile(filepath):
-                    # Das Änderungsdatum der Datei abrufen
-                    mtime = os.path.getmtime(filepath)
-                    modified_date = datetime.fromtimestamp(mtime).date()
-                    # Überprüfen, ob das Änderungsdatum älter als das aktuelle Datum ist
-
-                    if modified_date < zwei_tage_ago:
-                        # Datei löschen
-                        _sxe.remove_file(filepath)
-                        logout(data="delete old files ende infosomdb")
-
-        else:
-            logout(data="delete old files off")
+        self._expire_files('infosomdb')
 
     def delete_oldfilesinfossterne(self):
-        # --------  hier alte files loeschen infos json -------------------------
-        logout(data="------------------------------------------ delete old files - infossterne")
-        if config.plugins.speedy_xtraEvent.deletFiles.value == True:
-            # Verzeichnispfad angeben
-            directory = "{}infossterne".format(self._cache_path)
-            logout(data=str(directory))
-
-            # Aktuelles Datum erhalten
-            heute = datetime.today().date()
-            zwei_tage_ago = heute - timedelta(days=2)
-
-            # Alle Dateien im Verzeichnis durchlaufen
-            for filename in os.listdir(directory):
-                filepath = os.path.join(directory, filename)
-                logout(data=str(filepath))
-                # Überprüfen, ob es sich um eine Datei handelt
-                if os.path.isfile(filepath):
-                    # Das Änderungsdatum der Datei abrufen
-                    mtime = os.path.getmtime(filepath)
-                    modified_date = datetime.fromtimestamp(mtime).date()
-                    # Überprüfen, ob das Änderungsdatum älter als das aktuelle Datum ist
-
-                    if modified_date < zwei_tage_ago:
-                        # Datei löschen
-                        _sxe.remove_file(filepath)
-                        logout(data="delete old files ende infossterne")
-
-        else:
-            logout(data="delete old files off")
+        self._expire_files('infossterne')
 
     def delete_oldfilesinfosomdbsterne(self):
-        # --------  hier alte files loeschen infos json -------------------------
-        logout(data="------------------------------------------ delete old files - infosomdbsterne")
-        if config.plugins.speedy_xtraEvent.deletFiles.value == True:
-            # Verzeichnispfad angeben
-            directory = "{}infosomdbsterne".format(self._cache_path)
-            logout(data=str(directory))
-
-            # Aktuelles Datum erhalten
-            heute = datetime.today().date()
-            zwei_tage_ago = heute - timedelta(days=2)
-
-            # Alle Dateien im Verzeichnis durchlaufen
-            for filename in os.listdir(directory):
-                filepath = os.path.join(directory, filename)
-                logout(data=str(filepath))
-                # Überprüfen, ob es sich um eine Datei handelt
-                if os.path.isfile(filepath):
-                    # Das Änderungsdatum der Datei abrufen
-                    mtime = os.path.getmtime(filepath)
-                    modified_date = datetime.fromtimestamp(mtime).date()
-                    # Überprüfen, ob das Änderungsdatum älter als das aktuelle Datum ist
-
-                    if modified_date < zwei_tage_ago:
-                        # Datei löschen
-                        _sxe.remove_file(filepath)
-                        logout(data="delete old files ende infosomdbsterne")
-
-        else:
-            logout(data="delete old files off")
+        self._expire_files('infosomdbsterne')
 
     def delete_old_dirs_casts(self):
         # --------  hier alte Directories loeschen backdrop -------------------------
@@ -2405,8 +2243,9 @@ class speedy_xtraEventDownloads(Screen):
 #########################################################################################################################################
     def prgrs(self, path):
         try:
-            stat = os.stat(path, follow_symlinks=False)
-            if not stat.st_size or not hasattr(self, '_written') or os.path.islink(path):
+            import stat
+            info = os.stat(path, follow_symlinks=False)
+            if not info.st_size or not hasattr(self, '_written') or not stat.S_ISREG(info.st_mode):
                 return
             self._written.add(path)
         except OSError:
@@ -2441,33 +2280,18 @@ class speedy_xtraEventDownloads(Screen):
         logout(data="-------------------------- def showFilm start")
         if self["Picture2"].instance is None:
             return
-        self["Picture2"].instance.setPixmapFromFile(_sxe.resource("pic/film2.png"))
+        self["Picture2"].instance.setPixmapFromFile(self._placeholder)
         self["Picture2"].instance.setScale(1)
         self["Picture"].hide()
         self["Picture2"].show()
 
     def brokenImageRemove(self):
-        logout(data="------------------------------------------------------------------------------------------------------- def brokenImageRemove start")
-        b = os.listdir(self._cache_path)
-        rmvd = 0
+        # A USB read error is not proof of a corrupt image. Reuse the same
+        # validation and path guards as the confirmed cleanup in the main menu.
         try:
-            for i in b:
-                bb = "{}{}/".format(self._cache_path, i)
-                fc = os.path.isdir(bb)
-                if fc != False:
-                    for f in os.listdir(bb):
-                        if f.endswith('.jpg'):
-                            try:
-                                img = Image.open("{}{}".format(bb, f))
-                                img.verify()
-                            except:
-                                try:
-                                    _sxe.remove_file("{}{}".format(bb, f))
-                                    rmvd += 1
-                                except:
-                                    pass
-        except:
-            pass
+            _sxe._clean_artwork(self._cache_path, _sxe._ART_DIRS, True, automatic=True)
+        except (OSError, ImportError) as error:
+            _sxe.diagnose('image verification stopped: ' + type(error).__name__)
 
     def brokenInfoRemove(self):
         logout(data="------------------- def brokenInfoRemove start")
@@ -2706,7 +2530,7 @@ class speedy_xtraEventDownloads(Screen):
 
         #if url = "NONE"
         # Anfrage senden und Daten abrufen
-        response = requests.get(url, timeout=(5, 15))
+        response = self._get(url, timeout=(5, 15))
         data = response.json()
 
         total_results = data["total_results"]  # Gesamtzahl der Ergebnisse erhalten
@@ -3107,7 +2931,7 @@ class speedy_xtraEventDownloads(Screen):
                 logout(data=(url_tmdb))
                 # so url - http://api.themoviedb.org/3/movie/672/images?api_key=
                 # json laden in data
-                response = requests.get(url_tmdb, timeout=(5, 15))
+                response = self._get(url_tmdb, timeout=(5, 15))
                 data = response.json()
                 logout(data="check json daten")
                 time_url = time.time() - start_time2
@@ -3203,7 +3027,7 @@ class speedy_xtraEventDownloads(Screen):
             url_tmdb = "https://api.themoviedb.org/3/{}/{}/credits?api_key={}".format(media_type, id_nummer, tmdb_api)
             logout(data=(url_tmdb))
             # API-Anfrage
-            response = requests.get(url_tmdb, timeout=(5, 15))
+            response = self._get(url_tmdb, timeout=(5, 15))
             #data = response.json()
 
             #data = json.loads(response.text)
@@ -3732,7 +3556,7 @@ class speedy_xtraEventDownloads(Screen):
                     # Bild herunterladen und speichern
                     try:
                         logout(data="timeout start")
-                        response = requests.get(image_url, timeout=(5, 15))
+                        response = self._get(image_url, timeout=(5, 15))
                         logout(data="timeout ende")
                         if response.status_code == 200:
                             logout(data="response ok")
@@ -3766,7 +3590,7 @@ class speedy_xtraEventDownloads(Screen):
                     # Bild herunterladen und speichern
                     try:
                         logout(data="timeout start")
-                        response = requests.get(image_url, timeout=(5, 15))
+                        response = self._get(image_url, timeout=(5, 15))
                         logout(data="timeout ende")
                         if response.status_code == 200:
                             logout(data="response ok")
@@ -3799,7 +3623,7 @@ class speedy_xtraEventDownloads(Screen):
                     # Bild herunterladen und speichern
                     try:
                         logout(data="timeout start")
-                        response = requests.get(image_url, timeout=(5, 15))
+                        response = self._get(image_url, timeout=(5, 15))
                         logout(data="timeout ende")
                         if response.status_code == 200:
                             logout(data="response ok")
@@ -3832,7 +3656,7 @@ class speedy_xtraEventDownloads(Screen):
                     # Bild herunterladen und speichern
                     try:
                         logout(data="timeout start")
-                        response = requests.get(image_url, timeout=(5, 15))
+                        response = self._get(image_url, timeout=(5, 15))
                         logout(data="timeout ende")
                         if response.status_code == 200:
                             logout(data="response ok")
@@ -3866,7 +3690,7 @@ class speedy_xtraEventDownloads(Screen):
                     # Bild herunterladen und speichern
                     try:
                         logout(data="timeout start")
-                        response = requests.get(image_url, timeout=(5, 15))
+                        response = self._get(image_url, timeout=(5, 15))
                         logout(data="timeout ende")
                         if response.status_code == 200:
                             logout(data="response ok")
@@ -3899,7 +3723,7 @@ class speedy_xtraEventDownloads(Screen):
                     # Bild herunterladen und speichern
                     try:
                         logout(data="timeout start")
-                        response = requests.get(image_url, timeout=(5, 15))
+                        response = self._get(image_url, timeout=(5, 15))
                         logout(data="timeout ende")
                         if response.status_code == 200:
                             logout(data="response ok")
@@ -3933,7 +3757,7 @@ class speedy_xtraEventDownloads(Screen):
                     # Bild herunterladen und speichern
                     try:
                         logout(data="timeout start")
-                        response = requests.get(image_url, timeout=(5, 15))
+                        response = self._get(image_url, timeout=(5, 15))
                         logout(data="timeout ende")
                         if response.status_code == 200:
                             logout(data="response ok")
@@ -3966,7 +3790,7 @@ class speedy_xtraEventDownloads(Screen):
                     # Bild herunterladen und speichern
                     try:
                         logout(data="timeout start")
-                        response = requests.get(image_url, timeout=(5, 15))
+                        response = self._get(image_url, timeout=(5, 15))
                         logout(data="timeout ende")
                         if response.status_code == 200:
                             logout(data="response ok")
@@ -3999,7 +3823,7 @@ class speedy_xtraEventDownloads(Screen):
                     # Bild herunterladen und speichern
                     try:
                         logout(data="timeout start")
-                        response = requests.get(image_url, timeout=(5, 15))
+                        response = self._get(image_url, timeout=(5, 15))
                         logout(data="timeout ende")
                         if response.status_code == 200:
                             logout(data="response ok")
@@ -4032,7 +3856,7 @@ class speedy_xtraEventDownloads(Screen):
                     # Bild herunterladen und speichern
                     try:
                         logout(data="timeout start")
-                        response = requests.get(image_url, timeout=(5, 15))
+                        response = self._get(image_url, timeout=(5, 15))
                         logout(data="timeout ende")
                         if response.status_code == 200:
                             logout(data="response ok")
@@ -4066,7 +3890,7 @@ class speedy_xtraEventDownloads(Screen):
                     # Bild herunterladen und speichern
                     try:
                         logout(data="timeout start")
-                        response = requests.get(image_url, timeout=(5, 15))
+                        response = self._get(image_url, timeout=(5, 15))
                         logout(data="timeout ende")
                         if response.status_code == 200:
                             logout(data="response ok")

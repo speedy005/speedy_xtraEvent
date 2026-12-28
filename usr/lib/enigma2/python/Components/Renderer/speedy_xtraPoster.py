@@ -187,18 +187,8 @@ class _Provider(object):
 
     def _existing_poster_path(self, expected):
         # Preserve exact matches; accept only a unique case-insensitive match.
-        if os.path.exists(expected):
-            return expected
-        directory, filename = os.path.split(expected)
-        try:
-            matches = [os.path.join(directory, name)
-                       for name in os.listdir(directory)
-                       if name.lower() == filename.lower()]
-            if len(matches) == 1 and os.path.isfile(matches[0]):
-                return matches[0]
-        except (OSError, UnicodeError):
-            pass
-        return expected
+        found = _sxe.existing_image(expected, True)
+        return found if found and os.path.isfile(found) else expected
 
     def _dummy_path(self, title):
         return "{}/{}.jpg".format(self._dummy_dir(), title)

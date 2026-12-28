@@ -1,29 +1,157 @@
-# speedy_xtraEvent 8.2
+![speedy_xtraEvent by speedy005](speedy-xtra.png)
 
-Artwork and programme information for Enigma2. The main screen places the version beside a PNG signal indicator in HD, Full HD and WQHD, with both standard and transparent skins.
+<div align="center">
 
-## Connection indicator
+[![Version 8.6](https://img.shields.io/badge/version-8.6-147d79?style=for-the-badge)][release]
+[![GitHub downloads](https://img.shields.io/github/downloads/speedy005/speedy_xtraEvent/total?style=for-the-badge&color=3265ad)](https://github.com/speedy005/speedy_xtraEvent/releases)
+[![License notice](https://img.shields.io/badge/license-see_NOTICE-865727?style=for-the-badge)](usr/lib/enigma2/python/Plugins/Extensions/speedy_xtraEvent/NOTICE.txt)
 
-Green bars mean that a background TCP connection succeeded. Crossed grey bars mean both checks failed. The indicator stays hidden until the first result. The receiver checks 8.8.8.8 on port 53 and, if necessary, 1.1.1.1 on port 443. A firewall may block these destinations. This test does not measure signal strength or check individual artwork providers.
+# speedy_xtraEvent 8.6
 
-Checks repeat after 30 seconds online and 10 seconds offline. Hiding or closing the window stops refreshes. The openATV layout fix introduced in 8.1 remains in place.
+**Programme artwork and event information for Enigma2**  
+**Programmbilder und Sendungsinformationen für Enigma2**
 
-## Image statistics
+[English](#english) · [Deutsch](#deutsch) · [Skins](#skins) · [Installation](#installation) · [Online-Update](#online-update) · [Changelog](CHANGELOG.md)
 
-The right panel counts non-empty picture files by extension under the configured plugin cache. Each top-level folder includes its descendants. Select Subfolders in the menu to see individual nested paths and their direct counts. These do not add to the total a second time. Long lists turn pages every six seconds. A dash means the storage could not be checked. Symlinks and metadata files are skipped.
+[**FULL ZIP**][full]　·　[**UPDATE ZIP · 8.4 / 8.5 → 8.6**][update]　·　[**SHA-256**][sums]
 
-Updates run in the background on opening the screen, after changes and every 30 seconds while visible. The two cleanup actions require confirmation and operate only on image files in known plugin artwork folders. Custom folders are counted but excluded from cleanup.
+</div>
 
-## Update from 8.1
+## Skins
 
-Once released, use the built-in updater and confirm version 8.2. It checks the GitHub asset digest and managed files, creates a backup and supports rollback. Restart the GUI after installation or rollback. The release asset is `speedy_xtraEvent-8.2-Update.zip`. It requires an existing 8.1 installation.
+| Original 1 | Original 2 |
+|:---:|:---:|
+| [![Original 1 · Blue with statistics on the right](docs/skins/atlas.png)](docs/skins/atlas.png) | [![Original 2 · Purple with controls at the top](docs/skins/studio.png)](docs/skins/studio.png) |
+| **Neon Future** | **Cinema Premium** |
+| [![Neon Future · Cyan selection and left-hand statistics](docs/skins/neon.png)](docs/skins/neon.png) | [![Cinema Premium · Amber selection and dark panels](docs/skins/cinema.png)](docs/skins/cinema.png) |
+
+*Select a preview to enlarge it. Rendered from the 8.4 layouts with sample data.*  
+*Zum Vergrößern eine Vorschau anklicken. Die Ansichten wurden mit Beispieldaten aus den 8.4-Layouts gerendert.*
+
+| Display | Resolution · Auflösung |
+|---|---|
+| HD | 1280 × 720 |
+| Full HD | 1920 × 1080 |
+| WQHD | 2560 × 1440 |
+
+**11 languages · 11 Sprachen**  
+English · Deutsch · Français · Español · Italiano · Português · Türkçe · Русский · Polski · Ελληνικά · العربية
+
+## English
+
+speedy_xtraEvent downloads posters, backdrops, banners, logos and cast images for programmes in your electronic programme guide. Choose a writable storage folder and select the bouquets or providers to include. For a single title, use manual search.
+
+### Performance and previews in 8.6
+
+The preview uses the space reserved by each skin. Posters, logos, banners and backdrops are centred without stretching. The image renderer checks whether a file has changed before reopening it. Small flat metadata records are shared across renderers and converters. The cache holds up to 32 records and 128 recent filename or cast lookups.
+
+The download worker reuses HTTP connections within each batch and clears cookies between calls. It reads poster, ID and backdrop from a single TMDB search result. Eleven image download paths now write in 64 KiB chunks and replace the destination only after a successful transfer. Age-based cleanup scans directories incrementally.
+
+### Using the plugin
+
+**Understand your image library.** The main screen counts non-empty images in the plugin cache, including custom folders. The first figures arrive while a background scan checks file sizes. A separate status line reports pending scans and unreadable entries. A single unreadable image no longer stops the entire count. Choose **Menu → Subfolders** to inspect individual directories. The main totals already include their subfolders.
+
+**Read the download figures.** The download screen counts the files managed by the downloader, including information files. Custom image folders appear only in the main inventory. This explains why the totals can differ. Solid backgrounds keep the figures legible over live TV. The progress bar and elapsed time show how the current job is progressing.
+
+**Run a download after a GUI restart.** Open the bouquet or provider selection and save your list. Choose **Plugin download** for a foreground run, **Timer download** for a background run, or **Back** to return. Confirming the timer option restarts Enigma2. The first background attempt follows about 30 seconds later. If storage or EPG data is still loading, the plugin retries. A one-time request leaves a disabled schedule disabled. Cancel or let the confirmation expire to stay in the current session.
+
+**Navigate with the remote.** The arrow, number and highlighted row move together, including when you wrap from the last item to the first. Toggling one or all bouquets keeps the cursor in place. Dedicated plugin dialogs avoid conflicts with system ChoiceBox, MessageBox and front-panel summaries. After changing skins, close and reopen the plugin.
 
 ## Deutsch
 
-Im Hauptbildschirm steht die Version direkt neben den Signalbalken. Grün bedeutet erreichbar, durchgestrichene graue Balken bedeuten, dass beide Verbindungsversuche fehlgeschlagen sind. Die Anzeige prüft die Erreichbarkeit der oben genannten Ziele, nicht die Empfangsstärke. Die Prüfung pausiert bei ausgeblendetem Fenster. Nach dem Update oder der Wiederherstellung die Oberfläche neu starten.
+speedy_xtraEvent lädt Poster, Hintergründe, Banner, Logos und Besetzungsbilder zu Sendungen aus dem elektronischen Programmführer. Wähle einen beschreibbaren Speicherort und die gewünschten Bouquets oder Anbieter. Für einzelne Titel steht die manuelle Suche bereit.
 
-Unter dem Bild stehen die Anzahl pro Bildordner und die Gesamtsumme. Die Hauptordner enthalten alle Bilder ihrer Unterordner. Über Menü → Unterordner sind die direkten Dateizahlen je Unterordner abrufbar. Die Detailansicht zählt die Bilder nicht erneut zur Gesamtsumme. Lange Listen blättern nach sechs Sekunden weiter. Gezählt werden nicht leere Dateien anhand ihrer Bildendung. Bei nicht erreichbarem Speicher erscheint ein Strich. Löschaktionen erfordern eine Bestätigung.
+### Geschwindigkeit und Bilddarstellung in 8.6
 
-See NOTICE.txt for credits and distribution restrictions.
+Die Vorschau übernimmt die Bildfläche des gewählten Skins. Poster, Logos, Banner und Hintergründe werden proportional eingepasst und zentriert. Der Renderer öffnet unveränderte Bilder bei erneuter Anzeige seltener. Renderer und Converter teilen sich bis zu 32 kleine, flache Metadatensätze. Weitere 128 Einträge puffern für höchstens eine Sekunde Namenssuchen und Besetzungslisten.
 
-The download panel counts six categories including metadata. The main panel counts only images. Progress tracks titles processed, including skipped titles. Time is elapsed, not an estimate.
+Der Downloader verwendet HTTP-Verbindungen innerhalb eines Auftrags erneut und löscht Cookies zwischen Anfragen. Poster, ID und Hintergrund stammen in der gemeinsamen TMDB-Suche aus einer Antwort. Elf Bild-Downloadpfade schreiben in 64-KiB-Blöcken. Erst nach erfolgreicher Übertragung ersetzen sie die Zieldatei. Die Altersbereinigung liest die Verzeichnisse schrittweise.
+
+### Bedienung
+
+**Den Bildbestand prüfen.** Der Hauptbildschirm zählt nicht leere Bilder im Plugin-Verzeichnis einschließlich eigener Bildordner. Die ersten Werte erscheinen, während die Hintergrundprüfung noch die Dateigrößen ermittelt. Eine eigene Statuszeile meldet laufende Prüfungen und nicht lesbare Einträge. Ein einzelner Lesefehler bricht die Zählung nicht mehr ab. Unter **Menü → Unterordner** siehst du die direkten Treffer pro Verzeichnis. Die Hauptsumme enthält die Unterordner bereits.
+
+**Die Downloadstatistik verstehen.** Im Downloadfenster zählen auch die vom Downloader verwalteten Infodateien. Eigene Bildordner erscheinen nur in der Hauptstatistik. Deshalb können die Summen voneinander abweichen. Deckende Statistikzeilen verhindern ein Durchscheinen des Fernsehbilds. Fortschrittsbalken und Laufzeit zeigen den Stand des aktuellen Auftrags.
+
+**Nach dem GUI-Neustart im Hintergrund laden.** Öffne die Bouquet- oder Anbieterauswahl und speichere deine Liste. **Plugin-Download** startet den normalen Download, **Timer-Download** öffnet die Rückfrage zum GUI-Neustart. Mit **Zurück** verlässt du die Auswahl. Nach der Bestätigung startet Enigma2 neu. Der erste Downloadversuch folgt etwa 30 Sekunden später. Sind Speicher oder EPG noch nicht bereit, versucht es das Plugin erneut. Ein deaktivierter Zeitplan bleibt nach dem einmaligen Auftrag ausgeschaltet. Bei Abbruch oder Zeitablauf erfolgt kein Neustart.
+
+**Mit der Fernbedienung navigieren.** Pfeil, Nummer und Farbbalken wechseln gemeinsam die Zeile, auch beim Sprung vom letzten zum ersten Eintrag. Beim Markieren einzelner oder aller Bouquets bleibt der Cursor an seiner Position. Eigene Dialoge vermeiden Konflikte mit ChoiceBox, MessageBox und der Anzeige im Frontdisplay. Nach einem Skinwechsel das Plugin schließen und erneut öffnen.
+
+## Installation
+
+> [!IMPORTANT]
+> **DE** Der Test der Neuinstallation von 8.6 auf einem echten openATV-Receiver steht noch aus. Der lokale Test auf einem leeren Ziel war erfolgreich. Paketquellen und GUI wurden simuliert.
+>
+> **EN** A fresh installation of 8.6 on a physical openATV receiver is still untested. Installation on an empty local target passed with simulated package feeds and GUI.
+
+### Deutsch
+
+Lade die sieben Dateien aus [Release v8.6][release] oder dem Ordner [packages](packages) zusammen auf einen eingehängten USB-Datenträger. Die [installer.sh](installer.sh) im Repository ist identisch mit der Release-Datei. Verwende immer den zur ZIP-Version gehörenden Installer. Die Archive bleiben gepackt.
+
+**Voraussetzungen** openATV mit Enigma2, Python 3 ab 3.9 einschließlich der Basismodule für ZIP, SHA-256 und Dateizugriffe sowie eine interaktive SSH-Sitzung als root. Sichere die Einstellungen und warte das Ende von Aufnahmen und Downloads ab. Vergleiche die Prüfsumme des Installers mit einer vertrauenswürdigen Kopie. Wechsle auf dem Receiver in den Ordner mit den Dateien, hier beispielsweise `/media/usb/sxe-install`.
+
+```sh
+cd /media/usb/sxe-install
+sha256sum -c SHA256SUMS.txt && sh installer.sh check
+```
+
+Die Vorprüfung zeigt fehlende Abhängigkeiten an. Bei Prüfsummen- oder Versionsfehlern abbrechen. Für die **Neuinstallation auf einem Receiver ohne speedy_xtraEvent** gilt folgender Befehl.
+
+```sh
+sh installer.sh install
+```
+
+Für das **Update von 8.4 oder 8.5** gilt stattdessen folgender Befehl.
+
+```sh
+sh installer.sh update
+```
+
+Bestätige die angezeigte Aktion mit **JA**. Falls erforderlich, bezieht der Installer Requests, Pillow, Python-Zusatzmodule und CA-Zertifikate per `opkg` aus den konfigurierten Paketquellen. Er prüft die Importe, TLS sowie JPEG und PNG erneut. Scheitert das, bleiben die Plugin-Dateien unverändert und die GUI läuft weiter. Bei erfolgreicher Prüfung stoppt der Installer die laufende GUI und startet sie nach dem Vorgang wieder.
+
+Einstellungen, API-Schlüssel, eigene Bouquets und Bilder bleiben beim Update erhalten. Vor dem Austausch sichert der Updater die verwalteten Dateien. Mit `sh installer.sh rollback` stellst du die letzte gesicherte Version wieder her. Nach einer Neuinstallation entfernt der Befehl nur die dabei angelegten, unveränderten Dateien. Gemeinsam genutzte Systempakete bleiben installiert. Bei einer unterbrochenen Transaktion verwende `sh installer.sh recover`. Bewahre den Installer und die zugehörigen ZIPs auf.
+
+### English
+
+Copy all seven files from [release v8.6][release] or the [packages directory](packages) to a mounted USB drive. The [root installer](installer.sh) matches the release asset. Use the installer supplied with your ZIP version. Leave both archives intact.
+
+**Requirements** openATV with Enigma2, Python 3.9 or later including the basic ZIP, SHA-256 and filesystem modules, and an interactive root SSH session. Back up your settings and wait for recordings and downloads to finish. Check the installer digest against a trusted copy. On your receiver, change to the directory containing the files and run the checks.
+
+```sh
+cd /media/usb/sxe-install
+sha256sum -c SHA256SUMS.txt && sh installer.sh check
+```
+
+The check reports missing dependencies. Stop on any checksum or version error. For a **fresh installation without speedy_xtraEvent** use the following command.
+
+```sh
+sh installer.sh install
+```
+
+For an **upgrade from 8.4 or 8.5**, use this command instead.
+
+```sh
+sh installer.sh update
+```
+
+Confirm with **YES**. If required, the installer uses `opkg` and your configured feeds to install Requests, Pillow, Python modules and CA certificates. It checks imports, TLS, JPEG and PNG support again before stopping a running GUI. If dependency installation fails, the plugin files stay unchanged. After the operation, the installer restarts a GUI that was previously running.
+
+Updates preserve settings, API keys, custom bouquets and artwork. The updater backs up managed files before replacing them. Run `sh installer.sh rollback` to restore the previous version or undo a fresh installation. The latter removes only unchanged files created during that installation. Shared system packages remain installed. Use `sh installer.sh recover` for an interrupted transaction. Keep the matching installer and ZIP files.
+
+## Online-Update
+
+**DE** Unter **Menü → Aktualisieren** die angebotene Version prüfen und mit Grün bestätigen. Das gemeinsame UPDATE-ZIP unterstützt die freigegebenen 8.4- und 8.5-Dateistände. Die gelbe Taste öffnet die Rücksicherung. Nach einem Online-Update oder Rollback die GUI neu starten. Wer noch 8.2 oder 8.3 verwendet, benötigt zuerst die separate Migration auf 8.4.
+
+**EN** Open **Menu → Update**, review the offered version and confirm with Green. The same UPDATE ZIP supports both the 8.4 and 8.5 baselines. Yellow opens rollback. Restart the GUI after an online update or rollback. Versions 8.2 and 8.3 require the separate migration to 8.4 first.
+
+---
+
+**© speedy005 · Author / Autor** · [GitHub](https://github.com/speedy005)  
+Based on / Auf Basis von xtraEvent v7.1 by digiteng, kitte888 and mnasr.  
+[Copyright and distribution notice · Urheber- und Weitergabehinweise](usr/lib/enigma2/python/Plugins/Extensions/speedy_xtraEvent/NOTICE.txt)
+
+[full]: https://github.com/speedy005/speedy_xtraEvent/releases/download/v8.6/speedy_xtraEvent-8.6-FULL.zip
+[update]: https://github.com/speedy005/speedy_xtraEvent/releases/download/v8.6/speedy_xtraEvent-8.6-Update.zip
+[sums]: https://github.com/speedy005/speedy_xtraEvent/releases/download/v8.6/SHA256SUMS.txt
+
+[release]: https://github.com/speedy005/speedy_xtraEvent/releases/tag/v8.6

@@ -102,5 +102,57 @@
     "pl": "Zaktualizowano statystyki i postęp pobierania. Ukryto klucze API.",
     "el": "Νέα στατιστικά και πρόοδος λήψης. Απόκρυψη κλειδιών API.",
     "ar": "تحديث إحصاءات الصور وتقدم التنزيل وإخفاء مفاتيح API."
+  },
+  "8.3": {
+    "de": "Download-Auswahl und Timerstart korrigiert. Deckende Statistikfelder mit lokalisierten Zahlen und separatem Status.",
+    "en": "Fixed download selection and timer startup. Opaque counters with localised numbers and separate status.",
+    "fr": "Choix du téléchargement et démarrage du minuteur corrigés. Statistiques opaques et nombres localisés.",
+    "es": "Selección de descarga e inicio del temporizador corregidos. Estadísticas opacas con cifras localizadas.",
+    "pt": "Seleção de transferência e início do temporizador corrigidos. Estatísticas opacas e números locais.",
+    "it": "Scelta del download e avvio del timer corretti. Statistiche opache e numeri localizzati.",
+    "ru": "Исправлены выбор загрузки и запуск таймера. Непрозрачная статистика и местный формат чисел.",
+    "tr": "İndirme seçimi ve zamanlayıcı düzeltildi. Opak istatistik alanları ve yerel sayı biçimi.",
+    "pl": "Poprawiono wybór pobierania i uruchamianie timera. Nieprzezroczyste statystyki i lokalny format liczb.",
+    "el": "Διόρθωση επιλογής λήψης και εκκίνησης χρονοδιακόπτη. Αδιαφανή στατιστικά και τοπική μορφή αριθμών.",
+    "ar": "تم إصلاح اختيار التنزيل وبدء المؤقت، وتنسيق الأرقام بخلفية معتمة."
+  },
+  "8.4": {
+    "de": "Schnellere Bildzählung, korrigierte Summen, vier Skins und ein Auswahlbalken, der dem Pfeil folgt. Die Timer-Bestätigung startet die GUI neu und lädt im Hintergrund. Eigene Dialoge verhindern Konflikte mit Systemskins. Online-Updates können neue Skin-Dateien, Grafiken und Sprachdaten auf festgelegten Pfaden ergänzen. Ein Rollback entfernt die Ergänzungen wieder.",
+    "en": "Faster image counts, corrected totals, four skins and a highlight that follows the cursor. Confirming a timer download restarts the GUI and queues a background run. Dedicated dialogs avoid system skin conflicts. Online updates can add skin layouts, images and translations at predefined paths. Rollback removes the additions.",
+    "fr": "Comptage accéléré, totaux corrigés, quatre thèmes et surbrillance synchronisée avec le curseur. La confirmation relance l’interface et lance le téléchargement en arrière-plan. Dialogues dédiés. Les mises à jour en ligne peuvent ajouter des thèmes, images et traductions aux emplacements prévus. La restauration supprime ces ajouts.",
+    "es": "Recuento más rápido, totales corregidos, cuatro temas y resaltado que sigue al cursor. Al confirmar la descarga programada se reinicia la interfaz y se descarga en segundo plano. Diálogos propios. Las actualizaciones en línea pueden añadir temas, imágenes y traducciones en rutas predefinidas. La restauración elimina los archivos añadidos.",
+    "it": "Conteggio più rapido, totali corretti, quattro temi e selezione sincronizzata con il cursore. La conferma riavvia l’interfaccia e avvia il download in background. Finestre dedicate. Gli aggiornamenti online possono aggiungere temi, immagini e traduzioni nei percorsi previsti. Il ripristino elimina le aggiunte.",
+    "pt": "Contagem mais rápida, totais corrigidos, quatro temas e realce que acompanha o cursor. A confirmação reinicia a interface e inicia a transferência em segundo plano. Diálogos próprios. As atualizações online podem adicionar temas, imagens e traduções em caminhos predefinidos. O restauro remove os ficheiros adicionados.",
+    "tr": "Görseller daha hızlı sayılıyor, toplamlar düzeltildi ve dört temada seçim çubuğu imleci izliyor. Onaydan sonra arayüz yeniden başlar ve indirme arka planda yürütülür. Özel iletişim kutuları eklendi. Çevrimiçi güncellemeler belirli konumlara tema, görsel ve çeviri ekleyebilir. Geri yükleme eklenen dosyaları kaldırır.",
+    "ru": "Ускорен подсчёт изображений, исправлены итоги. Во всех четырёх темах выделение следует за курсором. Подтверждение перезапускает интерфейс и запускает фоновую загрузку. Добавлены собственные диалоги. Онлайн-обновления могут добавлять темы, графику и переводы по заданным путям. Откат удаляет добавленные файлы.",
+    "pl": "Szybsze liczenie obrazów, poprawione sumy i podświetlenie podążające za kursorem w czterech motywach. Potwierdzenie uruchamia interfejs ponownie i rozpoczyna pobieranie w tle. Własne okna dialogowe. Aktualizacje online mogą dodawać motywy, obrazy i tłumaczenia w określonych lokalizacjach. Przywracanie usuwa dodane pliki.",
+    "el": "Ταχύτερη καταμέτρηση εικόνων, διορθωμένα σύνολα και επισήμανση που ακολουθεί τον δείκτη σε τέσσερα θέματα. Η επιβεβαίωση επανεκκινεί το περιβάλλον και ξεκινά λήψη στο παρασκήνιο. Ειδικά παράθυρα διαλόγου. Οι ενημερώσεις μπορούν να προσθέτουν θέματα, εικόνες και μεταφράσεις σε προκαθορισμένες διαδρομές. Η επαναφορά αφαιρεί τις προσθήκες.",
+    "ar": "تسريع عدّ الصور وتصحيح المجاميع وجعل شريط التحديد يتبع المؤشر في السمات الأربع. يؤدي التأكيد إلى إعادة تشغيل الواجهة وبدء التنزيل في الخلفية. أضيفت مربعات حوار خاصة. يمكن للتحديثات عبر الإنترنت إضافة السمات والصور والترجمات في مسارات محددة مسبقًا. تزيل الاستعادة الملفات المضافة."
+  },
+  "8.5": {
+    "de": "Bildvorschauen folgen dem Skin und behalten ihr Seitenverhältnis. Renderer und Converter nutzen begrenzte Zwischenspeicher. Downloads verwenden Verbindungen erneut und schreiben große Bilder blockweise. Weniger USB-Zugriffe bei der Bereinigung.",
+    "en": "Previews follow the skin and preserve aspect ratios. Renderers and converters use bounded caches. Downloads reuse connections and stream images in chunks. Cleanup needs fewer storage accesses.",
+    "fr": "Les aperçus respectent le thème et les proportions. Caches limités pour les moteurs de rendu et les convertisseurs. Réutilisation des connexions, écriture par blocs et moins d’accès USB lors du nettoyage.",
+    "es": "Las vistas previas mantienen las proporciones y respetan el tema. Cachés limitadas para renderizadores y conversores. Se reutilizan conexiones, se escriben imágenes por bloques y se reducen los accesos USB al limpiar.",
+    "it": "Le anteprime seguono il tema e mantengono le proporzioni. Cache limitate per renderer e convertitori. Connessioni riutilizzate, scrittura a blocchi e meno accessi USB durante la pulizia.",
+    "pt": "As pré-visualizações respeitam o tema e as proporções. Memória temporária limitada para apresentação e conversão. Reutilização de ligações, gravação por blocos e menos acessos USB durante a limpeza.",
+    "tr": "Önizlemeler temaya uyar ve en boy oranını korur. Görüntüleyiciler ve dönüştürücüler sınırlı önbellek kullanır. Bağlantılar yeniden kullanılır, görseller bloklar halinde yazılır ve temizlikte USB erişimi azalır.",
+    "ru": "Предпросмотр учитывает тему и сохраняет пропорции. Кэш рендереров и конвертеров ограничен. Соединения используются повторно, изображения записываются блоками, при очистке меньше обращений к USB.",
+    "pl": "Podgląd zachowuje proporcje i układ motywu. Ograniczona pamięć podręczna rendererów i konwerterów. Ponowne użycie połączeń, zapis obrazów blokami i mniej odczytów USB podczas czyszczenia.",
+    "el": "Οι προεπισκοπήσεις διατηρούν τις αναλογίες και τη διάταξη του θέματος. Περιορισμένη προσωρινή μνήμη για απόδοση και μετατροπή. Επαναχρησιμοποίηση συνδέσεων, εγγραφή σε τμήματα και λιγότερες προσβάσεις USB κατά τον καθαρισμό.",
+    "ar": "تحافظ المعاينات على أبعاد الصور وتتبع مواضع السمة. ذاكرة تخزين مؤقت محدودة للعرض والتحويل. يعاد استخدام الاتصالات وتكتب الصور على دفعات مع تقليل الوصول إلى USB عند التنظيف."
+  },
+  "8.6": {
+    "de": "8.6 bündelt die auf dem Receiver getesteten Verbesserungen aus 8.5. Ein gemeinsames Update für 8.4 und 8.5 prüft die Dateien und sichert den vorherigen Stand für den Rollback. installer.sh unterstützt Neuinstallation und Update.",
+    "en": "8.6 includes the receiver-tested improvements from 8.5. One update for 8.4 and 8.5 verifies the files and backs up the previous version for rollback. Use installer.sh for fresh installations and upgrades.",
+    "fr": "La version 8.6 reprend les améliorations de 8.5 testées sur le récepteur. Un seul paquet pour 8.4 et 8.5 vérifie les fichiers et sauvegarde la version précédente pour la restauration. Le script installer.sh permet une nouvelle installation ou une mise à jour.",
+    "es": "La versión 8.6 incorpora las mejoras de 8.5 probadas en el receptor. Un único paquete para 8.4 y 8.5 verifica los archivos y guarda la versión anterior para poder restaurarla. installer.sh permite instalar o actualizar.",
+    "it": "La versione 8.6 integra le migliorie della 8.5 provate sul ricevitore. Un unico pacchetto per 8.4 e 8.5 verifica i file e salva la versione precedente per il ripristino. installer.sh consente di installare o aggiornare.",
+    "pt": "A versão 8.6 inclui as melhorias da 8.5 testadas no recetor. Um único pacote para 8.4 e 8.5 verifica os ficheiros e guarda a versão anterior para restauro. O script installer.sh permite instalar ou atualizar.",
+    "tr": "8.6, alıcıda test edilen 8.5 iyileştirmelerini içerir. 8.4 ve 8.5 için ortak güncelleme paketi dosyaları doğrular ve geri yükleme için önceki sürümü yedekler. installer.sh yeni kurulum ve güncellemeyi destekler.",
+    "ru": "В версию 8.6 вошли улучшения 8.5, проверенные на ресивере. Единый пакет для 8.4 и 8.5 проверяет файлы и сохраняет предыдущую версию для отката. Скрипт installer.sh поддерживает установку и обновление.",
+    "pl": "Wersja 8.6 zawiera usprawnienia 8.5 sprawdzone na odbiorniku. Wspólny pakiet dla 8.4 i 8.5 weryfikuje pliki i tworzy kopię poprzedniej wersji na potrzeby przywracania. Skrypt installer.sh obsługuje instalację i aktualizację.",
+    "el": "Η έκδοση 8.6 περιλαμβάνει τις βελτιώσεις της 8.5 που δοκιμάστηκαν στον δέκτη. Το κοινό πακέτο για 8.4 και 8.5 ελέγχει τα αρχεία και αποθηκεύει την προηγούμενη έκδοση για επαναφορά. Το installer.sh υποστηρίζει εγκατάσταση και αναβάθμιση.",
+    "ar": "يتضمن الإصدار 8.6 تحسينات الإصدار 8.5 التي اختُبرت على جهاز الاستقبال. تتحقق حزمة التحديث الموحدة للإصدارين 8.4 و8.5 من الملفات وتحفظ نسخة احتياطية لاستعادة الإصدار السابق. يدعم installer.sh التثبيت الجديد والتحديث."
   }
 }

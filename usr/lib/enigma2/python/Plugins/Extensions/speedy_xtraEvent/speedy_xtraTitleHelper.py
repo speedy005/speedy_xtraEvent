@@ -612,9 +612,11 @@ def load_first_json(path_list):
         import json
         import os
         for json_path in path_list:
-            if json_path and os.path.exists(json_path):
-                with open(json_path, "r") as handle:
-                    data = json.load(handle)
+            if json_path:
+                try:
+                    data = _sxe.load_metadata(json_path)
+                except (FileNotFoundError, NotADirectoryError):
+                    continue
                 helper_log("load_first_json selected={}".format(json_path))
                 return data, json_path
     except Exception as err:

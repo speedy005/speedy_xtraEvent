@@ -1,0 +1,55 @@
+<screen name="speedy_xtraEventDownloads" position="0,0" size="2560,1440" title="speedy_xtraEvent 8.6" flags="wfNoBorder" backgroundColor="transparent" transparent="1">
+  <ePixmap position="0,0" size="2560,1440" zPosition="-2" pixmap="{2}/pic/cinema.png" scale="1" alphatest="blend" />
+  <widget source="Title" transparent="1" zPosition="2" foregroundColor="#ffffff" backgroundColor="#261e23" halign="left" valign="center" render="Label" position="210,62" size="1484,96" font="Regular;64" />
+  <widget name="testver" transparent="1" zPosition="2" foregroundColor="#ffd187" backgroundColor="#261e23" halign="right" valign="center" position="1704,70" size="220,80" font="Regular;42" />
+  <widget source="global.CurrentTime" transparent="1" zPosition="2" foregroundColor="#ffffff" backgroundColor="#261e23" halign="left" valign="center" render="Label" position="2144,68" size="252,84" font="Regular;46">
+    <convert type="ClockToText">Default</convert>
+  </widget>
+  <widget name="int_statu" transparent="1" alphatest="blend" zPosition="2" position="2414,74" size="72,72" />
+  <widget name="key_red" transparent="1" zPosition="2" foregroundColor="#ffffff" backgroundColor="#261e23" halign="center" valign="center" noWrap="1" position="164,1292" size="472,88" font="Regular;34" />
+  <widget name="key_green" transparent="1" zPosition="2" foregroundColor="#ffffff" backgroundColor="#261e23" halign="center" valign="center" noWrap="1" position="776,1292" size="472,88" font="Regular;34" />
+  <widget name="key_yellow" transparent="1" zPosition="2" foregroundColor="#ffffff" backgroundColor="#261e23" halign="center" valign="center" noWrap="1" position="1388,1292" size="472,88" font="Regular;34" />
+  <widget name="key_blue" transparent="1" zPosition="2" foregroundColor="#ffffff" backgroundColor="#261e23" halign="center" valign="center" noWrap="1" position="2000,1292" size="472,88" font="Regular;34" />
+  <widget name="progress" transparent="0" zPosition="2" foregroundColor="#ffd187" backgroundColor="#35445c" position="80,362" size="1300,24" />
+  <widget position="1390,350" size="170,48" zPosition="2" name="percent" font="Regular;34" foregroundColor="#ffd187" transparent="1" halign="right" valign="center" />
+  <eLabel position="80,354" size="1300,2" zPosition="-1" backgroundColor="#df754f" />
+  <widget name="status" transparent="1" zPosition="2" foregroundColor="#ffd187" backgroundColor="#261e23" valign="center" position="80,270" size="1480,76" font="Regular;42" halign="left" />
+  <widget name="info" transparent="1" zPosition="2" foregroundColor="#edf4ff" backgroundColor="#261e23" valign="center" position="80,402" size="1480,108" font="Regular;36" halign="left" />
+  <widget name="info2" transparent="1" zPosition="2" foregroundColor="#dbeaff" backgroundColor="#261e23" valign="top" position="80,512" size="1480,380" font="Regular;34" halign="left" />
+  <widget name="status2" transparent="1" zPosition="2" valign="center" position="80,894" size="1480,84" font="Regular;42" foregroundColor="#ffd187" halign="center" backgroundColor="#261e23" />
+  <eLabel position="80,988" size="732,78" zPosition="-1" backgroundColor="#261e23" />
+  <widget name="key_1" transparent="1" zPosition="2" valign="center" position="92,988" size="708,78" font="Regular;32" foregroundColor="#edf4ff" halign="left" backgroundColor="#261e23" />
+  <eLabel position="828,988" size="732,78" zPosition="-1" backgroundColor="#261e23" />
+  <widget name="key_2" transparent="1" zPosition="2" valign="center" position="840,988" size="708,78" font="Regular;32" foregroundColor="#edf4ff" halign="left" backgroundColor="#261e23" />
+  <eLabel position="80,1072" size="732,78" zPosition="-1" backgroundColor="#261e23" />
+  <widget name="key_3" transparent="1" zPosition="2" valign="center" position="92,1072" size="708,78" font="Regular;32" foregroundColor="#edf4ff" halign="left" backgroundColor="#261e23" />
+  <eLabel position="828,1072" size="732,78" zPosition="-1" backgroundColor="#261e23" />
+  <widget name="key_4" transparent="1" zPosition="2" valign="center" position="840,1072" size="708,78" font="Regular;32" foregroundColor="#edf4ff" halign="left" backgroundColor="#261e23" />
+  <eLabel position="80,1156" size="732,78" zPosition="-1" backgroundColor="#261e23" />
+  <widget name="key_5" transparent="1" zPosition="2" valign="center" position="92,1156" size="708,78" font="Regular;32" foregroundColor="#edf4ff" halign="left" backgroundColor="#261e23" />
+  <widget transparent="0" position="1678,756" size="510,62" font="Regular;36" name="column0" zPosition="2" foregroundColor="#edf4ff" valign="center" halign="left" backgroundColor="#402e31" noWrap="1" />
+  <widget name="infoposter" transparent="0" zPosition="2" valign="center" halign="right" position="2196,756" size="280,62" font="Regular;40" foregroundColor="#ffd187" backgroundColor="#402e31" noWrap="1" />
+  <widget transparent="0" position="1678,818" size="510,62" font="Regular;36" name="column1" zPosition="2" foregroundColor="#edf4ff" valign="center" halign="left" backgroundColor="#261e23" noWrap="1" />
+  <widget name="infobackdrop" transparent="0" zPosition="2" valign="center" halign="right" position="2196,818" size="280,62" font="Regular;40" foregroundColor="#ffd187" backgroundColor="#261e23" noWrap="1" />
+  <widget transparent="0" position="1678,880" size="510,62" font="Regular;36" name="column2" zPosition="2" foregroundColor="#edf4ff" valign="center" halign="left" backgroundColor="#402e31" noWrap="1" />
+  <widget name="infobanner" transparent="0" zPosition="2" valign="center" halign="right" position="2196,880" size="280,62" font="Regular;40" foregroundColor="#ffd187" backgroundColor="#402e31" noWrap="1" />
+  <widget transparent="0" position="1678,942" size="510,62" font="Regular;36" name="column3" zPosition="2" foregroundColor="#edf4ff" valign="center" halign="left" backgroundColor="#261e23" noWrap="1" />
+  <widget name="infoinfos" transparent="0" zPosition="2" valign="center" halign="right" position="2196,942" size="280,62" font="Regular;40" foregroundColor="#ffd187" backgroundColor="#261e23" noWrap="1" />
+  <widget transparent="0" position="1678,1004" size="510,62" font="Regular;36" name="column4" zPosition="2" foregroundColor="#edf4ff" valign="center" halign="left" backgroundColor="#402e31" noWrap="1" />
+  <widget name="infologo" transparent="0" zPosition="2" valign="center" halign="right" position="2196,1004" size="280,62" font="Regular;40" foregroundColor="#ffd187" backgroundColor="#402e31" noWrap="1" />
+  <widget transparent="0" position="1678,1066" size="510,62" font="Regular;36" name="column5" zPosition="2" foregroundColor="#edf4ff" valign="center" halign="left" backgroundColor="#261e23" noWrap="1" />
+  <widget name="infocasts" transparent="0" zPosition="2" valign="center" halign="right" position="2196,1066" size="280,62" font="Regular;40" foregroundColor="#ffd187" backgroundColor="#261e23" noWrap="1" />
+  <widget transparent="0" position="1678,1128" size="510,62" font="Regular;36" name="column6" zPosition="2" foregroundColor="#ffd187" valign="center" halign="left" backgroundColor="#402e31" noWrap="1" />
+  <widget name="downloadcount" transparent="0" zPosition="2" valign="center" halign="right" position="2196,1128" size="280,62" font="Regular;40" foregroundColor="#ffd187" backgroundColor="#402e31" noWrap="1" />
+  <widget name="Picture" transparent="1" zPosition="5" alphatest="blend" position="1916,270" size="312,468" />
+  <widget name="Picture2" transparent="1" zPosition="1" alphatest="blend" pixmap="{2}/pic/cinema-art.png" scale="1" position="1752,270" size="640,464" />
+  <eLabel position="1652,756" size="840,490" backgroundColor="#261e23" zPosition="-1" />
+  <eLabel position="1652,756" size="840,62" backgroundColor="#402e31" zPosition="0" />
+  <eLabel position="1652,818" size="840,62" backgroundColor="#261e23" zPosition="0" />
+  <eLabel position="1652,880" size="840,62" backgroundColor="#402e31" zPosition="0" />
+  <eLabel position="1652,942" size="840,62" backgroundColor="#261e23" zPosition="0" />
+  <eLabel position="1652,1004" size="840,62" backgroundColor="#402e31" zPosition="0" />
+  <eLabel position="1652,1066" size="840,62" backgroundColor="#261e23" zPosition="0" />
+  <eLabel position="1652,1128" size="840,62" backgroundColor="#402e31" zPosition="0" />
+  <widget name="inventory_note" position="1652,1190" size="840,56" font="Regular;30" halign="center" valign="center" zPosition="2" transparent="0" backgroundColor="#261e23" foregroundColor="#ffd187" noWrap="1" />
+</screen>

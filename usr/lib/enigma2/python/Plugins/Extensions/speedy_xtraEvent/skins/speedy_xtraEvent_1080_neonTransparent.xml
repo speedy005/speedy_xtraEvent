@@ -1,0 +1,45 @@
+<screen name="speedy_xtraEvent" position="0,0" size="1920,1080" title="speedy_xtraEvent 8.6" flags="wfNoBorder" backgroundColor="transparent" transparent="1">
+  <ePixmap position="0,0" size="1920,1080" zPosition="-2" pixmap="{2}/pic/neon.png" scale="1" alphatest="blend" />
+  <widget source="Title" transparent="1" zPosition="2" foregroundColor="#ffffff" backgroundColor="#0c1b35" halign="left" valign="center" render="Label" position="158,42" size="1113,72" font="Regular;44" />
+  <widget name="testver" position="1278,48" size="165,60" font="Regular;32" halign="right" valign="center" transparent="1" foregroundColor="#47fff1" noWrap="1" zPosition="2" backgroundColor="#0c1b35" />
+  <widget source="global.CurrentTime" transparent="1" zPosition="2" foregroundColor="#ffffff" backgroundColor="#0c1b35" halign="left" valign="center" render="Label" position="1608,46" size="189,63" font="Regular;34">
+    <convert type="ClockToText">Default</convert>
+  </widget>
+  <widget name="int_statu" transparent="1" alphatest="blend" zPosition="2" position="1810,51" size="54,54" />
+  <widget name="key_red" transparent="1" zPosition="2" foregroundColor="#ffffff" backgroundColor="#0c1b35" halign="center" valign="center" noWrap="1" position="123,962" size="354,66" font="Regular;26" />
+  <widget name="key_green" transparent="1" zPosition="2" foregroundColor="#ffffff" backgroundColor="#0c1b35" halign="center" valign="center" noWrap="1" position="582,962" size="354,66" font="Regular;26" />
+  <widget name="key_yellow" transparent="1" zPosition="2" foregroundColor="#ffffff" backgroundColor="#0c1b35" halign="center" valign="center" noWrap="1" position="1041,962" size="354,66" font="Regular;26" />
+  <widget name="key_blue" transparent="1" zPosition="2" foregroundColor="#ffffff" backgroundColor="#0c1b35" halign="center" valign="center" noWrap="1" position="1500,962" size="354,66" font="Regular;26" />
+  <widget name="HelpWindow" conditional="HelpWindow" position="2,2" size="2,2" transparent="1" />
+  <widget name="config" transparent="0" zPosition="2" foregroundColor="#edf4ff" backgroundColor="#0c1b35" backgroundColorSelected="#155777" foregroundColorSelected="#ffffff" scrollbarMode="showOnDemand" valign="center" itemHeight="50" scrollbarWidth="6" position="747,165" size="1110,750" font="Regular;27" valueFont="Regular;27" halign="left" />
+  <ePixmap position="216,468" size="306,222" zPosition="-2" pixmap="{2}/pic/neon-art.png" scale="1" alphatest="blend" />
+  <widget name="art_title" position="63,165" size="327,48" font="Regular;26" halign="left" valign="center" noWrap="1" foregroundColor="#47fff1" transparent="0" zPosition="2" backgroundColor="#123453" />
+  <widget name="art_page" position="392,165" size="120,48" font="Regular;21" halign="center" valign="center" noWrap="1" foregroundColor="#ced8ef" transparent="0" zPosition="2" backgroundColor="#123453" />
+  <widget name="art_total" position="514,165" size="165,48" font="Regular;27" halign="right" valign="center" noWrap="1" foregroundColor="#47fff1" transparent="0" zPosition="2" backgroundColor="#123453" />
+  <widget name="art_name0" position="72,216" size="432,35" font="Regular;24" halign="left" valign="center" noWrap="1" foregroundColor="#edf4ff" transparent="0" zPosition="2" backgroundColor="#0c1b35" />
+  <widget name="art_count0" position="510,216" size="164,35" font="Regular;26" halign="right" valign="center" noWrap="1" foregroundColor="#47fff1" transparent="0" zPosition="2" backgroundColor="#0c1b35" />
+  <widget name="art_name1" position="72,251" size="432,34" font="Regular;24" halign="left" valign="center" noWrap="1" foregroundColor="#edf4ff" transparent="0" zPosition="2" backgroundColor="#123453" />
+  <widget name="art_count1" position="510,251" size="164,34" font="Regular;26" halign="right" valign="center" noWrap="1" foregroundColor="#47fff1" transparent="0" zPosition="2" backgroundColor="#123453" />
+  <widget name="art_name2" position="72,285" size="432,34" font="Regular;24" halign="left" valign="center" noWrap="1" foregroundColor="#edf4ff" transparent="0" zPosition="2" backgroundColor="#0c1b35" />
+  <widget name="art_count2" position="510,285" size="164,34" font="Regular;26" halign="right" valign="center" noWrap="1" foregroundColor="#47fff1" transparent="0" zPosition="2" backgroundColor="#0c1b35" />
+  <widget name="art_name3" position="72,319" size="432,35" font="Regular;24" halign="left" valign="center" noWrap="1" foregroundColor="#edf4ff" transparent="0" zPosition="2" backgroundColor="#123453" />
+  <widget name="art_count3" position="510,319" size="164,35" font="Regular;26" halign="right" valign="center" noWrap="1" foregroundColor="#47fff1" transparent="0" zPosition="2" backgroundColor="#123453" />
+  <widget name="art_name4" position="72,354" size="432,35" font="Regular;24" halign="left" valign="center" noWrap="1" foregroundColor="#edf4ff" transparent="0" zPosition="2" backgroundColor="#0c1b35" />
+  <widget name="art_count4" position="510,354" size="164,35" font="Regular;26" halign="right" valign="center" noWrap="1" foregroundColor="#47fff1" transparent="0" zPosition="2" backgroundColor="#0c1b35" />
+  <widget name="art_name5" position="72,389" size="432,34" font="Regular;24" halign="left" valign="center" noWrap="1" foregroundColor="#edf4ff" transparent="0" zPosition="2" backgroundColor="#123453" />
+  <widget name="art_count5" position="510,389" size="164,34" font="Regular;26" halign="right" valign="center" noWrap="1" foregroundColor="#47fff1" transparent="0" zPosition="2" backgroundColor="#123453" />
+  <widget name="art_name6" position="72,423" size="432,34" font="Regular;24" halign="left" valign="center" noWrap="1" foregroundColor="#edf4ff" transparent="0" zPosition="2" backgroundColor="#0c1b35" />
+  <widget name="art_count6" position="510,423" size="164,34" font="Regular;26" halign="right" valign="center" noWrap="1" foregroundColor="#47fff1" transparent="0" zPosition="2" backgroundColor="#0c1b35" />
+  <widget name="inventory_note" transparent="0" zPosition="2" foregroundColor="#47fff1" backgroundColor="#0c1b35" valign="center" position="54,706" size="630,42" font="Regular;22" halign="center" noWrap="1" />
+  <widget name="info" transparent="1" zPosition="2" foregroundColor="#edf4ff" backgroundColor="#0c1b35" halign="left" valign="center" position="54,750" size="630,45" font="Regular;24" />
+  <widget source="help" transparent="1" zPosition="2" foregroundColor="#cad7ec" backgroundColor="#0c1b35" halign="left" valign="top" render="Label" position="54,796" size="630,118" font="Regular;22" />
+  <eLabel position="54,165" size="630,292" backgroundColor="#0c1b35" zPosition="-1" />
+  <eLabel position="54,165" size="630,48" backgroundColor="#123453" zPosition="0" />
+  <eLabel position="54,216" size="630,35" backgroundColor="#0c1b35" zPosition="0" />
+  <eLabel position="54,251" size="630,34" backgroundColor="#123453" zPosition="0" />
+  <eLabel position="54,285" size="630,34" backgroundColor="#0c1b35" zPosition="0" />
+  <eLabel position="54,319" size="630,35" backgroundColor="#123453" zPosition="0" />
+  <eLabel position="54,354" size="630,35" backgroundColor="#0c1b35" zPosition="0" />
+  <eLabel position="54,389" size="630,34" backgroundColor="#123453" zPosition="0" />
+  <eLabel position="54,423" size="630,34" backgroundColor="#0c1b35" zPosition="0" />
+</screen>

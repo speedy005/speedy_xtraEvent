@@ -1,0 +1,18 @@
+<screen name="speedy_xtraEventBouquets" position="0,0" size="1920,1080" title="speedy_xtraEvent 8.6" backgroundColor="transparent" transparent="1" flags="wfNoBorder">
+  <ePixmap position="0,0" size="1920,1080" zPosition="-2" pixmap="{2}/pic/cinema.png" scale="1" alphatest="blend" />
+  <widget source="Title" transparent="1" zPosition="2" foregroundColor="#ffffff" backgroundColor="#261e23" halign="left" valign="center" render="Label" position="158,46" size="1113,72" font="Regular;48" />
+  <widget name="testver" transparent="1" zPosition="2" foregroundColor="#ffd187" backgroundColor="#261e23" halign="right" valign="center" position="1278,52" size="165,60" font="Regular;32" />
+  <widget source="global.CurrentTime" transparent="1" zPosition="2" foregroundColor="#ffffff" backgroundColor="#261e23" halign="left" valign="center" render="Label" position="1608,51" size="189,63" font="Regular;34">
+    <convert type="ClockToText">Default</convert>
+  </widget>
+  <widget name="key_red" transparent="1" zPosition="2" foregroundColor="#ffffff" backgroundColor="#261e23" halign="center" valign="center" noWrap="1" position="123,969" size="354,66" font="Regular;26" />
+  <widget name="key_green" transparent="1" zPosition="2" foregroundColor="#ffffff" backgroundColor="#261e23" halign="center" valign="center" noWrap="1" position="582,969" size="354,66" font="Regular;26" />
+  <widget name="key_yellow" transparent="1" zPosition="2" foregroundColor="#ffffff" backgroundColor="#261e23" halign="center" valign="center" noWrap="1" position="1041,969" size="354,66" font="Regular;26" />
+  <widget name="key_blue" transparent="1" zPosition="2" foregroundColor="#ffffff" backgroundColor="#261e23" halign="center" valign="center" noWrap="1" position="1500,969" size="354,66" font="Regular;26" />
+  <widget name="list" transparent="0" zPosition="2" foregroundColor="#ffffff" backgroundColor="#261e23" backgroundColorSelected="#824329" foregroundColorSelected="#ffffff" scrollbarMode="showOnDemand" itemHeight="63" position="60,202" size="1110,732" />
+  <ePixmap position="1338,214" size="432,314" zPosition="-2" pixmap="{2}/pic/cinema-art.png" scale="1" alphatest="blend" />
+  <widget name="status" transparent="1" zPosition="2" valign="center" position="1239,540" size="630,75" font="Regular;32" foregroundColor="#ffd187" halign="left" backgroundColor="#261e23" />
+  <widget name="info" transparent="1" zPosition="2" valign="center" position="1239,618" size="630,158" font="Regular;27" foregroundColor="#edf4ff" backgroundColor="#261e23" halign="left" />
+  <eLabel position="1239,780" size="630,154" zPosition="-1" backgroundColor="#261e23" />
+  <widget name="statussearchold" transparent="1" zPosition="2" foregroundColor="#ffd187" backgroundColor="#261e23" halign="center" valign="center" position="1252,780" size="603,154" font="Regular;27" />
+</screen>

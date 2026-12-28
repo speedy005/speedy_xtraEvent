@@ -1,16 +1,18 @@
-<screen name="speedy_xtraEventBouquets" position="0,0" size="1280,720" title="speedy_xtraEvent 8.2" backgroundColor="#00000000" transparent="0" flags="wfNoBorder">
-  <ePixmap pixmap="{2}/pic/speedy_xtra_hd3.png" zPosition="-2" scale="1" alphatest="blend" position="0,0" size="1280,720" />
-  <widget source="Title" transparent="1" zPosition="2" foregroundColor="#c5c5c5" backgroundColor="#23262e" render="Label" valign="center" halign="left" position="42,32" size="625,40" font="Regular;25" />
-  <widget name="testver" transparent="1" zPosition="2" foregroundColor="#f1f5fb" backgroundColor="{0}" halign="right" valign="center" position="670,32" size="112,40" font="Regular;22" />
-  <widget source="global.CurrentTime" transparent="1" zPosition="2" render="Label" valign="center" halign="left" position="842,34" size="350,36" font="Regular;22">
+<screen name="speedy_xtraEventBouquets" position="0,0" size="1280,720" title="speedy_xtraEvent 8.6" backgroundColor="#0011142a" transparent="0" flags="wfNoBorder">
+  <ePixmap position="0,0" size="1280,720" zPosition="-2" pixmap="{2}/pic/studio.png" scale="1" alphatest="blend" />
+  <widget source="Title" transparent="1" zPosition="2" foregroundColor="#ffffff" backgroundColor="#222342" halign="left" valign="center" render="Label" position="105,18" size="742,48" font="Regular;29" />
+  <widget name="testver" transparent="1" zPosition="2" foregroundColor="#b9b0ff" backgroundColor="#222342" halign="right" valign="center" position="852,22" size="110,40" font="Regular;21" />
+  <widget source="global.CurrentTime" transparent="1" zPosition="2" foregroundColor="#ffffff" backgroundColor="#222342" halign="left" valign="center" render="Label" position="1072,21" size="126,42" font="Regular;23">
     <convert type="ClockToText">Default</convert>
   </widget>
-  <widget name="key_red" transparent="1" zPosition="2" foregroundColor="#f1f5fb" backgroundColor="#23262e" halign="center" valign="center" noWrap="1" position="40,636" size="157,36" font="Regular;17" />
-  <widget name="key_green" transparent="1" zPosition="2" foregroundColor="#f1f5fb" backgroundColor="#23262e" halign="center" valign="center" noWrap="1" position="201,636" size="121,36" font="Regular;17" />
-  <widget name="key_yellow" transparent="1" zPosition="2" foregroundColor="#f1f5fb" backgroundColor="#23262e" halign="center" valign="center" noWrap="1" position="326,636" size="215,36" font="Regular;17" />
-  <widget name="key_blue" transparent="1" zPosition="2" foregroundColor="#f1f5fb" backgroundColor="#23262e" halign="center" valign="center" noWrap="1" position="545,636" size="239,36" font="Regular;17" />
-  <widget name="list" transparent="1" zPosition="2" foregroundColor="#c5c5c5" backgroundColor="#23262e" backgroundColorSelected="#0d71aa" foregroundColorSelected="#ffffff" scrollbarMode="showOnDemand" itemHeight="42" position="42,96" size="740,514" />
-  <widget name="status" transparent="1" zPosition="2" foregroundColor="#f1f5fb" backgroundColor="#23262e" valign="center" position="840,298" size="400,44" font="Regular;20" />
-  <widget name="info" transparent="1" zPosition="2" foregroundColor="#f1f5fb" backgroundColor="#23262e" halign="left" valign="top" position="840,346" size="400,146" font="Regular;19" />
-  <widget name="statussearchold" transparent="1" zPosition="2" foregroundColor="#f1f5fb" backgroundColor="#3a3998" halign="center" valign="center" position="840,498" size="400,112" font="Regular;20" />
+  <widget name="key_red" transparent="1" zPosition="2" foregroundColor="#ffffff" backgroundColor="#222342" halign="center" valign="center" noWrap="1" position="82,89" size="236,44" font="Regular;17" />
+  <widget name="key_green" transparent="1" zPosition="2" foregroundColor="#ffffff" backgroundColor="#222342" halign="center" valign="center" noWrap="1" position="388,89" size="236,44" font="Regular;17" />
+  <widget name="key_yellow" transparent="1" zPosition="2" foregroundColor="#ffffff" backgroundColor="#222342" halign="center" valign="center" noWrap="1" position="694,89" size="236,44" font="Regular;17" />
+  <widget name="key_blue" transparent="1" zPosition="2" foregroundColor="#ffffff" backgroundColor="#222342" halign="center" valign="center" noWrap="1" position="1000,89" size="236,44" font="Regular;17" />
+  <widget name="list" transparent="0" zPosition="2" foregroundColor="#ffffff" backgroundColor="#222342" backgroundColorSelected="#514c92" foregroundColorSelected="#ffffff" scrollbarMode="showOnDemand" itemHeight="42" position="42,161" size="740,500" />
+  <ePixmap position="890,169" size="288,209" zPosition="-2" pixmap="{2}/pic/studio-art.png" scale="1" alphatest="blend" />
+  <widget name="status" transparent="1" zPosition="2" valign="center" position="824,386" size="420,50" font="Regular;21" foregroundColor="#b9b0ff" halign="left" backgroundColor="#222342" />
+  <widget name="info" transparent="1" zPosition="2" valign="center" position="824,438" size="420,105" font="Regular;18" foregroundColor="#edf4ff" backgroundColor="#222342" halign="left" />
+  <eLabel position="824,546" size="420,115" zPosition="-1" backgroundColor="#222342" />
+  <widget name="statussearchold" transparent="1" zPosition="2" foregroundColor="#b9b0ff" backgroundColor="#222342" halign="center" valign="center" position="833,546" size="402,115" font="Regular;18" />
 </screen>

@@ -163,8 +163,23 @@ def px(value):
     return int(round(value * tier() / 720.0))
 
 
+def placeholder():
+    style = config.plugins.speedy_xtraEvent.skinSelect.value
+    name = {'skin_2': 'studio', 'neon': 'neon', 'cinema': 'cinema'}.get(style, 'atlas')
+    return resource('pic/%s-art.png' % name)
+
+
+def palette():
+    return {
+        'skin_2': ('#222342', '#b9b0ff', '#514c92'),
+        'neon': ('#0c1b35', '#47fff1', '#155777'),
+        'cinema': ('#261e23', '#ffd187', '#824329'),
+    }.get(config.plugins.speedy_xtraEvent.skinSelect.value, ('#10263c', '#47e4c5', '#235985'))
+
+
 def layout(module, kind):
-    style = '_2' if config.plugins.speedy_xtraEvent.skinSelect.value == 'skin_2' else ''
+    style = {'skin_2': '_2', 'neon': '_neon', 'cinema': '_cinema'}.get(
+        config.plugins.speedy_xtraEvent.skinSelect.value, '')
     key = '%s_%d%s' % (kind, tier(), style)
     from .online_update import installed
     # Keep the bundled fallback title in sync without changing user skins.
@@ -184,25 +199,41 @@ def preview(owner, mode, filename, manual=False):
     index = config.plugins.speedy_xtraEvent.imgNmbr.value if manual else None
     def read():
         source = read_image(filename)
-        info = ''
-        if manual and source:
-            from PIL import Image
+        info, dimensions = '', None
+        if source:
+            try:
+                from PIL import Image
+                with Image.open(image_name(source)) as im:
+                    dimensions = im.size
+            except (ImportError, OSError, ValueError):
+                pass
+        if manual and dimensions:
             stem = os.path.basename(filename).rsplit("-", 1)[0] + "-"
-            total = sum(1 for name in os.listdir(os.path.dirname(filename)) if name.startswith(stem))
-            with Image.open(image_name(source)) as im:
-                info = "{}/{} - {} KB - {}".format(index, total, source[0][2] // 1024, im.size)
-        return source, info
+            with os.scandir(os.path.dirname(filename)) as entries:
+                total = sum(1 for entry in entries if entry.name.startswith(stem))
+            info = "{}/{} - {} KB - {}".format(index, total, source[0][2] // 1024, dimensions)
+        return source, info, dimensions
     def display(result):
         if not getattr(owner, '_speedy_mail', None):
             return
-        source, info = result or (None, '')
+        source, info, dimensions = result or (None, '', None)
         if manual:
             owner['info'].setText(info)
-        _show_preview(owner, mode, filename, manual, source)
+        _show_preview(owner, mode, filename, manual, source, dimensions)
     defer(owner._preview_job, read, display)
 
 
-def _show_preview(owner, mode, filename, manual, source):
+def _fit_preview(box, dimensions):
+    x, y, width, height = box
+    iw, ih = dimensions
+    if min(width, height, iw, ih) <= 0:
+        raise ValueError('Invalid image dimensions')
+    w = max(1, min(width, height * iw // ih))
+    h = max(1, min(height, width * ih // iw))
+    return x + (width - w) // 2, y + (height - h) // 2, w, h
+
+
+def _show_preview(owner, mode, filename, manual, source, dimensions):
     from enigma import ePoint, eSize, loadPNG, loadJPG
     widget = owner['Picture']
     instance = widget.instance
@@ -217,12 +248,30 @@ def _show_preview(owner, mode, filename, manual, source):
         widget.hide()
         owner['Picture2'].show()
         return
-    w, h = {'poster': (180, 270), 'banner': (390, 78),
-            'logo': (320, 160)}.get(mode.rstrip('s'), (360, 204))
-    x, y = 1040 - w // 2, (456 if manual else 452) - h // 2
+    # Remember the original skin bounds before the first resize.
+    placeholder = owner['Picture2'].instance
+    if placeholder is None:
+        return
+    if getattr(owner, '_preview_instance', None) is not instance:
+        bounds = []
+        for item in (instance, placeholder):
+            pos, size = item.position(), item.size()
+            bounds.append((pos.x(), pos.y(), size.width(), size.height()))
+        left, top = min(b[0] for b in bounds), min(b[1] for b in bounds)
+        owner._preview_box = (left, top, max(b[0]+b[2] for b in bounds)-left,
+                              max(b[1]+b[3] for b in bounds)-top)
+        owner._preview_instance = instance
+    if not dimensions:
+        try:
+            size = image.size()
+            dimensions = size.width(), size.height()
+        except (AttributeError, TypeError):
+            dimensions = {'poster': (2, 3), 'banner': (5, 1),
+                          'logo': (2, 1)}.get(mode.rstrip('s'), (16, 9))
+    x, y, w, h = _fit_preview(owner._preview_box, dimensions)
     instance.setScale(1)
-    instance.resize(eSize(px(w), px(h)))
-    instance.move(ePoint(px(x), px(y)))
+    instance.resize(eSize(w, h))
+    instance.move(ePoint(x, y))
     instance.setPixmap(image)
     owner['Picture2'].hide()
     widget.show()
@@ -411,7 +460,7 @@ def defer(owner, work, done, network=False):
     from enigma import eTimer
     cancel_task(owner)
     result = {}
-    if not (_network if network else _inventory if isinstance(owner, ImageStats) else _reads).submit((work, result)):
+    if not (_network if network else _reads).submit((work, result)):
         done(None)
         return
     timer = eTimer()
@@ -517,16 +566,19 @@ class NetworkStatus(object):
 
 
 def check_connection(owner, offline_text):
-    def check():
-        online()
-        return True
     def display(ok):
-        if ok:
-            owner['int_statu'].setText("☻")
-        else:
-            owner['int_statu'].hide()
+        icon = owner['int_statu']
+        if ok is None or icon.instance is None:
+            return
+        image = _signal_image(ok)
+        if image is not None:
+            icon.instance.setScale(1)
+            icon.instance.setPixmap(image)
+            icon.show()
+        if not ok:
             owner['status'].setText(offline_text)
-    defer(owner, check, display, True)
+    owner['int_statu'].hide()
+    defer(owner, _probe_connection, display, True)
 
 
 def save_json(path, data):
@@ -540,15 +592,63 @@ def save_json(path, data):
             os.unlink(scratch)
 
 
+# Bound retention to small, flat metadata records. Never share mutable values.
+_metadata = OrderedDict()
+_lookup = OrderedDict()
+_cache_lock = threading.Lock()
+
+
+def _signature(st):
+    return st.st_dev, st.st_ino, st.st_size, st.st_mtime_ns, st.st_ctime_ns
+
+
+def _remember(cache, key, value, limit):
+    with _cache_lock:
+        cache[key] = value
+        cache.move_to_end(key)
+        if len(cache) > limit:
+            cache.popitem(last=False)
+
+
+def load_metadata(path):
+    stamp = _signature(os.stat(path))
+    with _cache_lock:
+        hit = _metadata.get(path)
+        if hit and hit[0] == stamp:
+            _metadata.move_to_end(path)
+            return hit[1].copy()
+    with open(path, 'rb') as stream:
+        data = json.load(stream)
+        if (stamp[2] <= 16384 and isinstance(data, dict) and len(data) <= 96 and
+                all(not isinstance(v, (list, dict)) for v in data.values()) and
+                _signature(os.fstat(stream.fileno())) == stamp):
+            _remember(_metadata, path, (stamp, data.copy()), 32)
+    return data
+
+
 def json_data(path):
     try:
-        with open(path, 'rb') as stream:
-            data = json.load(stream)
+        data = load_metadata(path)
         if isinstance(data, dict):
             return data
     except (IOError, OSError, ValueError, TypeError):
         pass
     return {}
+
+
+def cast_files(folder):
+    key = folder, None
+    stamp = _signature(os.stat(folder))
+    with _cache_lock:
+        hit = _lookup.get(key)
+    if hit and hit[0] == stamp and time.monotonic() < hit[1]:
+        return hit[2]
+    with os.scandir(folder) as entries:
+        files = tuple(sorted(entry.name for entry in entries
+                             if entry.name.lower().endswith(('.jpg', '.jpeg', '.png'))))
+    if len(files) <= 32:
+        _remember(_lookup, key, (stamp, time.monotonic()+1, files), 128)
+    return files
 
 
 def existing_image(path, ignore_case=False):
@@ -557,9 +657,22 @@ def existing_image(path, ignore_case=False):
     if ignore_case:
         folder, name = os.path.split(path)
         try:
-            matches = [f for f in os.listdir(folder) if f.lower() == name.lower()]
-            if len(matches) == 1:
-                return os.path.join(folder, matches[0])
+            key = folder, name.lower()
+            stamp = _signature(os.stat(folder))
+            with _cache_lock:
+                hit = _lookup.get(key)
+            if hit and hit[0] == stamp and time.monotonic() < hit[1]:
+                return hit[2]
+            match = None
+            with os.scandir(folder) as entries:
+                for entry in entries:
+                    if entry.name.lower() == key[1]:
+                        if match is not None:
+                            match = None
+                            break
+                        match = entry.path
+            _remember(_lookup, key, (stamp, time.monotonic()+1, match), 128)
+            return match
         except (OSError, UnicodeError):
             pass
     return None
@@ -567,6 +680,14 @@ def existing_image(path, ignore_case=False):
 
 def read_image(path, ignore_case=False, previous=None):
     """Snapshot a complete file off the GUI thread, including on slow mounts."""
+    if previous and path and path == previous[0]:
+        try:
+            st = os.stat(path)
+            key = (path, st.st_ino, st.st_size, st.st_mtime_ns, st.st_dev, st.st_ctime_ns)
+            if stat.S_ISREG(st.st_mode) and previous == key:
+                return key, None
+        except OSError:
+            pass
     path = existing_image(path, ignore_case)
     if not path:
         return None
@@ -575,7 +696,7 @@ def read_image(path, ignore_case=False, previous=None):
             st = os.fstat(stream.fileno())
             if not stat.S_ISREG(st.st_mode) or not st.st_size:
                 return None
-            key = (path, st.st_ino, st.st_size, getattr(st, "st_mtime_ns", st.st_mtime))
+            key = (path, st.st_ino, st.st_size, st.st_mtime_ns, st.st_dev, st.st_ctime_ns)
             if previous == key:
                 return key, None
             # Keep the native decoder and original image dimensions. On
@@ -778,15 +899,17 @@ def images_changed():
 def _art_root(base):
     if not base or not os.path.isabs(base) or '..' in base.split(os.sep):
         return None
-    root = os.path.join(os.path.normpath(base), NAME)
-    if os.path.realpath(root) != root or not os.path.isdir(root):
+    # Resolve receiver aliases such as /hdd only for the selected volume.
+    # Never follow a link at the cache root or inside it.
+    base = os.path.normpath(base)
+    resolved = os.path.realpath(base)
+    for path in (base, resolved):
+        if os.path.commonpath([path, _USB]) == _USB and not os.path.ismount(_USB):
+            return None
+    root = os.path.join(resolved, NAME)
+    if os.path.islink(root) or not os.path.isdir(root) or os.path.ismount(root):
         return None
-    # Read-only inventory does not require a writable cache. Keep write guards separate.
-    if not os.path.isabs(base) or os.path.ismount(root):
-        return None
-    if os.stat(root).st_dev != os.stat(base).st_dev:
-        return None
-    if os.path.commonpath([root, _USB]) == _USB and not os.path.ismount(_USB):
+    if os.stat(root).st_dev != os.stat(resolved).st_dev:
         return None
     return root
 
@@ -815,50 +938,171 @@ def _artwork(root, cancelled, folders=None, metadata=None):
             for entry in entries:
                 if cancelled.is_set():
                     return
-                if entry.is_symlink():
+                try:
+                    if entry.is_symlink():
+                        continue
+                    if entry.is_dir(follow_symlinks=False):
+                        if folder != root or folders is None or entry.name in folders:
+                            stack.append(entry.path)
+                    elif (metadata is not None and rel in ('infos', 'infosomdb', 'infoselcinema')
+                          and entry.name.lower().endswith(('.json', '.txt', '.info'))
+                          and entry.is_file(follow_symlinks=False) and entry.stat(follow_symlinks=False).st_size):
+                        metadata['infos'] += 1
+                    elif (folders is None or folder != root) and entry.name.lower().endswith(_ART_EXT):
+                        if entry.is_file(follow_symlinks=False) and entry.stat(follow_symlinks=False).st_size:
+                            yield rel, entry.path
+                except OSError as error:
+                    if not isinstance(error, FileNotFoundError):
+                        diagnose('cleanup skipped entry errno=%s' % error.errno)
                     continue
-                if entry.is_dir(follow_symlinks=False):
-                    if folder != root or folders is None or entry.name in folders:
-                        stack.append(entry.path)
-                elif (metadata is not None and rel in ('infos', 'infosomdb', 'infoselcinema')
-                      and entry.name.lower().endswith(('.json', '.txt', '.info'))
-                      and entry.is_file(follow_symlinks=False) and entry.stat(follow_symlinks=False).st_size):
-                    metadata['infos'] += 1
-                elif (folders is None or folder != root) and entry.name.lower().endswith(_ART_EXT):
-                    if entry.is_file(follow_symlinks=False) and entry.stat(follow_symlinks=False).st_size:
-                        yield rel, entry.path
+
+
+# Only the single inventory worker accesses this cache. Store directory
+# summaries, never a list of the individual image filenames.
+_verified = OrderedDict()
+_extra_verified = OrderedDict()
+_INFO_DIRS = ('infos', 'infosomdb', 'infoselcinema')
+
+
+def _scan_error(state, error, top):
+    if not hasattr(state, 'bad_folders'):
+        state.bad_folders = set()
+    state.bad_folders.add(top)
+    state.errors = getattr(state, 'errors', 0) + 1
+    if state.errors <= 3:
+        diagnose('inventory skipped entry errno=%s' % error.errno)
 
 
 def _count_images(base, cancelled, metadata=None):
+    from collections import deque
     root = _art_root(base)
     if root is None:
         return None
+    device = os.stat(root).st_dev
     totals, details = {}, {}
-    for rel, path in _artwork(root, cancelled, metadata=metadata):
+    order = {name: index for index, name in enumerate(_ART_DIRS)}
+    todo = deque([root])
+    extras = deque()
+    external = {}
+    quick = getattr(cancelled, 'quick', False)
+    total = 0
+    while todo or extras:
+        if not todo:
+            todo, extras = extras, todo
+        if cancelled.is_set():
+            return None
+        folder = todo.popleft()
+        rel = os.path.relpath(folder, root)
         top = rel.split(os.sep, 1)[0]
-        totals[top] = totals.get(top, 0) + int(path is not None)
-        if path and rel != top:
-            details[rel] = details.get(rel, 0) + 1
+        if rel in order:
+            totals.setdefault(top, 0)
+        images = infos = 0
+        children = []
+        before = getattr(cancelled, 'errors', 0)
+        try:
+            st = os.lstat(folder)
+            if not stat.S_ISDIR(st.st_mode) or st.st_dev != device or os.path.realpath(folder) != folder:
+                continue
+            signature = (device, st.st_ino, st.st_mtime_ns, st.st_ctime_ns)
+            # Extra providers may hold tens of thousands of nested folders.
+            # Give our own counters priority, then reuse verified subtrees.
+            foreign = folder != root and top not in order and top not in _INFO_DIRS
+            if foreign and rel == top:
+                item = _extra_verified.get(folder)
+                if item and item[0] == signature and time.monotonic() < item[1]:
+                    if item[2]:
+                        totals[top] = item[2]
+                        total += item[2]
+                    details.update(item[3])
+                    continue
+                if quick:
+                    continue
+                external[top] = (folder, signature, {})
+            cached = _verified.get(folder)
+            if cached and cached[0] == signature and time.monotonic() < cached[1]:
+                images, infos, children = cached[2:]
+            else:
+                is_info = rel in _INFO_DIRS
+                with os.scandir(folder) as entries:
+                    for entry in entries:
+                        if cancelled.is_set():
+                            return None
+                        try:
+                            if entry.is_dir(follow_symlinks=False):
+                                children.append(entry.path)
+                                continue
+                            name = entry.name.lower()
+                            art = name.endswith(_ART_EXT)
+                            if not art and not (is_info and name.endswith(('.json', '.txt', '.info'))):
+                                continue
+                            if not entry.is_file(follow_symlinks=False):
+                                continue
+                            if not quick and not entry.stat(follow_symlinks=False).st_size:
+                                continue
+                            if art:
+                                images += 1
+                            else:
+                                infos += 1
+                            if quick and (images + infos) % 256 == 0:
+                                snapshot = dict(totals)
+                                snapshot[top] = totals.get(top, 0) + images
+                                snapshot['infos'] = metadata['infos'] + infos
+                                cancelled.snapshot = total + images, snapshot
+                        except FileNotFoundError:
+                            continue
+                        except OSError as error:
+                            _scan_error(cancelled, error, top)
+                if (not foreign and not quick and before == getattr(cancelled, 'errors', 0)
+                        and len(children) < 2048):
+                    _verified[folder] = (signature, time.monotonic()+120, images, infos, children)
+                    if len(_verified) > 4096:
+                        _verified.popitem(last=False)
+        except OSError as error:
+            if folder == root:
+                raise
+            _scan_error(cancelled, error, top)
+        if folder == root:
+            priority = []
+            for child in children:
+                name = os.path.basename(child)
+                if name in order or name in _INFO_DIRS:
+                    priority.append(child)
+                else:
+                    extras.append(child)
+            children = sorted(priority, key=lambda path: order.get(os.path.basename(path), 99))
+        todo.extend(children)
+        if metadata is not None:
+            metadata['infos'] += infos
+        if images:
+            totals[top] = totals.get(top, 0) + images
+            if rel != top:
+                details[rel] = images
+                if top in external:
+                    external[top][2][rel] = images
+            total += images
+        if quick:
+            cancelled.snapshot = total, dict(totals, infos=metadata['infos'])
     if cancelled.is_set():
         return None
-    order = {name: index for index, name in enumerate(_ART_DIRS)}
+    for name, (directory, signature, nested) in external.items():
+        if name not in getattr(cancelled, 'bad_folders', ()) and len(nested) <= 25000:
+            _extra_verified[directory] = (signature, time.monotonic()+300, totals.get(name, 0), nested)
+            while len(_extra_verified) > 64 or sum(len(item[3]) for item in _extra_verified.values()) > 30000:
+                _extra_verified.popitem(last=False)
     rows = sorted(totals.items(), key=lambda item: (order.get(item[0], 99), item[0].casefold()))
-    return rows, sorted(details.items()), sum(totals.values())
+    return rows, sorted(details.items()), total
 
 
 def _art_pages(rows):
     # Bound text by conservative glyph widths. Continue long paths on later lines.
-    import unicodedata
     pages, page = [], []
     for path, number in rows:
         lines, text, units = [], '', 0
         for char in path:
             if not char.isprintable() or char == '\\':
                 char = ' '
-            width = 1 if char.isascii() and char.islower() else 2
-            if char in 'mw' or unicodedata.east_asian_width(char) in ('W', 'F'):
-                width = 2
-            if units + width > 28:
+            width = 1 if 'a' <= char <= 'z' and char not in 'mw' else 2
+            if units + width > 25:
                 lines.append(text)
                 units, text = 0, ''
             text += char
@@ -883,14 +1127,100 @@ def captions(language):
     return strings.get(language, strings['en'])
 
 
+def diagnose(message):
+    """Bounded test log, no programme names, keys or configuration values."""
+    try:
+        fd = os.open('/tmp/sxe83-diagnostic.log', os.O_APPEND | os.O_CREAT |
+                     os.O_WRONLY | os.O_NOFOLLOW | os.O_NONBLOCK, 0o600)
+        try:
+            st = os.fstat(fd)
+            if stat.S_ISREG(st.st_mode) and st.st_uid == os.geteuid() and st.st_nlink == 1:
+                if st.st_size > 65536:
+                    os.ftruncate(fd, 0)
+                os.write(fd, ('%s %s\n' % (time.strftime('%H:%M:%S'), message)).encode('utf-8'))
+        finally:
+            os.close(fd)
+    except OSError:
+        pass
+
+
+# GUI owns the current request. The worker only receives plain data. A switch
+# between screens must not discard a large USB traversal halfway through.
+_current_inventory = None
+
+
+def _inventory_scan(base, state, tag):
+    diagnose(tag + ' worker start')
+    start = time.monotonic()
+    try:
+        # Directory entries are usually available long before all the inodes
+        # on removable media. Publish tentative counts, then verify sizes.
+        state.quick = True
+        preview = _scan_pages(base, state)
+        if not preview or state.is_set():
+            diagnose(tag + ' storage unavailable or cancelled')
+            return None
+        state.preview = preview
+        diagnose('%s preview=%d elapsed=%.2f' % (tag, preview[0], time.monotonic()-start))
+        state.quick = False
+        state.errors = 0
+        state.bad_folders = set()
+        result = _scan_pages(base, state)
+        state.finished = time.monotonic()
+        diagnose(tag + (' verified=%d elapsed=%.2f' % (result[0], state.finished-start)
+                        if result else ' cancelled or unavailable'))
+        return result
+    except Exception as error:
+        diagnose(tag + ' worker error=' + type(error).__name__)
+        raise
+
+
+def _inventory_request(base, tag):
+    global _current_inventory
+    if _current_inventory:
+        state, box = _current_inventory
+        if state.base == base:
+            if 'value' not in box:
+                return state, box
+            if (box['value'] and state.revision is _art_revision and
+                    time.monotonic() - state.finished < 3):
+                return state, box
+        else:
+            state.set()
+    state = threading.Event()
+    state.base = base
+    state.revision = _art_revision
+    state.errors = 0
+    state.preview = None
+    state.snapshot = (0, {})
+    box = {}
+    _current_inventory = state, box
+    if not _inventory.submit((partial(_inventory_scan, base, state, tag), box)):
+        box['value'] = None
+    return state, box
+
+
+def format_count(value, language):
+    if value == '' or value == '-':
+        return value
+    separator = {'en': ',', 'ar': '٬', 'fr': ' ', 'pl': ' ', 'ru': ' '}.get(language, '.')
+    return format(int(value), ',d').replace(',', separator)
+
+
 class ImageStats(object):
     def __init__(self, screen, language, download=False):
         from Components.Label import Label
         from enigma import eTimer
+        self.language = language
         self.text = captions(language)
+        screen["inventory_note"] = Label("")
         self.screen = screen
         self.visible = self.closed = self.detail = False
         self.download = download
+        self.pending = None
+        self.partial = False
+        self.bad_folders = set()
+        self.tag = "download" if download else "main"
         self.until = 0
         self.page = 0
         self.data = None
@@ -916,7 +1246,8 @@ class ImageStats(object):
             return
         self.visible = True
         self.revision = None
-        self.timer.start(1000 if self.download else 1500, False)
+        diagnose(self.tag + " show")
+        self.timer.start(500, False)
         self.tick()
 
     def tick(self):
@@ -925,17 +1256,29 @@ class ImageStats(object):
         now = time.monotonic()
         if self.download:
             self.screen.refresh_elapsed(now)
-        if getattr(self, '_speedy_task', None):
-            if now - self.started > 15 and self.data is None:
-                self.data = '-'
-                self.paint()
-            if now - self.started > 60:
-                self.cancelled.set()
-                cancel_task(self)
-                self.revision = None
-            return
-            return
         base = config.plugins.speedy_xtraEvent.loc.value
+        if self.pending is not None:
+            if self.base != base:
+                self.cancel_scan()
+            elif 'value' in self.pending:
+                result = self.pending['value']
+                self.pending = None
+                try:
+                    self.done(result)
+                    diagnose(self.tag + ' GUI painted total=%s' % self.data)
+                except Exception as error:
+                    self.revision = None
+                    diagnose(self.tag + ' GUI error=' + type(error).__name__)
+                return
+            else:
+                if self.cancelled.preview and not self.preview_seen and not isinstance(self.data, int):
+                    self.preview_seen = True
+                    self.partial = True
+                    self.data, self.pages, self.counts = self.cancelled.preview
+                    self.paint()
+                elif self.data is None and self.cancelled.snapshot is not self.last_snapshot:
+                    self.show_counts(self.cancelled.snapshot)
+                return
         if self.revision is _art_revision and self.base == base and now < self.until:
             return
         if getattr(self, 'base', None) != base:
@@ -943,11 +1286,26 @@ class ImageStats(object):
             self.detail = False
             self.pages = ([[]], [[]])
             self.paint()
-        self.started = now
         self.base = base
-        self.revision = _art_revision
-        self.cancelled = threading.Event()
-        defer(self, partial(_scan_pages, base, self.cancelled), self.done)
+        self.preview_seen = False
+        self.last_snapshot = None
+        self.cancelled, self.pending = _inventory_request(base, self.tag)
+        self.revision = self.cancelled.revision
+        if self.data is None:
+            self.show_counts(self.cancelled.snapshot)
+
+    def cancel_scan(self):
+        # Detach the GUI. A background scan has no references to this screen.
+        self.pending = None
+
+    def show_counts(self, snapshot):
+        self.last_snapshot = snapshot
+        total, counts = snapshot
+        self.partial = True
+        self.data, self.counts = total, counts
+        self.pages = (_art_pages([(k, counts.get(k, 0)) for k in _ART_DIRS]), [[]])
+        self.paint()
+        self.data = None
 
     def done(self, result):
         if not self.visible:
@@ -955,12 +1313,15 @@ class ImageStats(object):
         if self.base != config.plugins.speedy_xtraEvent.loc.value:
             self.revision = None
             return
-        self.until = time.monotonic() + ((3 if self.download else 30) if result else 5)
+        self.until = time.monotonic() + (30 if result else 5)
+        was_partial = self.partial or bool(self.bad_folders)
+        self.partial = False
+        self.bad_folders = getattr(self.cancelled, 'bad_folders', set()) if result else set()
         if result is None:
             self.data, self.pages = '-', ([[]], [[]])
         else:
             self.data, pages, self.counts = result
-            if pages == self.pages and self.data == getattr(self, 'painted', None) and not self.download:
+            if not self.bad_folders and not was_partial and pages == self.pages and self.data == getattr(self, 'painted', None) and not self.download:
                 return
             self.pages = pages
         if not self.pages[1][0]:
@@ -969,27 +1330,41 @@ class ImageStats(object):
 
     def paint(self):
         self.painted = self.data
+        categories = ('poster', 'backdrop', 'banner', 'infos', 'logo', 'casts')
+        valid = isinstance(self.data, int)
+        failures = self.bad_folders
         if self.download:
-            valid = isinstance(self.data, int)
+            failures = failures.intersection(categories + ('infosomdb', 'infoselcinema'))
+        if self.data == '-':
+            note = 'art_error'
+        elif self.partial or not valid:
+            note = 'counting'
+        elif failures:
+            note = 'incomplete'
+        else:
+            note = 'files_note' if self.download else 'images_note'
+        self.screen['inventory_note'].setText(self.text[note])
+        if self.download:
             counts = self.counts if valid else {}
-            for key in ('poster', 'backdrop', 'banner', 'infos', 'logo', 'casts'):
-                self.screen['info' + key].setText(str(counts.get(key, 0)) if valid else
-                                                 ('…' if self.data is None else '-'))
-            total = sum(counts.get(k, 0) for k in ('poster','backdrop','banner','infos','logo','casts'))
-            self.screen['downloadcount'].setText(str(total) if valid else ('…' if self.data is None else '-'))
+            total = 0
+            for key in categories:
+                value = counts.get(key, 0)
+                total += value
+                self.screen['info' + key].setText(format_count(value, self.language) if valid else '-')
+            self.screen['downloadcount'].setText(format_count(total, self.language) if valid else '-')
             return
         pages = self.pages[int(self.detail)]
         self.page %= len(pages)
         rows = pages[self.page]
         self.screen['art_title'].setText(self.text['art_details' if self.detail else 'art_total'])
-        self.screen['art_total'].setText('' if self.detail else ('…' if self.data is None else str(self.data)))
+        self.screen['art_total'].setText('' if self.detail else (format_count(self.data, self.language) if valid else '-'))
         self.screen['art_page'].setText('%d/%d' % (self.page + 1, len(pages)) if len(pages) > 1 else '')
         for i in range(7):
             label, value = rows[i] if i < len(rows) else ('', '')
             if not self.detail and label in ('poster', 'backdrop', 'banner', 'logo', 'casts'):
                 label = self.text['columns'][('poster','backdrop','banner','infos','logo','casts').index(label)]
             self.screen['art_name%d' % i].setText(label)
-            self.screen['art_count%d' % i].setText(value)
+            self.screen['art_count%d' % i].setText(format_count(value, self.language))
         self.turn.stop()
         if len(pages) > 1 and self.visible:
             self.turn.start(6000, True)
@@ -1006,10 +1381,9 @@ class ImageStats(object):
 
     def hide(self):
         self.visible = False
-        self.cancelled.set()
+        self.cancel_scan()
         self.timer.stop()
         self.turn.stop()
-        cancel_task(self)
 
     def close(self):
         self.closed = True
@@ -1022,8 +1396,14 @@ class ImageStats(object):
 
 def _scan_pages(base, cancelled):
     metadata = {"infos": 0}
-    result = _count_images(base, cancelled, metadata)
+    try:
+        result = _count_images(base, cancelled, metadata)
+    except OSError as error:
+        diagnose('inventory errno=%s' % error.errno)
+        return None
     if result is None or cancelled.is_set():
+        if not cancelled.is_set():
+            log('/tmp/speedy_xtraEvent/renderer.log', 'Inventory unavailable: check cache directory and mount')
         return None
     rows, details, total = result
     counts = dict(rows)
@@ -1031,7 +1411,7 @@ def _scan_pages(base, cancelled):
     return total, (_art_pages(rows), _art_pages(details)), counts
 
 
-def _clean_artwork(root, folders, broken):
+def _clean_artwork(root, folders, broken, automatic=False):
     if not storage_ready(root) or os.path.normpath(cache()) != os.path.normpath(root):
         return None
     if broken:
@@ -1040,6 +1420,8 @@ def _clean_artwork(root, folders, broken):
     try:
         for folder, path in _artwork(os.path.normpath(root), threading.Event(), folders):
             if not path or folder.split(os.sep, 1)[0] not in folders:
+                continue
+            if automatic and (folder not in folders or not path.endswith('.jpg')):
                 continue
             before = os.lstat(path)
             if not stat.S_ISREG(before.st_mode) or before.st_nlink != 1:
@@ -1065,7 +1447,7 @@ def _clean_artwork(root, folders, broken):
 
 
 def request_cleanup(owner, root, folders=_ART_DIRS, broken=False):
-    from Screens.MessageBox import MessageBox
+    from .dialogs import MessageBox
     stats = owner._art_stats
     if getattr(stats, 'cleaning', False):
         return

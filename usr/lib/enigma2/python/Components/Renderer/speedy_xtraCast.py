@@ -169,7 +169,7 @@ class speedy_xtraCast(_sxe.RenderJobs, Renderer):
 
                 number = self.castNamenumber
                 def find():
-                    files = sorted(n for n in os.listdir(castsFolder) if n.lower().endswith(('.jpg', '.jpeg', '.png')))
+                    files = _sxe.cast_files(castsFolder)
                     if -len(files) <= number < len(files):
                         cf = files[number]
                         return cf, _sxe.read_image(os.path.join(castsFolder, cf))

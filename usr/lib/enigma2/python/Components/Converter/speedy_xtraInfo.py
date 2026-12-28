@@ -1563,9 +1563,10 @@ class speedy_xtraInfo(Converter, object):
             logout(data="target json path error: {}".format(str(e)))
             target_json_path = ""
 
+        has_target = bool(target_json_path and os.path.exists(target_json_path))
         # ElCinema can perform two HTTP requests. Never fetch from getText().
         if (provider == "elcinema" and elcinema_provider_enabled() and contains_arabic_text(evntNm)
-                and not (target_json_path and os.path.exists(target_json_path))):
+                and not has_target):
             def fetch_elcinema():
                 result = ensure_elcinema_info_for_title(
                     evntNm, speedy_xtrapath, os.path.join(dir_path, "elcinema"))
@@ -1585,7 +1586,7 @@ class speedy_xtraInfo(Converter, object):
         logout(data="selected info target json: {}".format(target_json_path))
 
         need_download = False
-        if target_json_path and os.path.exists(target_json_path):
+        if has_target:
             logout(data="selected provider json already exists")
         else:
             if provider == "elcinema":

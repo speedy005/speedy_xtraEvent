@@ -1,0 +1,25 @@
+<screen name="speedy_xtraEventManualSearch" position="0,0" size="1280,720" title="speedy_xtraEvent 8.6" backgroundColor="transparent" transparent="1" flags="wfNoBorder">
+  <ePixmap position="0,0" size="1280,720" zPosition="-2" pixmap="{2}/pic/cinema.png" scale="1" alphatest="blend" />
+  <widget source="Title" transparent="1" zPosition="2" foregroundColor="#ffffff" backgroundColor="#261e23" halign="left" valign="center" render="Label" position="105,31" size="742,48" font="Regular;32" />
+  <widget name="testver" transparent="1" zPosition="2" foregroundColor="#ffd187" backgroundColor="#261e23" halign="right" valign="center" position="852,35" size="110,40" font="Regular;21" />
+  <widget source="global.CurrentTime" transparent="1" zPosition="2" foregroundColor="#ffffff" backgroundColor="#261e23" halign="left" valign="center" render="Label" position="1072,34" size="126,42" font="Regular;23">
+    <convert type="ClockToText">Default</convert>
+  </widget>
+  <widget name="int_statu" transparent="1" alphatest="blend" zPosition="2" position="1207,37" size="36,36" />
+  <widget source="key_red" transparent="1" zPosition="2" foregroundColor="#ffffff" backgroundColor="#261e23" halign="center" render="Label" valign="center" noWrap="1" position="82,646" size="236,44" font="Regular;17" />
+  <widget source="key_green" transparent="1" zPosition="2" foregroundColor="#ffffff" backgroundColor="#261e23" halign="center" render="Label" valign="center" noWrap="1" position="388,646" size="236,44" font="Regular;17" />
+  <widget source="key_yellow" transparent="1" zPosition="2" foregroundColor="#ffffff" backgroundColor="#261e23" halign="center" render="Label" valign="center" noWrap="1" position="694,646" size="236,44" font="Regular;17" />
+  <widget source="key_blue" transparent="1" zPosition="2" foregroundColor="#ffffff" backgroundColor="#261e23" halign="center" render="Label" valign="center" noWrap="1" position="1000,646" size="236,44" font="Regular;17" />
+  <widget name="HelpWindow" conditional="HelpWindow" position="1,1" size="1,1" transparent="1" />
+  <widget name="config" transparent="0" zPosition="2" foregroundColor="#edf4ff" backgroundColor="#261e23" backgroundColorSelected="#824329" foregroundColorSelected="#ffffff" scrollbarMode="showOnDemand" valign="center" itemHeight="33" scrollbarWidth="6" position="40,181" size="740,365" font="Regular;18" valueFont="Regular;18" halign="left" />
+  <widget name="progress" transparent="0" zPosition="2" foregroundColor="#ffd187" backgroundColor="#35445c" position="40,561" size="650,12" />
+  <widget position="695,555" size="85,24" zPosition="2" name="percent" font="Regular;17" foregroundColor="#ffd187" transparent="1" halign="right" valign="center" />
+  <eLabel position="40,557" size="650,1" zPosition="-1" backgroundColor="#df754f" />
+  <widget source="session.CurrentService" transparent="1" zPosition="2" backgroundColor="#261e23" valign="center" render="Label" position="40,135" size="740,42" font="Regular;20" foregroundColor="#ffd187" halign="left">
+    <convert type="ServiceName">Name</convert>
+  </widget>
+  <widget name="status" transparent="1" zPosition="2" foregroundColor="#edf4ff" backgroundColor="#261e23" valign="center" position="40,581" size="740,42" font="Regular;18" halign="left" />
+  <widget name="Picture" transparent="1" zPosition="5" alphatest="blend" position="904,135" size="264,396" />
+  <widget name="Picture2" transparent="1" zPosition="1" alphatest="blend" pixmap="{2}/pic/cinema-art.png" scale="1" position="860,205" size="352,255" />
+  <widget name="info" transparent="1" zPosition="2" foregroundColor="#ffd187" backgroundColor="#261e23" halign="center" valign="center" position="826,536" size="420,87" font="Regular;18" />
+</screen>

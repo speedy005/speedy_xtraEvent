@@ -1,1 +1,7 @@
-/usr/** -text
+# Auto detect text files and perform LF normalization
+* text=auto
+
+installer.sh text eol=lf
+qa/installer.in text eol=lf
+usr/** -text
+packages/** -text

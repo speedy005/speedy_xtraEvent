@@ -1,0 +1,71 @@
+name: Installer and release
+on:
+  pull_request:
+    branches: [master]
+  workflow_dispatch:
+    inputs:
+      publish_tag:
+        description: "Leave empty to test only. Enter the approved tag including v to publish."
+        type: string
+        required: false
+        default: ""
+permissions:
+  contents: read
+concurrency:
+  group: speedy-release-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: python3 -B qa/build.py
+      - run: python3 -B qa/build.py --check
+      - run: python3 -B qa/clean_install.py
+      - run: sudo apt-get update && sudo apt-get install -y python3-requests
+      - run: /usr/bin/python3 -B qa/upgrade.py
+      - run: cd packages && sha256sum -c SHA256SUMS.txt
+  release:
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/master' && inputs.publish_tag != ''
+    needs: verify
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - name: Generate the release installer and verify both archives
+        env:
+          TAG: ${{ inputs.publish_tag }}
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          v=$(cat usr/lib/enigma2/python/Plugins/Extensions/speedy_xtraEvent/version)
+          [[ "$v" =~ ^[0-9]+([.][0-9]+)+$ && "$TAG" == "v$v" ]]
+          test -z "$(git ls-remote --tags origin "refs/tags/$TAG")"
+          test "$(git ls-remote origin refs/heads/master | cut -f1)" = "$GITHUB_SHA"
+          python3 -B qa/build.py
+          python3 -B qa/build.py --check
+          python3 -B qa/clean_install.py
+          cmp installer.sh packages/installer.sh
+          (cd packages && sha256sum -c SHA256SUMS.txt)
+          assets=(packages/installer.sh packages/installer.sh.sha256 packages/SHA256SUMS.txt)
+          for kind in FULL Update; do
+            file="packages/speedy_xtraEvent-$v-$kind.zip"
+            assets+=("$file" "$file.sha256")
+          done
+          git add -- installer.sh "${assets[@]}"
+          if ! git diff --cached --quiet; then
+            git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m "Prepare $TAG installer and packages"
+          fi
+          git tag "$TAG"
+          git push --atomic origin HEAD:refs/heads/master "refs/tags/$TAG"
+          gh release create "$TAG" --verify-tag --draft --title "speedy_xtraEvent $v" --notes-file RELEASE-NOTES.md "${assets[@]}"
+          dir=$(mktemp -d)
+          gh release download "$TAG" --dir "$dir"
+          for file in "${assets[@]}"; do cmp "$file" "$dir/${file##*/}"; done
+          (cd "$dir" && sha256sum -c SHA256SUMS.txt)
+          gh release edit "$TAG" --draft=false --latest
+          test "$(gh api "repos/$GITHUB_REPOSITORY/releases/latest" --jq .tag_name)" = "$TAG"

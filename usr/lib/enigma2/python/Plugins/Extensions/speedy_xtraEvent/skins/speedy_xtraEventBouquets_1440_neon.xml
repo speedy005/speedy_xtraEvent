@@ -1,0 +1,18 @@
+<screen name="speedy_xtraEventBouquets" position="0,0" size="2560,1440" title="speedy_xtraEvent 8.6" backgroundColor="#00060b20" transparent="0" flags="wfNoBorder">
+  <ePixmap position="0,0" size="2560,1440" zPosition="-2" pixmap="{2}/pic/neon.png" scale="1" alphatest="blend" />
+  <widget source="Title" transparent="1" zPosition="2" foregroundColor="#ffffff" backgroundColor="#0c1b35" halign="left" valign="center" render="Label" position="210,56" size="1484,96" font="Regular;58" />
+  <widget name="testver" transparent="1" zPosition="2" foregroundColor="#47fff1" backgroundColor="#0c1b35" halign="right" valign="center" position="1704,64" size="220,80" font="Regular;42" />
+  <widget source="global.CurrentTime" transparent="1" zPosition="2" foregroundColor="#ffffff" backgroundColor="#0c1b35" halign="left" valign="center" render="Label" position="2144,62" size="252,84" font="Regular;46">
+    <convert type="ClockToText">Default</convert>
+  </widget>
+  <widget name="key_red" transparent="1" zPosition="2" foregroundColor="#ffffff" backgroundColor="#0c1b35" halign="center" valign="center" noWrap="1" position="164,1282" size="472,88" font="Regular;34" />
+  <widget name="key_green" transparent="1" zPosition="2" foregroundColor="#ffffff" backgroundColor="#0c1b35" halign="center" valign="center" noWrap="1" position="776,1282" size="472,88" font="Regular;34" />
+  <widget name="key_yellow" transparent="1" zPosition="2" foregroundColor="#ffffff" backgroundColor="#0c1b35" halign="center" valign="center" noWrap="1" position="1388,1282" size="472,88" font="Regular;34" />
+  <widget name="key_blue" transparent="1" zPosition="2" foregroundColor="#ffffff" backgroundColor="#0c1b35" halign="center" valign="center" noWrap="1" position="2000,1282" size="472,88" font="Regular;34" />
+  <widget name="list" transparent="0" zPosition="2" foregroundColor="#ffffff" backgroundColor="#0c1b35" backgroundColorSelected="#155777" foregroundColorSelected="#ffffff" scrollbarMode="showOnDemand" itemHeight="84" position="996,220" size="1480,1000" />
+  <ePixmap position="204,236" size="576,418" zPosition="-2" pixmap="{2}/pic/neon-art.png" scale="1" alphatest="blend" />
+  <widget name="status" transparent="1" zPosition="2" valign="center" position="72,670" size="840,100" font="Regular;42" foregroundColor="#47fff1" halign="left" backgroundColor="#0c1b35" />
+  <widget name="info" transparent="1" zPosition="2" valign="center" position="72,774" size="840,210" font="Regular;36" foregroundColor="#edf4ff" backgroundColor="#0c1b35" halign="left" />
+  <eLabel position="72,990" size="840,230" zPosition="-1" backgroundColor="#0c1b35" />
+  <widget name="statussearchold" transparent="1" zPosition="2" foregroundColor="#47fff1" backgroundColor="#0c1b35" halign="center" valign="center" position="90,990" size="804,230" font="Regular;36" />
+</screen>

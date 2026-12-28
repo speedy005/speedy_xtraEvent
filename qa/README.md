@@ -1,0 +1,24 @@
+# 8.6 · Testprotokoll und Paketbau
+
+Die Neuinstallation wird mit python3 -B qa/clean_install.py in einem temporären Verzeichnis ohne vorherige Plugin-Dateien getestet. Das Skript simuliert Gerätepfade, Paketquellen und GUI. Für die Hardwareprüfung einen leeren Testslot mit openATV verwenden und die Installationsanleitung in README.md befolgen.
+
+## Messung auf der Gigablue Quad 4K Pro mit openATV
+
+1. Unter Windows im Ordner qa die Datei receiver85.cmd mit der IP-Adresse als Argument starten. Sie führt über den vorhandenen SSH-Zugang das lesende Python-Skript im Arbeitsspeicher aus und schreibt die Messwerte auf D: neben das Skript. Keine Passwörter im Skript hinterlegen.
+2. Je eine Runde auf 8.4 und auf 8.5 und 8.6 mit gleichem Sender, Datenbestand und Bouquet durchführen. Jeweils 30 Sekunden Leerlauf, 30 Sekunden Hauptmenü mit Bildstatistik und 30 Sekunden manuelle Suche mit wechselnden Formaten messen. Danach bei freiem Receiver den Timer-Download bestätigen. Die GUI startet neu. Die SSH-Messung verfolgt den Prozesswechsel. Etwa 30 Sekunden nach dem GUI-Start sollte genau ein Hintergrundauftrag beginnen, sofern EPG und Speicher bereit sind. Einmal mit deaktiviertem Zeitplan und einmal mit aktivem Timer prüfen. Einen Abbruch separat testen.
+3. Das Protokoll receiver85.jsonl enthält die Version und je Sekunde Prozessnummer, Speicherbelegung in MiB, CPU in Prozent eines Kerns sowie gelesene und geschriebene Bytes des Prozesses. Die Daten betreffen den gesamten Enigma2-Prozess. Beim GUI-Neustart meldet waiting_for_gui eine Pause. new_process_baseline setzt die Zähler für den neuen Prozess zurück. Fehlt Enigma2 beim Start, bricht das Skript sofort ab, während der Messung wartet es bis zu 60 Sekunden. io_status=storage bedeutet verfügbare Speicherzähler. logical_only kennzeichnet logische Ein-/Ausgaben (rchar und wchar), unavailable fehlende Zähler. Fehlende Werte sind keine Nullen. Die I/O-Zähler trennen USB und interne Datenträger nicht. Die Messung startet keine Downloads und verändert keine Einstellungen.
+4. Alle vier Skins öffnen, insbesondere Neon Future mit linker Vorschau und Cinema Premium. In manueller Suche und Download zwischen Postern, Bannern und Hintergründen wechseln. Auf freie Statistik- und Bedienflächen, unverzerrte Bilder und Rückkehr zum Platzhalter achten.
+
+## Lokale Vergleichsmessungen
+
+qa/tests/performance85.py liefert unter Linux gemessene Medianwerte über fünf Wiederholungen. Die Metadatenprobe nutzt 3.000 Zugriffe auf dasselbe flache JSON mit 8.000 Zeichen Text. Der Dateinamentest wiederholt dieselbe Suche 24-mal in einem Verzeichnis mit 6.002 Einträgen. Der Rendertest prüft 4.000-mal dasselbe bereits angezeigte Bild. Der Spitzenwert von tracemalloc bezieht sich nur auf einen weiteren warmen Aufruf. Er enthält weder die bereits gefüllten Caches noch den Gesamtspeicher der GUI. Die begrenzten Caches belegen zusätzlichen Speicher, um wiederholte Arbeit zu vermeiden. Die Werte sind keine USB-, Netzwerk- oder Hardwaremessungen.
+
+Die Tests prüfen die Widgets, Timer, Dateizugriffe und beide Online-Updatewege. Die GitHub-Antworten einschließlich des CDN wurden simuliert. Die FULL-Archive für 8.4 und 8.5 in qa dienen als unveränderte Testgrundlage. Die Installationspakete für 8.6 liegen in packages.
+
+Zum Wiederholen im 8.6-Projekt unter Linux mit Python 3, requests und Pango zunächst python3 -B qa/build.py und bash qa/test.sh ausführen. Anschließend python3 -B qa/upgrade.py ausführen. Für den Leistungsvergleich im Unterordner qa/tests den Befehl python3 -B performance85.py verwenden.
+
+## Release-Vorbereitung
+
+Das aktuelle FULL der vertrauenswürdigen Ausgangsversion 8.4 bleibt im Ordner qa. Zusätzliche unterstützte Zwischenversionen dort als vollständige, geprüfte Archive ablegen. Die Plugin-Version und managed.sha256 vor dem Paketbau aktualisieren. Der Befehl `python3 -B qa/build.py` liest die Version direkt aus dem Plugin und erzeugt aus qa/installer.in sowohl installer.sh im Repository-Stamm als auch packages/installer.sh. Er erzeugt die Prüfsummen und prüft das Update gegen alle angegebenen Ausgangsversionen. Der Befehl `python3 -B qa/build.py --check` vergleicht die geprüften Ergebnisse mit den bereitgestellten Dateien.
+
+Der vorbereitete GitHub-Workflow testet Pull Requests auf master und manuell gestartete Läufe. Ein leeres Eingabefeld führt nur die Prüfungen aus. Der Veröffentlichungsteil setzt einen manuellen Start auf master und die ausdrückliche Eingabe des freigegebenen Tags voraus. Erst nach allen lokalen Prüfungen schreibt er den Installer und die zugehörigen Pakete, legt einen neuen Tag an und prüft die Anhänge im Entwurf vor der Veröffentlichung als Latest. Der Ablauf darf bestehende Tags nicht ersetzen. GitHub muss Schreibrechte für diesen Job erlauben. Die Datei wurde lokal vorbereitet und noch nicht auf GitHub ausgeführt. Manuell außerhalb des Workflows erstellte Releases werden davon nicht kontrolliert.

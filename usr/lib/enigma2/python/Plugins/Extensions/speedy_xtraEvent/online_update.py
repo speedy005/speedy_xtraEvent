@@ -32,7 +32,24 @@ STATE = os.path.join(STORE, 'state.json')
 MAX_ZIP = 12 * 1024 * 1024
 MAX_FILES = 32 * 1024 * 1024
 # A release cannot extend its own write permissions.
-PATH_HASH = '42050a1b8a19dd083c0e7f7537d678055e2379ed47e0debfb5cefb1f5f0b5b3a'
+PATH_HASH = '0e41b4693bce9929a7280308ef2d2d56f6093666926cd92bfb5100386befa721'
+
+
+# Exact, finite resource slots defined by this immutable updater. Releases
+# cannot add directories, executable modules or new names to this list.
+def _slots():
+    for slot in range(5, 9):
+        for screen in ('', 'Downloads', 'ManualSearch', 'Bouquets'):
+            for height in (720, 1080, 1440):
+                for suffix in ('', 'Transparent'):
+                    yield PLUGIN + 'skins/speedy_xtraEvent%s_%d_%d%s.xml' % (screen, height, slot, suffix)
+        for suffix in ('', '-art', '-logo', '-icons'):
+            yield PLUGIN + 'pic/skin%d%s.png' % (slot, suffix)
+    for lang in 'en de tr ru ar fr es it pt pl el'.split():
+        yield PLUGIN + 'labels-' + lang + '.json'
+
+
+SLOTS = frozenset(_slots())
 
 
 class UpdateError(Exception):
@@ -140,10 +157,56 @@ def installed():
     return value
 
 
+def _resource(name, data):
+    if name.endswith('.xml'):
+        import xml.etree.ElementTree as ET
+        require(len(data) <= 512 * 1024)
+        text = data.decode('utf-8')
+        require('<!' not in text and '<?' not in text and '\x00' not in text)
+        screen = ET.fromstring(text)
+        require(screen.tag == 'screen')
+        for node in screen.iter():
+            require(node.tag in ('screen', 'widget', 'eLabel', 'ePixmap', 'convert'))
+            require(node.get('render') in (None, 'Label'))
+            if node.tag == 'convert':
+                require(node.get('type') in ('ClockToText', 'ServiceName'))
+            for attr, value in node.attrib.items():
+                if 'pixmap' in attr.lower():
+                    require(re.match(r'^\{2\}/pic/[a-zA-Z0-9_-]+[.]png\Z', value))
+    elif name.endswith('.png'):
+        import struct
+        import zlib
+        require(data.startswith(b'\x89PNG\r\n\x1a\n'))
+        offset, pixels, end = 8, False, False
+        while offset < len(data):
+            require(offset + 12 <= len(data) and not end)
+            size, kind = struct.unpack_from('>I4s', data, offset)
+            stop = offset + 8 + size
+            require(stop + 4 <= len(data))
+            crc = struct.unpack_from('>I', data, stop)[0]
+            require(crc == (zlib.crc32(data[offset + 4:stop]) & 0xffffffff), 'checksum')
+            if offset == 8:
+                require(kind == b'IHDR' and size == 13)
+                w, h = struct.unpack_from('>II', data, offset + 8)
+                require(0 < w <= 4096 and 0 < h <= 4096)
+            else:
+                require(kind != b'IHDR')
+            pixels = pixels or (kind == b'IDAT' and size > 0)
+            end = kind == b'IEND' and size == 0
+            offset = stop + 4
+        require(pixels and end)
+    else:
+        require(name.endswith('.json') and len(data) <= 256 * 1024)
+        labels = json.loads(data.decode('utf-8'))
+        require(isinstance(labels, dict) and labels and
+                all(isinstance(value, type(u'')) for value in labels.values()))
+
+
 def _manifest(blob):
+    require(len(blob) <= 65536)
     entries = json.loads(blob.decode('ascii'))
     require(isinstance(entries, dict))
-    require(sha(('\n'.join(sorted(entries)) + '\n').encode('ascii')) == PATH_HASH)
+    require(sha(('\n'.join(sorted(set(entries) - SLOTS)) + '\n').encode('ascii')) == PATH_HASH)
     require(all(re.match(r'^[0-9a-f]{64}\Z', val) for val in entries.values()))
     return entries
 
@@ -180,7 +243,7 @@ def _local():
 
 def _unpack(data, old, release):
     require(len(data) == release['size'] and sha(data) == release['digest'], 'checksum')
-    names = set(BASE + n for n in old if n not in FIXED)
+    names = set(BASE + n for n in (set(old) | SLOTS) if n not in FIXED)
     result = old.copy()
     with zipfile.ZipFile(io.BytesIO(data)) as archive:
         found = set(archive.namelist())
@@ -197,6 +260,15 @@ def _unpack(data, old, release):
             require(len(content) == info.file_size)
             if name.endswith('.py'):
                 compile(content, name, 'exec', 0, True)
+            if name in SLOTS:
+                if name not in old:
+                    require(not os.path.lexists(_path(name)), 'modified')
+                try:
+                    _resource(name, content)
+                except UpdateError:
+                    raise
+                except Exception:
+                    raise UpdateError('invalid')
             result[name] = content
     require(result[VERSION].decode('ascii').strip() == release['version'])
     history = json.loads(result[PLUGIN + 'changelog.json'].decode('utf-8'))
@@ -204,6 +276,7 @@ def _unpack(data, old, release):
     require(all(v.strip() for v in history[release['version']].values()))
     _check_source(old, replacing)
     expected = _manifest(result[MANIFEST])
+    require(set(expected) == set(result) - {MANIFEST})
     differences = sorted(n for n, h in expected.items() if sha(result[n]) != h)
     if differences:
         raise UpdateError('target_hash', differences)
@@ -279,9 +352,10 @@ def _space(current, changed):
     info = os.statvfs(ROOT)
     block = max(info.f_frsize, 4096)
     require(all(os.stat(_path(k)).st_dev == os.stat(ROOT).st_dev for k in current))
-    need = sum(len(v) + block for v in current.values()) + max(len(v) for v in changed.values())
+    need = sum(len(v) + block for v in current.values())
+    need += sum(len(v) + block for v in changed.values())
     require(info.f_bavail * info.f_frsize > need + 4 * 1024 * 1024 and
-            (not info.f_files or info.f_favail > len(current) + 12), 'space')
+            (not info.f_files or info.f_favail > len(current) + len(changed) + 12), 'space')
 
 
 def _backup(old, new):
@@ -295,6 +369,14 @@ def _backup(old, new):
     ticket = dict(folder=os.path.basename(folder), manifest=sha(old[MANIFEST]),
                   before=dict((k, sha(v)) for k, v in old.items() if k != MANIFEST),
                   after=dict((k, sha(v)) for k, v in new.items()))
+    # Stage additions on the same filesystem before journalling. A hard
+    # link publishes a complete file exclusively, never replacing a collision.
+    ticket['created'] = {}
+    for key in sorted(set(new) - set(old)):
+        stage = os.path.join(folder, 'new-' + sha(key.encode('ascii')))
+        _write(stage, new[key])
+        os.chmod(stage, 0o644)
+        ticket['created'][key] = os.lstat(stage).st_ino
     require(_restore_data(ticket) == old, 'checksum')
     return ticket
 
@@ -309,7 +391,10 @@ def _restore_data(ticket):
     raw = get(MANIFEST)
     require(sha(raw) == ticket['manifest'], 'checksum')
     expected = _manifest(raw)
-    require(set(ticket['after']) == set(expected) | {MANIFEST})
+    prior = set(expected) | {MANIFEST}
+    after = set(ticket['after'])
+    require((prior ^ after) <= SLOTS and (prior <= after or after <= prior))
+    require(set(ticket.get('created', {})) == after - prior)
     # Legacy tickets were created only after full local manifest validation.
     before = ticket.get('before', expected)
     require(isinstance(before, dict) and set(before) == set(expected), 'checksum')
@@ -321,19 +406,73 @@ def _restore_data(ticket):
     return files
 
 
+def _stage(ticket, key):
+    return os.path.join(STORE, ticket['folder'], 'new-' + sha(key.encode('ascii')))
+
+
+def _create(ticket, key, data):
+    stage, path = _stage(ticket, key), _path(key)
+    require(_read(stage) == data and os.lstat(stage).st_ino == ticket['created'][key], 'modified')
+    os.link(stage, path)
+    os.unlink(stage)
+    _sync(os.path.dirname(path))
+    _sync(os.path.dirname(stage))
+
+
+def _remove(key, data):
+    require(key in SLOTS)
+    path = _path(key)
+    require(_read(path) == data, 'modified')
+    os.unlink(path)
+    _sync(os.path.dirname(path))
+
+
 def _recover(state):
     ticket = state.get('pending')
     if not ticket:
         return
     old = _restore_data(ticket)
-    # Refuse to overwrite any file not attributable to this transaction.
-    actual = dict((k, _read(_path(k))) for k in old)
-    for k in actual:
-        require(actual[k] == old[k] or sha(actual[k]) == ticket['after'][k], 'modified')
-    for k in sorted(old):
-        if actual[k] != old[k]:
-            require(k not in FIXED)
-            _write(_path(k), old[k], actual[k])
+    after = ticket['after']
+    actual = {}
+    for key in sorted(set(old) | set(after)):
+        path = _path(key)
+        if not os.path.lexists(path):
+            require(key in SLOTS and (key not in old or key not in after), 'modified')
+            continue
+        if key not in old:
+            # Leave unrelated files alone, even if a concurrent creator
+            # used identical bytes. Resolve an interrupted link/unlink pair.
+            if os.lstat(path).st_ino != ticket['created'][key]:
+                continue
+            stage = _stage(ticket, key)
+            if os.path.lexists(stage):
+                require(os.path.samefile(stage, path), 'modified')
+                os.unlink(stage)
+                _sync(os.path.dirname(stage))
+        elif key not in after:
+            # Recovery itself may have stopped between linking and unlinking.
+            stage = _stage(ticket, key)
+            if os.path.lexists(stage) and os.path.samefile(stage, path):
+                os.unlink(stage)
+                _sync(os.path.dirname(stage))
+        actual[key] = _read(path)
+        require(actual[key] == old.get(key) or sha(actual[key]) == after.get(key), 'modified')
+    for key in sorted(set(actual) - set(old)):
+        _remove(key, actual[key])
+    for key in sorted(old):
+        if key not in actual:
+            # Only an interrupted rollback can have removed a prior slot.
+            stage = _stage(ticket, key)
+            if not os.path.lexists(stage):
+                _write(stage, old[key])
+            require(_read(stage) == old[key], 'modified')
+            os.chmod(stage, 0o644)
+            os.link(stage, _path(key))
+            os.unlink(stage)
+            _sync(os.path.dirname(_path(key)))
+        elif actual[key] != old[key]:
+            require(key not in FIXED)
+            _write(_path(key), old[key], actual[key])
     require(_snapshot() == old, 'checksum')
     _save({'last': state.get('last')})
 
@@ -345,7 +484,12 @@ def recover():
 
 
 def _commit(old, new, last, rollback=False):
-    changed = dict((k, v) for k, v in new.items() if old[k] != v)
+    added, removed = set(new) - set(old), set(old) - set(new)
+    require((added | removed) <= SLOTS and (not added if rollback else not removed))
+    for k in added:
+        path = _path(k)
+        require(not os.path.lexists(path) and os.stat(os.path.dirname(path)).st_dev == os.stat(ROOT).st_dev, 'modified')
+    changed = dict((k, v) for k, v in new.items() if old.get(k) != v)
     require(changed and not set(changed).intersection(FIXED))
     if not rollback:
         _check_source(new)
@@ -353,11 +497,17 @@ def _commit(old, new, last, rollback=False):
     ticket = _backup(old, new)
     require(_snapshot() == old, 'modified')
     state = dict(last=last, pending=ticket)
+    require(len(json.dumps(state, sort_keys=True).encode('ascii')) <= 256000)
     _save(state)
     try:
         require(_state() == state, 'checksum')
         for name in sorted(changed, key=lambda n: (n == MANIFEST, n == VERSION, n)):
-            _write(_path(name), changed[name], old[name])
+            if name in added:
+                _create(ticket, name, changed[name])
+            else:
+                _write(_path(name), changed[name], old[name])
+        for name in sorted(removed):
+            _remove(name, old[name])
         # A rollback may restore locally edited files and the original manifest.
         require((_snapshot() if rollback else _local()) == new, 'checksum')
         _save({'last': None if rollback else ticket})
@@ -401,7 +551,7 @@ def rollback(confirmed):
         ticket = state.get('last')
         require(ticket and not state.get('pending'), 'recovery')
         old = _local()
-        require(all(sha(v) == ticket['after'][k] for k, v in old.items()), 'modified')
+        require(dict((k, sha(v)) for k, v in old.items()) == ticket['after'], 'modified')
         target = _restore_data(ticket)
         require(confirmed == target[VERSION].decode('ascii').strip(), 'modified')
         _commit(old, target, ticket, True)

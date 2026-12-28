@@ -11,7 +11,7 @@ except ImportError:
 from Components.ActionMap import ActionMap
 from Components.Label import Label
 from Components.ScrollLabel import ScrollLabel
-from Screens.MessageBox import MessageBox
+from .dialogs import MessageBox
 from Screens.Screen import Screen
 from enigma import eTimer, getDesktop
 from . import compat, online_update as engine
@@ -24,14 +24,16 @@ def layout(width):
     def widget(name, x, y, w, h, font, style=''):
         return ('<widget name="%s" position="%d,%d" size="%d,%d" font="Regular;%d" %s />'
                 % (name, size(x), size(y), size(w), size(h), size(font), style))
-    screen = '<screen name="SpeedyUpdate" position="center,center" size="%d,%d">' % (size(1000), size(580))
-    screen += widget('versions', 30, 18, 940, 46, 28, 'foregroundColor="#78e7d0" valign="center"')
-    screen += widget('status', 30, 72, 940, 74, 24)
-    screen += widget('notes', 30, 154, 940, 330, 22)
-    for i, (name, color) in enumerate((('exit', '842c32'), ('go', '176134'), ('back', '825a09'))):
+    screen = '<screen name="SpeedyXtraUpdate83" flags="wfNoBorder" position="center,center" size="%d,%d" backgroundColor="#101e30">' % (size(1000), size(580))
+    screen += '<eLabel position="0,0" size="%d,%d" backgroundColor="#69ffcf"/>' % (size(1000), size(4))
+    screen += widget('versions', 30, 18, 940, 46, 25, 'transparent="1" foregroundColor="#69ffcf" valign="center"')
+    screen += widget('status', 30, 72, 940, 74, 23, 'transparent="1" foregroundColor="#90ddff" valign="center"')
+    screen += widget('notes', 30, 154, 940, 330, 21, 'backgroundColor="#101e30" foregroundColor="#e5eefb"')
+    for i, (name, color) in enumerate((('exit', '65283d'), ('go', '125040'), ('back', '604919'))):
         screen += widget(name, 30 + 318*i, 506, 304, 52, 23,
                          'halign="center" valign="center" foregroundColor="#ffffff" backgroundColor="#%s"' % color)
-    return screen + '</screen>'
+    bg, accent, selection = compat.palette()
+    return (screen + '</screen>').replace('#101e30', bg).replace('#69ffcf', accent).replace('#90ddff', accent)
 
 
 def text(s):
@@ -44,6 +46,7 @@ class SpeedyUpdate(Screen):
     def __init__(self, session, language):
         self.skin = layout(getDesktop(0).size().width())
         Screen.__init__(self, session)
+        self.skinName = "SpeedyXtraUpdate83"
         with open(compat.resource('update.json'), 'rb') as f:
             languages = json.loads(f.read().decode('utf-8'))
         self.language = language if language in languages else 'en'
@@ -59,7 +62,7 @@ class SpeedyUpdate(Screen):
         self.queue = Queue()
         self.timer = eTimer()
         compat.bind_timer(self, self.timer, self.poll)
-        self['versions'] = Label(text(self.t['installed'] + u' ' + self.current))
+        self['versions'] = Label(text('speedy_xtraEvent    /    ' + self.t['installed'] + u' ' + self.current))
         self['status'] = Label('')
         self['notes'] = ScrollLabel('')
         for key, name in [('exit', 'exit'), ('go', 'check'), ('back', 'rollback')]:

@@ -9,7 +9,7 @@ from Screens.Screen import Screen
 from Components.Pixmap import Pixmap
 from Components.Label import Label
 from Components.ActionMap import ActionMap
-from Screens.MessageBox import MessageBox
+from .dialogs import MessageBox
 from Screens.Standby import TryQuitMainloop
 import Tools.Notifications
 import os
@@ -29,7 +29,7 @@ import requests
 import json
 
 from Components.ProgressBar import ProgressBar
-from Screens.ChoiceBox import ChoiceBox
+from .dialogs import ChoiceBox
 import shutil
 from .speedy_xtraSelectionList import speedy_xtraSelectionList, speedy_xtraSelectionEntryComponent
 from Plugins.Extensions.speedy_xtraEvent.skins import speedy_xtraSkins as _sxe_skins
@@ -265,23 +265,26 @@ except:
         pass
 
 desktop_size = getDesktop(0).size().width()
+_labels = _sxe.captions(lang)
 epgcache = eEPGCache.getInstance()
 logout(data="speedy_xtra 14")
 #config.plugins.speedy_xtraEvent.searchType.value(default ='multi')
 config.plugins.speedy_xtraEvent = ConfigSubsection()
 config.plugins.speedy_xtraEvent.onoff = ConfigYesNo(default = True)
-config.plugins.speedy_xtraEvent.skinSelect = ConfigSelection(default = "skin_1", choices = [("skin_1"), ("skin_2")])
+config.plugins.speedy_xtraEvent.skinSelect = ConfigSelection(default = "skin_1", choices = [
+    ("skin_1", "Original 1"), ("skin_2", "Original 2"),
+    ("neon", "Neon Future"), ("cinema", "Cinema Premium")])
 config.plugins.speedy_xtraEvent.skinSelectColor = ConfigSelection(default = "#3478c1", choices = [
-    ("#3478c1", "Blue"),
-    ("#4682B4","Steel Blue"),
-    ("#ea5b5b","Red"),
-    ("#8B0000","Dark Red"),
-    ("#8B4513","Saddle Brown"),
-    ("#008080","Teal"),
-    ("#4F4F4F","Gray31"),
-    ("#4f5b66","Space Gray"),
-    ("#008B8B","Dark Cyan"),
-    ("#2E8B57","SeaGreen"),
+    ("#3478c1", _labels["colors"][0]),
+    ("#4682B4", _labels["colors"][1]),
+    ("#ea5b5b", _labels["colors"][2]),
+    ("#8B0000", _labels["colors"][3]),
+    ("#8B4513", _labels["colors"][4]),
+    ("#008080", _labels["colors"][5]),
+    ("#4F4F4F", _labels["colors"][6]),
+    ("#4f5b66", _labels["colors"][7]),
+    ("#008B8B", _labels["colors"][8]),
+    ("#2E8B57", _labels["colors"][9]),
     ])
 config.plugins.speedy_xtraEvent.loc = ConfigDirectory(default='/media/usb/poster/')
 config.plugins.speedy_xtraEvent.searchMOD = ConfigSelection(default = lng.get(lang, '13'), choices = [(lng.get(lang, '13')), (lng.get(lang, '14')), (lng.get(lang, '14a'))])
@@ -289,9 +292,9 @@ config.plugins.speedy_xtraEvent.searchNUMBER = ConfigSelectionNumber(0, 999, 1, 
 # ------------------------------------------------- hier 50 next events downloaden , ca fuer 1 Tag
 # config.plugins.speedy_xtraEvent.timerMod = ConfigYesNo(default = False)
 config.plugins.speedy_xtraEvent.timerMod = ConfigSelection(default="-1", choices=[
-    ("-1", _("Disable")),
-    ("Period"),
-    ("Clock"),
+    ("-1", _labels['off']),
+    ("Period", _labels['period']),
+    ("Clock", _labels['clock']),
     ])
 
 logout(data="speedy_xtra 16")
@@ -423,9 +426,9 @@ config.plugins.speedy_xtraEvent.imdb_Poster_size = ConfigSelection(default="185"
     ("344", "344x510"),
     ("500", "500x750")])
 config.plugins.speedy_xtraEvent.PB = ConfigSelection(default="posters", choices = [
-    ("posters", "Poster"),
-    ("backdrops", "Backdrop"),
-    ("logos", "Logo")])
+    ("posters", _labels['columns'][0]),
+    ("backdrops", _labels['columns'][1]),
+    ("logos", _labels['columns'][4])])
 config.plugins.speedy_xtraEvent.srcs = ConfigSelection(default="TMDB", choices = [
     ('TMDB', 'TMDB'),
     ('TVDB', 'TVDB'),
@@ -435,11 +438,11 @@ config.plugins.speedy_xtraEvent.srcs = ConfigSelection(default="TMDB", choices =
     ('Google', 'Google')])
 config.plugins.speedy_xtraEvent.searchType = ConfigSelection(default="tv", choices = [
     ('tv', 'TV'),
-    ('movie', 'MOVIE'),
-    ('multi', 'MULTI')])
+    ('movie', _labels['movie']),
+    ('multi', _labels['multi'])])
 config.plugins.speedy_xtraEvent.FanartSearchType = ConfigSelection(default="tv", choices = [
     ('tv', 'TV'),
-    ('movies', 'MOVIE')])
+    ('movies', _labels['movie'])])
 config.plugins.speedy_xtraEvent.TVDB_Banner_Size = ConfigSelection(default="1", choices = [
     ("1", "758x140"),
     ("2", "379x70"),
@@ -527,7 +530,6 @@ class speedy_xtraEvent(Screen, ConfigListScreen):
         },-1)
 
         self.setTitle("speedy_xtraEvent")
-        self['status'] = Label()
         self['info'] = Label()
         self['testver'] = Label(version)
         self['int_statu'] = Pixmap()
@@ -610,30 +612,26 @@ class speedy_xtraEvent(Screen, ConfigListScreen):
         for x in self["config"].list:
             if len(x) > 1:
                 x[1].save()
-        on_color = "\\c0000??00"
-        off_color = "\\c00??0000"
+        words = self._art_stats.text
         list = []
 # CONFIGURATION____________________________________________________________________________________________________________
 
         if config.plugins.speedy_xtraEvent.onoff.value:
-            list.append(getConfigListEntry("{}◙ \\c00?????? {}".format(on_color, lng.get(lang, '0')), config.plugins.speedy_xtraEvent.onoff, _(lng.get(lang, '0'))))
-            list.append(getConfigListEntry("♥   {}".format(lng.get(lang, '1')), config.plugins.speedy_xtraEvent.cnfg, _(lng.get(lang, '2'))))
-            list.append(getConfigListEntry("Delete Files 3 Day old on", config.plugins.speedy_xtraEvent.deletFiles, _(lng.get(lang, '4'))))
-            list.append(getConfigListEntry("Logfiles on/off", config.plugins.speedy_xtraEvent.logFiles, _(lng.get(lang, '4'))))
+            list.append(getConfigListEntry(lng.get(lang, "0"), config.plugins.speedy_xtraEvent.onoff, lng.get(lang, "0")))
+            list.append(getConfigListEntry(lng.get(lang, '1'), config.plugins.speedy_xtraEvent.cnfg, _(lng.get(lang, '2'))))
+            list.append(getConfigListEntry(words['cleanup'], config.plugins.speedy_xtraEvent.deletFiles, words['cleanup']))
+            list.append(getConfigListEntry(words['logging'], config.plugins.speedy_xtraEvent.logFiles, words['logging']))
 
             list.append(getConfigListEntry(""))
             if config.plugins.speedy_xtraEvent.cnfg.value:
-                if config.plugins.speedy_xtraEvent.loc.value:
-                    list.append(getConfigListEntry("{}".format(lng.get(lang, '3')), config.plugins.speedy_xtraEvent.loc, _(lng.get(lang, '4'))))
-                else:
-                    list.append(getConfigListEntry("{}{}".format(off_color, lng.get(lang, '3')), config.plugins.speedy_xtraEvent.loc, _(lng.get(lang, '4'))))
+                list.append(getConfigListEntry(lng.get(lang, '3'), config.plugins.speedy_xtraEvent.loc, lng.get(lang, '4')))
                 list.append(getConfigListEntry(lng.get(lang, '5'), config.plugins.speedy_xtraEvent.skinSelect, _(lng.get(lang, '19'))))
                 if config.plugins.speedy_xtraEvent.skinSelect.value == 'skin_1':
                     list.append(getConfigListEntry("{}".format(lng.get(lang, '69')), config.plugins.speedy_xtraEvent.skinSelectColor, _(lng.get(lang, '19'))))
                 list.append(getConfigListEntry(lng.get(lang, '6'), config.plugins.speedy_xtraEvent.opt_Images, _(lng.get(lang, '7'))))
                 if config.plugins.speedy_xtraEvent.opt_Images.value:
                     list.append(getConfigListEntry(lng.get(lang, '7'), config.plugins.speedy_xtraEvent.cnfgSel, _(lng.get(lang, '21'))))
-                list.append(getConfigListEntry(lng.get(lang, '22'), config.plugins.speedy_xtraEvent.apis, _("...")))
+                list.append(getConfigListEntry(lng.get(lang, '22'), config.plugins.speedy_xtraEvent.apis, ''))
                 if config.plugins.speedy_xtraEvent.apis.value:
                     list.append(getConfigListEntry("    TMDB API", config.plugins.speedy_xtraEvent.tmdbAPI, _(lng.get(lang, '23'))))
                     list.append(getConfigListEntry("    TVDB API", config.plugins.speedy_xtraEvent.tvdbAPI, _(lng.get(lang, '23'))))
@@ -649,85 +647,85 @@ class speedy_xtraEvent(Screen, ConfigListScreen):
                     if config.plugins.speedy_xtraEvent.timerMod.value == "Period":
                         list.append(getConfigListEntry(lng.get(lang, '46'), config.plugins.speedy_xtraEvent.timerHour, _(lng.get(lang, '67'))))
                     elif config.plugins.speedy_xtraEvent.timerMod.value == "Clock":
-                        list.append(getConfigListEntry(lng.get(lang, '46'), config.plugins.speedy_xtraEvent.timerClock, _(lng.get(lang, '67'))))
+                        list.append(getConfigListEntry(words['clock'], config.plugins.speedy_xtraEvent.timerClock, words['clock']))
 
 
                 list.append(getConfigListEntry(""))
-            list.append(getConfigListEntry(" ▀ {}".format(lng.get(lang, '28'))))
+            list.append(getConfigListEntry(lng.get(lang, '28')))
             list.append(getConfigListEntry(""))
     # skip words
-            list.append(getConfigListEntry(self._art_stats.text['skip'], config.plugins.speedy_xtraEvent.skipSportEvents, _("Exclude predefined sport/live titles from download and display")))
+            list.append(getConfigListEntry(self._art_stats.text['skip'], config.plugins.speedy_xtraEvent.skipSportEvents, words['skip']))
     # poster__________________________________________________________________________________________________________________
-            list.append(getConfigListEntry("POSTER", config.plugins.speedy_xtraEvent.poster, _("...")))
+            list.append(getConfigListEntry(words['columns'][0], config.plugins.speedy_xtraEvent.poster, ''))
             if config.plugins.speedy_xtraEvent.poster.value == True:
-                list.append(getConfigListEntry('    ' + self._art_stats.text['demand'], config.plugins.speedy_xtraEvent.onDemandPosterDownload, _("Allow speedy_xtraPoster to fetch missing posters while rendering")))
+                list.append(getConfigListEntry('    ' + self._art_stats.text['demand'], config.plugins.speedy_xtraEvent.onDemandPosterDownload, words['on_demand']))
                 list.append(getConfigListEntry("    TMDB", config.plugins.speedy_xtraEvent.tmdb, _(" ")))
                 if config.plugins.speedy_xtraEvent.tmdb.value:
-                    list.append(getConfigListEntry("        Tmdb Poster {}".format(lng.get(lang, '49')), config.plugins.speedy_xtraEvent.TMDBpostersize, _(" ")))
+                    list.append(getConfigListEntry("        TMDB {} {}".format(words['columns'][0], lng.get(lang, '49')), config.plugins.speedy_xtraEvent.TMDBpostersize, _(" ")))
                     list.append(getConfigListEntry("        {}".format(lng.get(lang, '63')), config.plugins.speedy_xtraEvent.searchType, _(" ")))
                 list.append(getConfigListEntry("    TVDB", config.plugins.speedy_xtraEvent.tvdb, _(lng.get(lang, '29'))))
                 if config.plugins.speedy_xtraEvent.tvdb.value:
-                    list.append(getConfigListEntry("        Tvdb Poster {}".format(lng.get(lang, '49')), config.plugins.speedy_xtraEvent.TVDBpostersize, _(" ")))
+                    list.append(getConfigListEntry("        TVDB {} {}".format(words['columns'][0], lng.get(lang, '49')), config.plugins.speedy_xtraEvent.TVDBpostersize, _(" ")))
                 list.append(getConfigListEntry("    FANART", config.plugins.speedy_xtraEvent.fanart, _(lng.get(lang, '29'))))
                 if config.plugins.speedy_xtraEvent.fanart.value:
-                    list.append(getConfigListEntry("        Fanart Poster {}".format(lng.get(lang, '49')), config.plugins.speedy_xtraEvent.FANART_Poster_Resize, _(" ")))
-                list.append(getConfigListEntry("    MAZE(TV SHOWS)", config.plugins.speedy_xtraEvent.maze, _(" ")))
+                    list.append(getConfigListEntry("        FANART {} {}".format(words['columns'][0], lng.get(lang, '49')), config.plugins.speedy_xtraEvent.FANART_Poster_Resize, _(" ")))
+                list.append(getConfigListEntry("    TVmaze", config.plugins.speedy_xtraEvent.maze, _(" ")))
                 list.append(getConfigListEntry(""))
 
-            list.append(getConfigListEntry("BACKDROP", config.plugins.speedy_xtraEvent.backdrop, _(" ")))
+            list.append(getConfigListEntry(words['columns'][1], config.plugins.speedy_xtraEvent.backdrop, _(" ")))
             if config.plugins.speedy_xtraEvent.backdrop.value == True:
-                list.append(getConfigListEntry("    On-demand backdrop download", config.plugins.speedy_xtraEvent.onDemandBackdropDownload, _("Allow speedy_xtraBackdrop to fetch missing backdrops while rendering")))
+                list.append(getConfigListEntry('    ' + words['on_demand'], config.plugins.speedy_xtraEvent.onDemandBackdropDownload, words['on_demand']))
                 list.append(getConfigListEntry("    TMDB", config.plugins.speedy_xtraEvent.tmdb_backdrop, _(" ")))
                 if config.plugins.speedy_xtraEvent.tmdb_backdrop.value:
-                    list.append(getConfigListEntry("        Tmdb Backdrop {}".format(lng.get(lang, '49')), config.plugins.speedy_xtraEvent.TMDBbackdropsize, _(" ")))
+                    list.append(getConfigListEntry("        TMDB {} {}".format(words['columns'][1], lng.get(lang, '49')), config.plugins.speedy_xtraEvent.TMDBbackdropsize, _(" ")))
                     list.append(getConfigListEntry("        {}".format(lng.get(lang, '63')), config.plugins.speedy_xtraEvent.searchType, _(" ")))
                 list.append(getConfigListEntry("    TVDB", config.plugins.speedy_xtraEvent.tvdb_backdrop, _(" ")))
                 if config.plugins.speedy_xtraEvent.tvdb_backdrop.value:
-                    list.append(getConfigListEntry("        Tvdb Backdrop {}".format(lng.get(lang, '49')), config.plugins.speedy_xtraEvent.TVDBbackdropsize, _(" ")))
+                    list.append(getConfigListEntry("        TVDB {} {}".format(words['columns'][1], lng.get(lang, '49')), config.plugins.speedy_xtraEvent.TVDBbackdropsize, _(" ")))
                 list.append(getConfigListEntry("    FANART", config.plugins.speedy_xtraEvent.fanart_backdrop, _(" ")))
                 if config.plugins.speedy_xtraEvent.fanart_backdrop.value:
-                    list.append(getConfigListEntry("        Fanart Backdrop {}".format(lng.get(lang, '49')), config.plugins.speedy_xtraEvent.FANART_Backdrop_Resize, _(" ")))
+                    list.append(getConfigListEntry("        FANART {} {}".format(words['columns'][1], lng.get(lang, '49')), config.plugins.speedy_xtraEvent.FANART_Backdrop_Resize, _(" ")))
                 list.append(getConfigListEntry("    EXTRA (tvmovie.de)", config.plugins.speedy_xtraEvent.extra, _(lng.get(lang, '30'))))
                 list.append(getConfigListEntry("    EXTRA-2 (Bing/Google)", config.plugins.speedy_xtraEvent.extra2, _(lng.get(lang, '31'))))
                 list.append(getConfigListEntry(""))
 
-            list.append(getConfigListEntry("LOGO", config.plugins.speedy_xtraEvent.logoFiles, _(" ")))
+            list.append(getConfigListEntry(words['columns'][4], config.plugins.speedy_xtraEvent.logoFiles, _(" ")))
             if config.plugins.speedy_xtraEvent.logoFiles.value:
-                list.append(getConfigListEntry("    On-demand download", config.plugins.speedy_xtraEvent.onDemandLogoDownload, _("Allow speedy_xtraLogo to fetch missing Logo while rendering")))
-                list.append(getConfigListEntry("    Tmdb Logo {}".format(lng.get(lang, '49')), config.plugins.speedy_xtraEvent.TMDBlogosize, _(" ")))
+                list.append(getConfigListEntry('    ' + words['on_demand'], config.plugins.speedy_xtraEvent.onDemandLogoDownload, words['on_demand']))
+                list.append(getConfigListEntry("    TMDB {} {}".format(words['columns'][4], lng.get(lang, '49')), config.plugins.speedy_xtraEvent.TMDBlogosize, _(" ")))
                 list.append(getConfigListEntry("    {}".format(lng.get(lang, '63')), config.plugins.speedy_xtraEvent.searchType, _(" ")))
                 list.append(getConfigListEntry(""))
 
-            list.append(getConfigListEntry("BANNER", config.plugins.speedy_xtraEvent.banner, _(" ")))
+            list.append(getConfigListEntry(words['columns'][2], config.plugins.speedy_xtraEvent.banner, _(" ")))
             if config.plugins.speedy_xtraEvent.banner.value == True:
                 list.append(getConfigListEntry("    TVDB", config.plugins.speedy_xtraEvent.tvdb_banner, _(" ")))
                 if config.plugins.speedy_xtraEvent.tvdb_banner.value:
-                    list.append(getConfigListEntry("        Tvdb Banner {}".format(lng.get(lang, '49')), config.plugins.speedy_xtraEvent.TVDB_Banner_Size, _(" ")))
+                    list.append(getConfigListEntry("        TVDB {} {}".format(words['columns'][2], lng.get(lang, '49')), config.plugins.speedy_xtraEvent.TVDB_Banner_Size, _(" ")))
                 list.append(getConfigListEntry("    FANART", config.plugins.speedy_xtraEvent.fanart_banner, _(" ")))
                 if config.plugins.speedy_xtraEvent.fanart_banner.value:
-                    list.append(getConfigListEntry("        Fanart Banner {}".format(lng.get(lang, '49')), config.plugins.speedy_xtraEvent.FANART_Banner_Size, _(" ")))
+                    list.append(getConfigListEntry("        FANART {} {}".format(words['columns'][2], lng.get(lang, '49')), config.plugins.speedy_xtraEvent.FANART_Banner_Size, _(" ")))
                 list.append(getConfigListEntry(""))
 
-            list.append(getConfigListEntry("CASTS", config.plugins.speedy_xtraEvent.castsFiles, _(" ")))
+            list.append(getConfigListEntry(words['columns'][5], config.plugins.speedy_xtraEvent.castsFiles, _(" ")))
             if config.plugins.speedy_xtraEvent.castsFiles.value:
                 list.append(getConfigListEntry(""))
 
-            list.append(getConfigListEntry("INFO", config.plugins.speedy_xtraEvent.info, _(lng.get(lang, '32'))))
+            list.append(getConfigListEntry(words['columns'][3], config.plugins.speedy_xtraEvent.info, _(lng.get(lang, '32'))))
             if config.plugins.speedy_xtraEvent.info.value:
-                list.append(getConfigListEntry("    Provider", config.plugins.speedy_xtraEvent.infoProvider, _("Select the metadata source for speedy_xtraInfo")))
-                list.append(getConfigListEntry("    On-demand download", config.plugins.speedy_xtraEvent.onDemandDownload, _("Allow speedy_xtraInfo to fetch missing metadata while rendering")))
-                list.append(getConfigListEntry("    Translate Plot", config.plugins.speedy_xtraEvent.translatePlot, _("Translate OMDB plot before saving/showing")))
+                list.append(getConfigListEntry('    ' + lng.get(lang, '14a'), config.plugins.speedy_xtraEvent.infoProvider, lng.get(lang, '14a')))
+                list.append(getConfigListEntry('    ' + words['on_demand'], config.plugins.speedy_xtraEvent.onDemandDownload, words['on_demand']))
+                list.append(getConfigListEntry('    ' + words['plot'], config.plugins.speedy_xtraEvent.translatePlot, words['plot']))
                 if config.plugins.speedy_xtraEvent.translatePlot.value:
-                    list.append(getConfigListEntry("        Plot Language", config.plugins.speedy_xtraEvent.translatePlotLang, _("Target language for translated plot")))
+                    list.append(getConfigListEntry('        ' + words['plot_lang'], config.plugins.speedy_xtraEvent.translatePlotLang, words['plot_lang']))
     # elcinema_____________________________________________________________________________________________________________
             list.append(getConfigListEntry("EXTRA-3 (elcinema.com)", config.plugins.speedy_xtraEvent.extra3, _(lng.get(lang, '64'))))
             list.append(getConfigListEntry(""))
-            list.append(getConfigListEntry("Translate Event Name", config.plugins.speedy_xtraEvent.translateEventName, _("Translate Event Name before saving/showing")))
+            list.append(getConfigListEntry(words['title'], config.plugins.speedy_xtraEvent.translateEventName, words['title']))
             if config.plugins.speedy_xtraEvent.translateEventName.value:
-                list.append(getConfigListEntry("    Event Name Language", config.plugins.speedy_xtraEvent.translateEventNameLang, _("Target language for translated Event Name")))
+                list.append(getConfigListEntry('    ' + words['title_lang'], config.plugins.speedy_xtraEvent.translateEventNameLang, words['title_lang']))
             list.append(getConfigListEntry(""))
         else:
-            list.append(getConfigListEntry("{}◙ \\c00?????? {}".format(off_color, lng.get(lang, '0')), config.plugins.speedy_xtraEvent.onoff, _(lng.get(lang, '0'))))
+            list.append(getConfigListEntry(lng.get(lang, "0"), config.plugins.speedy_xtraEvent.onoff, lng.get(lang, "0")))
 
 
 
@@ -799,10 +797,10 @@ class speedy_xtraEvent(Screen, ConfigListScreen):
     def apiBackupRestoreMenu(self):
         logout(data='apiBackupRestoreMenu')
         choices = [
-            (_('Backup API keys'), 'backup'),
-            (_('Restore API keys'), 'restore')
+            (self._art_stats.text['backup'], 'backup'),
+            (self._art_stats.text['restore_keys'], 'restore')
         ]
-        self.session.openWithCallback(self.apiBackupRestoreMenuCallback, ChoiceBox, title=_('API Backup / Restore'), list=choices)
+        self.session.openWithCallback(self.apiBackupRestoreMenuCallback, ChoiceBox, title='API', list=choices)
 
     def apiBackupRestoreMenuCallback(self, choice=None):
         logout(data='apiBackupRestoreMenuCallback')
@@ -836,30 +834,30 @@ class speedy_xtraEvent(Screen, ConfigListScreen):
                 json.dump(data, handle, indent=2, sort_keys=True)
 
             if data:
-                msg = _('Saved API keys: {}\nFile: {}').format(', '.join(sorted(data.keys())).upper(), API_BACKUP_FILE)
+                msg = self._art_stats.text['saved_keys'] + '\n' + '{}\n{}'.format(', '.join(sorted(data.keys())).upper(), API_BACKUP_FILE)
             else:
-                msg = _('No API keys were set. Empty backup created at {}').format(API_BACKUP_FILE)
+                msg = self._art_stats.text['no_keys'] + '\n' + '{}'.format(API_BACKUP_FILE)
             self.session.open(MessageBox, msg, MessageBox.TYPE_INFO, timeout=8)
         except Exception as err:
-            self.session.open(MessageBox, _('Backup failed: {}').format(str(err)), MessageBox.TYPE_ERROR, timeout=10)
+            self.session.open(MessageBox, self._art_stats.text['backup_error'] + '\n' + '{}'.format(str(err)), MessageBox.TYPE_ERROR, timeout=10)
 
     def restoreApiKeys(self):
         logout(data='restoreApiKeys')
         try:
             if not os.path.exists(API_BACKUP_FILE):
-                self.session.open(MessageBox, _('No saved APIs are present.'), MessageBox.TYPE_INFO, timeout=8)
+                self.session.open(MessageBox, self._art_stats.text['no_keys'], MessageBox.TYPE_INFO, timeout=8)
                 return
 
             with open(API_BACKUP_FILE, 'r') as handle:
                 raw = handle.read().strip()
 
             if not raw:
-                self.session.open(MessageBox, _('No saved APIs are present.'), MessageBox.TYPE_INFO, timeout=8)
+                self.session.open(MessageBox, self._art_stats.text['no_keys'], MessageBox.TYPE_INFO, timeout=8)
                 return
 
             data = json.loads(raw)
             if not isinstance(data, dict) or not data:
-                self.session.open(MessageBox, _('No saved APIs are present.'), MessageBox.TYPE_INFO, timeout=8)
+                self.session.open(MessageBox, self._art_stats.text['no_keys'], MessageBox.TYPE_INFO, timeout=8)
                 return
 
             restored = []
@@ -880,12 +878,12 @@ class speedy_xtraEvent(Screen, ConfigListScreen):
             self.speedy_xtraList()
 
             if restored:
-                msg = _('Restored API keys: {}').format(', '.join(restored))
+                msg = self._art_stats.text['loaded_keys'] + '\n' + '{}'.format(', '.join(restored))
             else:
-                msg = _('No saved APIs are present.')
+                msg = self._art_stats.text['no_keys']
             self.session.open(MessageBox, msg, MessageBox.TYPE_INFO, timeout=8)
         except Exception as err:
-            self.session.open(MessageBox, _('Restore failed: {}').format(str(err)), MessageBox.TYPE_ERROR, timeout=10)
+            self.session.open(MessageBox, self._art_stats.text['restore_error'] + '\n' + '{}'.format(str(err)), MessageBox.TYPE_ERROR, timeout=10)
 
     def removeImagesAll(self):
         _sxe.request_cleanup(self, pathLoc)
@@ -910,7 +908,7 @@ class speedy_xtraEvent(Screen, ConfigListScreen):
                         pass
                 folder_size = sum([sum([os.path.getsize(os.path.join(filepath, fname)) for fname in files]) for filepath, folders, files in os.walk(filepath)])
                 new_size = "%0.1f" % (folder_size//1024)
-                self['info'].setText(_("{} images optimization end...\nGain : {}KB to {}KB".format(len(lstdr), old_size, new_size)))
+                self['info'].setText('{}   {} KB → {} KB'.format(len(lstdr), old_size, new_size))
         except Exception as err:
             _sxe.log('/tmp/speedy_xtraEvent.log', 'compressImg, %s\n' % err)
             self['info'].setText(_sxe.masked(err))
@@ -921,7 +919,8 @@ class speedy_xtraEvent(Screen, ConfigListScreen):
 
     def menuCallback(self, ret = None):
         logout(data="------------------ def menuCallback")
-        ret and ret[1]()
+        if ret and callable(ret[1]):
+            ret[1]()
 
     def search(self):
         logout(data="------------------ def search")
@@ -953,7 +952,8 @@ class speedy_xtraEvent(Screen, ConfigListScreen):
         from .plugin import schedule
         save_settings()
         _sxe.reload_module(_sxe_skins)
-        schedule.arm()
+        if not schedule.once:
+            schedule.arm()
         self.close()
 
 
@@ -975,10 +975,10 @@ class speedy_xtraEventManualSearch(Screen, ConfigListScreen):
         ConfigListScreen.__init__(self, list, session=session)
         self.setTitle(_(lng.get(lang, '18')))
 
-        self["key_red"] = StaticText(_("Create Movielist"))
+        self["key_red"] = StaticText(_sxe.captions(lang)['movies'])
         self["key_green"] = StaticText(_(lng.get(lang, '40')))
         self["key_yellow"] = StaticText(_(lng.get(lang, '65')))
-        self["key_blue"] = StaticText(_("Keyboard"))
+        self["key_blue"] = StaticText(_sxe.captions(lang)['keyboard'])
         self["actions"] = ActionMap(["speedy_xtraEventAction"],
             {
                 "left": self.keyLeft,
@@ -994,7 +994,9 @@ class speedy_xtraEventManualSearch(Screen, ConfigListScreen):
         self['info'] = Label()
         self['Picture'] = Pixmap()
         self['Picture2'] = Pixmap()
-        self['int_statu'] = Label()
+        self._placeholder = _sxe.placeholder()
+        self['int_statu'] = Pixmap()
+        self['percent'] = Label('0 %')
         self['progress'] = ProgressBar()
         self['progress'].setRange((0, 100))
         self.safeSetProgress(0)
@@ -1046,6 +1048,7 @@ class speedy_xtraEventManualSearch(Screen, ConfigListScreen):
                 return
             if "progress" in self:
                 self["progress"].setValue(value)
+                self["percent"].setText("%d %%" % value)
         except Exception as err:
             logout(data="safeSetProgress error={}".format(str(err)))
 
@@ -1172,7 +1175,7 @@ class speedy_xtraEventManualSearch(Screen, ConfigListScreen):
         logout(data="------------------ def msList")
         if self["Picture2"].instance is None:
             return
-        self["Picture2"].instance.setPixmapFromFile(_sxe.resource("pic/film2.png"))
+        self["Picture2"].instance.setPixmapFromFile(self._placeholder)
         self["Picture2"].instance.setScale(1)
         self["Picture"].hide()
         self["Picture2"].show()
@@ -1184,7 +1187,7 @@ class speedy_xtraEventManualSearch(Screen, ConfigListScreen):
         list.append(getConfigListEntry(_(lng.get(lang, '57')), config.plugins.speedy_xtraEvent.searchMANUELnmbr))
         if config.plugins.speedy_xtraEvent.searchModManuel.value == lng.get(lang, '17'):
             list.append(getConfigListEntry(_(lng.get(lang, '60')), config.plugins.speedy_xtraEvent.EMCloc))
-        list.append(getConfigListEntry(_("Year"), config.plugins.speedy_xtraEvent.searchMANUELyear))
+        list.append(getConfigListEntry(self._words['year'], config.plugins.speedy_xtraEvent.searchMANUELyear))
         list.append(getConfigListEntry(_(lng.get(lang, '10')), config.plugins.speedy_xtraEvent.searchLang))
         list.append(getConfigListEntry(_(lng.get(lang, '61')), config.plugins.speedy_xtraEvent.PB))
         list.append(getConfigListEntry(_(lng.get(lang, '62')), config.plugins.speedy_xtraEvent.srcs))
@@ -1202,7 +1205,7 @@ class speedy_xtraEventManualSearch(Screen, ConfigListScreen):
             else:
                 list.append(getConfigListEntry(_("\t{}".format(lng.get(lang, '49'))), config.plugins.speedy_xtraEvent.TVDBbackdropsize))
         if config.plugins.speedy_xtraEvent.srcs.value == "FANART":
-            list.append(getConfigListEntry(_("\tSearch Type"), config.plugins.speedy_xtraEvent.FanartSearchType))
+            list.append(getConfigListEntry(lng.get(lang, '63'), config.plugins.speedy_xtraEvent.FanartSearchType))
             if config.plugins.speedy_xtraEvent.PB.value == "posters":
                 list.append(getConfigListEntry(_("\t{}".format(lng.get(lang, '49'))), config.plugins.speedy_xtraEvent.FANART_Poster_Resize))
             else:
@@ -1317,12 +1320,12 @@ class speedy_xtraEventManualSearch(Screen, ConfigListScreen):
             logout(data="vkEdit raw title={}".format(str(self.raw_title)))
             logout(data="vkEdit cleaned title={}".format(str(self.title)))
 
-            self['status'].setText(_("Search : {}".format(str(self.title))))
+            self['status'].setText(self._words['search'] + '  ' + str(self.title))
         except Exception as err:
             logout(data="vkEdit error={}".format(str(err)))
             self.raw_title = safe_str(text or self.evnt)
             self.title = clean_search_title(self.raw_title)
-            self['status'].setText(_("Search : {}".format(str(self.title))))
+            self['status'].setText(self._words['search'] + '  ' + str(self.title))
 
     def mnlSrch(self):
         if not _sxe.storage_ready(pathLoc):
@@ -1373,7 +1376,7 @@ class speedy_xtraEventManualSearch(Screen, ConfigListScreen):
             if config.plugins.speedy_xtraEvent.srcs.value == "TMDB":
                 start_new_thread(self.tmdb_logo, ())
             else:
-                self.safeSetStatus(_("Logo manual search supported only with TMDB"))
+                self.safeSetStatus(self._words['logo_only'])
 
     def tmdb_logo(self):
         logout(data="------------------ def tmdb_logo")
@@ -1444,7 +1447,7 @@ class speedy_xtraEventManualSearch(Screen, ConfigListScreen):
                         downloaded += 1
                         self.prgrs(downloaded, n)
             else:
-                self.safeSetStatus(_("Download : Logo not found - Language off ?"))
+                self.safeSetStatus(self._words['no_result'])
 
             config.plugins.speedy_xtraEvent.imgNmbr.value = 1
 
@@ -1678,7 +1681,7 @@ class speedy_xtraEventManualSearch(Screen, ConfigListScreen):
                         self.prgrs(downloaded, n)
             else:
                 logout(data="------------------ def tmdb else")
-                self.safeSetStatus(_("Download :  Poster not found - Language off ?"))
+                self.safeSetStatus(self._words['no_result'])
             config.plugins.speedy_xtraEvent.imgNmbr.value = 1
 
         except Exception as err:
@@ -1723,7 +1726,7 @@ class speedy_xtraEventManualSearch(Screen, ConfigListScreen):
                 n = len(pb_no)
             except:
                 logout(data="--------------------------- def tvdb 7")
-                self.safeSetStatus(_("Download : No"))
+                self.safeSetStatus(self._words['no_result'])
                 return
             if n > 0:
                 logout(data="--------------------------- def tvdb 8")
@@ -1742,7 +1745,7 @@ class speedy_xtraEventManualSearch(Screen, ConfigListScreen):
                     self.prgrs(downloaded, n)
             else:
                 logout(data="--------------------------- def tvdb 9")
-                self.safeSetStatus(_("Download : No"))
+                self.safeSetStatus(self._words['no_result'])
             config.plugins.speedy_xtraEvent.imgNmbr.value = 1
         except Exception as err:
             logout(data="--------------------------- def tvdb 10")
@@ -2164,7 +2167,7 @@ class speedy_xtraEventManualSearch(Screen, ConfigListScreen):
             return
 
     def prgrs(self, downloaded, n):
-        self.safeSetStatus("Download : {} / {}".format(downloaded, n))
+        self.safeSetStatus(lng.get(lang, '45') + '  {} / {}'.format(downloaded, n))
         try:
             if n > 0:
                 self.safeSetProgress(int(100 * downloaded // n))
@@ -2181,6 +2184,7 @@ class speedy_xtraEventBouquets(Screen):
 
         self.skin = _sxe.layout(_sxe_skins, "speedy_xtraEventBouquets")
 
+        self['statussearchold'] = Label('')
         sl = []
         try:
             if config.plugins.speedy_xtraEvent.searchMOD.value == lng.get(lang, '13'):
@@ -2224,9 +2228,9 @@ class speedy_xtraEventBouquets(Screen):
     def getBouquetList(self):
         logout(data="getBouquetList")
 
-        self.statussearchold = "No Bouquet File make New"
+        self.statussearchold = _sxe.captions(lang)['newlist']
         logout(data="statussearchold text ")
-        self["statussearchold"] = Label()
+
         self['statussearchold'].setText(self.statussearchold)
         self['statussearchold'].show()
 
@@ -2234,7 +2238,7 @@ class speedy_xtraEventBouquets(Screen):
         logout(data=str(self.statussearchold))
         if os.path.exists("{}bqts".format(pathLoc)):
             logout(data="statussearchold new")
-            self.statussearchold = (_("Press Red for the Old Bouquets search "))
+            self.statussearchold = _sxe.captions(lang)['oldlist']
             self['statussearchold'].setText(self.statussearchold)
             self['statussearchold'].show()
             logout(data=str(self.statussearchold))
@@ -2339,77 +2343,43 @@ class speedy_xtraEventBouquets(Screen):
             _sxe.log('/tmp/speedy_xtraEvent.log', 'chList Bouquet, %s\n' % err)
 
     def bqtinchannelsold(self):
-        logout(data="bqtinchannelsold")
-
-        try:
-            if os.path.exists("{}bqts".format(pathLoc)):
-            #    _sxe.remove_file("{}bqts".format(pathLoc))
-
-            #bE = "{}bqts".format(pathLoc)
-            #blist = []
-            #for idx, item in enumerate(self["list"].list):
-            #    item = self["list"].list[idx][0]
-            #    if item[3]:
-            #        blist.append(item[0])
-            #for p in blist:
-
-            #    if config.plugins.speedy_xtraEvent.searchMOD.value == lng.get(lang, '13'):
-            #        refs = self.buqChList(p)
-            #        for ref in refs:
-            #            open(bE, "a+").write("{}\n".format(ref))
-
-            #    elif config.plugins.speedy_xtraEvent.searchMOD.value == lng.get(lang, '14a'):
-            #        refs = self.provChList(p)
-            #        for ref in refs:
-            #            open(bE, "a+").write("{}\n".format(ref))
-
-            #else:
-                    list = [(_(lng.get(lang, '53')), self.withPluginDownload), (_(lng.get(lang, '54')), self.withTimerDownload), (_(lng.get(lang, '35')), self.cancel)]
-                    self.session.openWithCallback(self.menuCallback, ChoiceBox, title=_('Download ?'), list=list)
-            else:
-                return
-        except Exception as err:
-            _sxe.log('/tmp/speedy_xtraEvent.log', 'bqtinchannels, %s\n' % err)
+        path = os.path.join(_sxe.cache(), 'bqts')
+        if not os.path.isfile(path) or os.path.islink(path):
+            self['statussearchold'].setText(self._words['newlist'])
+            return
+        choices = [(lng.get(lang, '53'), self.withPluginDownload),
+                   (lng.get(lang, '54'), self.withTimerDownload),
+                   (lng.get(lang, '35'), None)]
+        self.session.openWithCallback(self.menuCallback, ChoiceBox, title=lng.get(lang, '45'), list=choices)
 
     def bqtinchannels(self):
-        logout(data="bqtinchannels")
+        import tempfile
+        lookup = (self.buqChList if config.plugins.speedy_xtraEvent.searchMOD.value == lng.get(lang, '13')
+                  else self.provChList)
+        refs = []
+        for item in self["list"].list:
+            if item[0][3]:
+                refs.extend(lookup(item[0][0]) or [])
+        if not refs:
+            self['statussearchold'].setText(self._words['newlist'])
+            return
+        # Keep the last working selection until the replacement is complete.
         try:
-            if os.path.exists("{}bqts".format(pathLoc)):
-                logout(data="bqtinchannels1")
-                logout(data=str(pathLoc))
-                import stat
-                #os.chmod(pathLoc, stat.S_IRWXU | stat.S_IRWXG | stat.S_IRWXO)
-                # achtung wenn die dateien rechte 777 haben geht das loeschen nicht
-                _sxe.remove_file("{}bqts".format(pathLoc))
-
-            bE = "{}bqts".format(pathLoc)
-            blist = []
-            logout(data="bqtinchannels2")
-            for idx,item in enumerate(self["list"].list):
-                logout(data="bqtinchannels3")
-                item = self["list"].list[idx][0]
-                if item[3]:
-                    blist.append(item[0])
-            for p in blist:
-
-                if config.plugins.speedy_xtraEvent.searchMOD.value == lng.get(lang, '13'):
-                    logout(data="bqtinchannels3")
-                    refs = self.buqChList(p)
-                    for ref in refs:
-                        open(bE, "a+").write("{}\n".format(ref))
-
-                elif config.plugins.speedy_xtraEvent.searchMOD.value == lng.get(lang, '14a'):
-                    logout(data="bqtinchannels4")
-                    refs = self.provChList(p)
-                    for ref in refs:
-                        open(bE, "a+").write("{}\n".format(ref))
-
-            else:
-                logout(data="bqtinchannels ende")
-                list = [(_(lng.get(lang, '53')), self.withPluginDownload), (_(lng.get(lang, '54')), self.withTimerDownload), (_(lng.get(lang, '35')), self.cancel)]
-                self.session.openWithCallback(self.menuCallback, ChoiceBox, title=_('Download ?'), list=list)
-        except Exception as err:
-            _sxe.log('/tmp/speedy_xtraEvent.log', 'bqtinchannels, %s\n' % err)
+            folder = _sxe.cache()
+            if not _sxe.storage_ready(folder):
+                raise OSError('cache unavailable')
+            fd, tmp = tempfile.mkstemp(dir=folder, prefix='.bqts-')
+            try:
+                with os.fdopen(fd, 'w', encoding='utf-8') as stream:
+                    for ref in dict.fromkeys(str(ref) for ref in refs):
+                        stream.write(ref + '\n')
+                os.replace(tmp, os.path.join(folder, 'bqts'))
+            finally:
+                if os.path.exists(tmp):
+                    os.unlink(tmp)
+            self.bqtinchannelsold()
+        except (OSError, ValueError):
+            self.session.open(MessageBox, self._words['art_error'], MessageBox.TYPE_ERROR)
 
     def withPluginDownload(self):
         logout(data="withPluginDownload")
@@ -2418,22 +2388,31 @@ class speedy_xtraEventBouquets(Screen):
 
     def withTimerDownload(self):
         logout(data="withTimerDownload")
-        if config.plugins.speedy_xtraEvent.timerMod.value not in ("Period", "Clock"):
-            self.session.open(MessageBox, _(lng.get(lang, '52')), MessageBox.TYPE_INFO, timeout = 10)
-        else:
-            self.session.openWithCallback(self.restart, MessageBox, _(lng.get(lang, '47')), MessageBox.TYPE_YESNO, timeout = 20)
+        enabled = config.plugins.speedy_xtraEvent.timerMod.value in ("Period", "Clock")
+        question = _sxe.captions(lang)['restart_download' if enabled else 'restart_once']
+        self.session.openWithCallback(self.restart, MessageBox, question, MessageBox.TYPE_YESNO, timeout=20)
 
     def menuCallback(self, ret = None):
         logout(data="menuCallback")
-        ret and ret[1]()
+        if ret and callable(ret[1]):
+            ret[1]()
 
     def restart(self, answer):
         logout(data="restart")
         if answer is True:
             save_settings()
-            self.session.open(TryQuitMainloop, 3)
-        else:
-            self.close()
+            from .plugin import request_download
+            try:
+                request_download()
+            except OSError:
+                self.session.open(MessageBox, _sxe.captions(lang)['art_error'], MessageBox.TYPE_ERROR)
+                return
+            from .plugin import cancel_request
+            try:
+                self.session.openWithCallback(cancel_request, TryQuitMainloop, 3)
+            except Exception:
+                cancel_request()
+                raise
 
     def cancel(self):
         logout(data="cancel")
