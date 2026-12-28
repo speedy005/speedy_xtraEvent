@@ -1,5 +1,23 @@
 # speedy_xtraEvent
 
+## 8.7
+
+- **EN** Reinstall with verified existing components, backup and restoration of the previous updater state.
+
+- **DE** Neuinstallation mit geprüften Restdateien, Sicherung und Wiederherstellung des alten Updater-Status.
+
+- **de** Nach einem erfolgreichen Online-Update zeigt das Plugin die alte und neue Version an. Sie können die GUI sofort oder später neu starten.
+- **en** After a successful online update, the plugin shows the old and new versions. Restart the GUI now or later.
+- **fr** Après une mise à jour en ligne réussie, les versions précédente et actuelle sont affichées. Redémarrez l’interface maintenant ou plus tard.
+- **es** Tras una actualización en línea correcta se muestran las versiones anterior y nueva. Puede reiniciar la interfaz ahora o más tarde.
+- **it** Dopo un aggiornamento online riuscito vengono mostrate la versione precedente e quella nuova. È possibile riavviare l’interfaccia subito o più tardi.
+- **pt** Após uma atualização online bem-sucedida, são apresentadas a versão anterior e a nova. Pode reiniciar a interface agora ou mais tarde.
+- **tr** Başarılı bir çevrimiçi güncellemeden sonra eski ve yeni sürüm gösterilir. Arayüzü şimdi veya daha sonra yeniden başlatabilirsiniz.
+- **ru** После успешного онлайн-обновления отображаются старая и новая версии. Интерфейс можно перезапустить сейчас или позже.
+- **pl** Po udanej aktualizacji online wyświetlane są poprzednia i nowa wersja. Interfejs można uruchomić ponownie teraz lub później.
+- **el** Μετά την επιτυχή διαδικτυακή ενημέρωση εμφανίζονται η παλιά και η νέα έκδοση. Μπορείτε να επανεκκινήσετε τη διεπαφή τώρα ή αργότερα.
+- **ar** بعد نجاح التحديث عبر الإنترنت، يظهر الإصداران السابق والجديد. يمكنك إعادة تشغيل الواجهة الآن أو لاحقًا.
+
 ## 8.6
 
 - **de** 8.6 bündelt die auf dem Receiver getesteten Verbesserungen aus 8.5. Ein gemeinsames Update für 8.4 und 8.5 prüft die Dateien und sichert den vorherigen Stand für den Rollback. installer.sh unterstützt Neuinstallation und Update.

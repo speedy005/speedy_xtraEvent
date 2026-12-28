@@ -1,4 +1,4 @@
-# 8.6 · Testprotokoll und Paketbau
+# 8.7 · Testprotokoll und Paketbau
 
 Die Neuinstallation wird mit python3 -B qa/clean_install.py in einem temporären Verzeichnis ohne vorherige Plugin-Dateien getestet. Das Skript simuliert Gerätepfade, Paketquellen und GUI. Für die Hardwareprüfung einen leeren Testslot mit openATV verwenden und die Installationsanleitung in README.md befolgen.
 
@@ -13,12 +13,26 @@ Die Neuinstallation wird mit python3 -B qa/clean_install.py in einem temporären
 
 qa/tests/performance85.py liefert unter Linux gemessene Medianwerte über fünf Wiederholungen. Die Metadatenprobe nutzt 3.000 Zugriffe auf dasselbe flache JSON mit 8.000 Zeichen Text. Der Dateinamentest wiederholt dieselbe Suche 24-mal in einem Verzeichnis mit 6.002 Einträgen. Der Rendertest prüft 4.000-mal dasselbe bereits angezeigte Bild. Der Spitzenwert von tracemalloc bezieht sich nur auf einen weiteren warmen Aufruf. Er enthält weder die bereits gefüllten Caches noch den Gesamtspeicher der GUI. Die begrenzten Caches belegen zusätzlichen Speicher, um wiederholte Arbeit zu vermeiden. Die Werte sind keine USB-, Netzwerk- oder Hardwaremessungen.
 
-Die Tests prüfen die Widgets, Timer, Dateizugriffe und beide Online-Updatewege. Die GitHub-Antworten einschließlich des CDN wurden simuliert. Die FULL-Archive für 8.4 und 8.5 in qa dienen als unveränderte Testgrundlage. Die Installationspakete für 8.6 liegen in packages.
+Die Tests prüfen die Widgets, Timer, Dateizugriffe und die drei Online-Updatewege. Die GitHub-Antworten einschließlich des CDN wurden simuliert. Die FULL-Archive für 8.4, 8.5 und 8.6 in qa dienen als unveränderte Testgrundlage. Die Installationspakete für 8.7 liegen in packages.
 
-Zum Wiederholen im 8.6-Projekt unter Linux mit Python 3, requests und Pango zunächst python3 -B qa/build.py und bash qa/test.sh ausführen. Anschließend python3 -B qa/upgrade.py ausführen. Für den Leistungsvergleich im Unterordner qa/tests den Befehl python3 -B performance85.py verwenden.
+Zum Wiederholen im 8.7-Projekt unter Linux mit Python 3, requests und Pango zunächst python3 -B qa/build.py und bash qa/test.sh ausführen. Anschließend python3 -B qa/upgrade.py ausführen. Für den Leistungsvergleich im Unterordner qa/tests den Befehl python3 -B performance85.py verwenden.
 
 ## Release-Vorbereitung
 
 Das aktuelle FULL der vertrauenswürdigen Ausgangsversion 8.4 bleibt im Ordner qa. Zusätzliche unterstützte Zwischenversionen dort als vollständige, geprüfte Archive ablegen. Die Plugin-Version und managed.sha256 vor dem Paketbau aktualisieren. Der Befehl `python3 -B qa/build.py` liest die Version direkt aus dem Plugin und erzeugt aus qa/installer.in sowohl installer.sh im Repository-Stamm als auch packages/installer.sh. Er erzeugt die Prüfsummen und prüft das Update gegen alle angegebenen Ausgangsversionen. Der Befehl `python3 -B qa/build.py --check` vergleicht die geprüften Ergebnisse mit den bereitgestellten Dateien.
 
 Der vorbereitete GitHub-Workflow testet Pull Requests auf master und manuell gestartete Läufe. Ein leeres Eingabefeld führt nur die Prüfungen aus. Der Veröffentlichungsteil setzt einen manuellen Start auf master und die ausdrückliche Eingabe des freigegebenen Tags voraus. Erst nach allen lokalen Prüfungen schreibt er den Installer und die zugehörigen Pakete, legt einen neuen Tag an und prüft die Anhänge im Entwurf vor der Veröffentlichung als Latest. Der Ablauf darf bestehende Tags nicht ersetzen. GitHub muss Schreibrechte für diesen Job erlauben. Die Datei wurde lokal vorbereitet und noch nicht auf GitHub ausgeführt. Manuell außerhalb des Workflows erstellte Releases werden davon nicht kontrolliert.
+
+## Neustartdialog
+
+Mit `bash qa/test.sh` werden unter anderem die 132 Kombinationen aus Sprache, Skin und Auflösung geprüft. `python3 -B qa/transition87.py` prüft den gesonderten Übergang mit dem echten 8.6-Updater, der optionalen Oberfläche und simulierten Netzwerk- und Enigma2-Schnittstellen. Die unveränderte Oberfläche aus 8.6 enthält die neue Abfrage noch nicht. Die Installation auf einem echten Receiver und der echte GUI-Neustart stehen aus.
+
+Zusätzlicher Test mit python3 -B qa/clean_install.py für openATV 8.1.0 im temporären Verzeichnis. Geprüft werden 22 Restdateien aus 8.4, 8.5 und 8.6, ein echtes abgeschlossenes Backup-Ticket mit pending=false, veränderte Dateien, Links, korrupte Sicherungen, Prozessabbruch, recover und rollback. Der Test simuliert die Receiver-Umgebung.
+
+Die Vorprüfung für 8.7 meldet bei ungültigen Restdateien den betroffenen Pfad und die verletzte Bedingung. Bei einem alten Sicherungsticket stehen auch Sicherungsordner und Prüfschritt im Protokoll. Die Prüfläufe simulieren unter anderem zusätzliche Hardlinks, beschädigte JSON-Daten und ungültige Dateilisten. Bei STOP keine Dateien oder Sicherungen löschen. Zuerst die vollständige Ausgabe von sh installer.sh check sichern.
+
+### Historische Updater-Sicherung bei fehlendem Plugin
+
+Bei abweichender Pfadliste und abgeschlossenem Vorgang prüft 8.7 die Manifest-Prüfsumme gegen das Ticket und behandelt den Inhalt ausschließlich als Archiv. Die Meldung „Archive only“ im schreibfreien check kündigt diesen Fall an. Erst install kopiert das referenzierte backup-* und state.json nach .speedy_xtraEvent-updates/reinstall-*/historical/ und prüft die Kopie per SHA-256. Die Originaldateien im backup-* bleiben erhalten. Die Kopierprüfung bestätigt keine Installierbarkeit der alten Daten.
+
+rollback und recover verwenden die separat gesicherten, bekannten Komponenten. Das historische Ticket bleibt inaktiv (last=null). Bei laufendem Update, unsicheren Dateien oder Prüffehlern anhalten und das Protokoll prüfen. Keine Sicherungen manuell entfernen. Der Test mit backup-ku6mikkz verwendet nachgebildete Daten.

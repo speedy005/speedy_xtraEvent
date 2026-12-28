@@ -109,7 +109,10 @@
       "Sea green"
     ],
     "logo_only": "Logos are available from TMDB only",
-    "no_result": "No results. Check the language filter."
+    "no_result": "No results. Check the language filter.",
+    "update_success": "Update installed successfully.",
+    "restart_question": "Restart the GUI now?",
+    "restart_button": "Restart GUI"
   },
   "de": {
     "installed": "Installiert",
@@ -221,7 +224,10 @@
       "Seegrün"
     ],
     "logo_only": "Logos sind nur über TMDB verfügbar",
-    "no_result": "Keine Treffer. Sprachfilter prüfen."
+    "no_result": "Keine Treffer. Sprachfilter prüfen.",
+    "update_success": "Update erfolgreich installiert.",
+    "restart_question": "Möchten Sie die GUI jetzt neu starten?",
+    "restart_button": "GUI-Neustart"
   },
   "tr": {
     "installed": "Kurulu",
@@ -333,7 +339,10 @@
       "Deniz yeşili"
     ],
     "logo_only": "Logolar yalnızca TMDB üzerinden alınabilir",
-    "no_result": "Sonuç yok. Dil filtresini kontrol edin."
+    "no_result": "Sonuç yok. Dil filtresini kontrol edin.",
+    "update_success": "Güncelleme başarıyla yüklendi.",
+    "restart_question": "Arayüzü şimdi yeniden başlatmak ister misiniz?",
+    "restart_button": "Yeniden başlat"
   },
   "ru": {
     "installed": "Установлено",
@@ -445,7 +454,10 @@
       "Морской зелёный"
     ],
     "logo_only": "Логотипы доступны только на TMDB",
-    "no_result": "Нет результатов. Проверьте языковой фильтр."
+    "no_result": "Нет результатов. Проверьте языковой фильтр.",
+    "update_success": "Обновление успешно установлено.",
+    "restart_question": "Перезапустить интерфейс сейчас?",
+    "restart_button": "Перезапуск"
   },
   "ar": {
     "installed": "المثبت",
@@ -557,7 +569,10 @@
       "أخضر بحري"
     ],
     "logo_only": "الشعارات متاحة عبر TMDB فقط",
-    "no_result": "لا توجد نتائج. تحقق من مرشح اللغة."
+    "no_result": "لا توجد نتائج. تحقق من مرشح اللغة.",
+    "update_success": "تم تثبيت التحديث بنجاح.",
+    "restart_question": "هل تريد إعادة تشغيل الواجهة الآن؟",
+    "restart_button": "إعادة التشغيل"
   },
   "fr": {
     "installed": "Installé",
@@ -669,7 +684,10 @@
       "Vert marin"
     ],
     "logo_only": "Logos disponibles uniquement sur TMDB",
-    "no_result": "Aucun résultat. Vérifiez le filtre de langue."
+    "no_result": "Aucun résultat. Vérifiez le filtre de langue.",
+    "update_success": "Mise à jour installée avec succès.",
+    "restart_question": "Redémarrer l’interface maintenant ?",
+    "restart_button": "Redémarrer"
   },
   "es": {
     "installed": "Instalada",
@@ -781,7 +799,10 @@
       "Verde mar"
     ],
     "logo_only": "Logotipos disponibles solo en TMDB",
-    "no_result": "Sin resultados. Revisa el filtro de idioma."
+    "no_result": "Sin resultados. Revisa el filtro de idioma.",
+    "update_success": "Actualización instalada correctamente.",
+    "restart_question": "¿Desea reiniciar la interfaz ahora?",
+    "restart_button": "Reiniciar"
   },
   "it": {
     "installed": "Installata",
@@ -893,7 +914,10 @@
       "Verde mare"
     ],
     "logo_only": "Loghi disponibili solo su TMDB",
-    "no_result": "Nessun risultato. Controlla il filtro lingua."
+    "no_result": "Nessun risultato. Controlla il filtro lingua.",
+    "update_success": "Aggiornamento installato con successo.",
+    "restart_question": "Riavviare ora l’interfaccia?",
+    "restart_button": "Riavvia GUI"
   },
   "pt": {
     "installed": "Instalada",
@@ -1005,7 +1029,10 @@
       "Verde mar"
     ],
     "logo_only": "Logótipos disponíveis apenas no TMDB",
-    "no_result": "Sem resultados. Verifique o filtro de idioma."
+    "no_result": "Sem resultados. Verifique o filtro de idioma.",
+    "update_success": "Atualização instalada com sucesso.",
+    "restart_question": "Deseja reiniciar a interface agora?",
+    "restart_button": "Reiniciar"
   },
   "pl": {
     "installed": "Zainstalowano",
@@ -1117,7 +1144,10 @@
       "Morski"
     ],
     "logo_only": "Logo dostępne tylko w TMDB",
-    "no_result": "Brak wyników. Sprawdź filtr języka."
+    "no_result": "Brak wyników. Sprawdź filtr języka.",
+    "update_success": "Aktualizacja zakończona pomyślnie.",
+    "restart_question": "Czy uruchomić ponownie interfejs teraz?",
+    "restart_button": "Uruchom GUI"
   },
   "el": {
     "installed": "Εγκατεστημένη",
@@ -1229,6 +1259,9 @@
       "Πράσινο της θάλασσας"
     ],
     "logo_only": "Λογότυπα μόνο από το TMDB",
-    "no_result": "Δεν βρέθηκαν αποτελέσματα. Ελέγξτε τη γλώσσα."
+    "no_result": "Δεν βρέθηκαν αποτελέσματα. Ελέγξτε τη γλώσσα.",
+    "update_success": "Η ενημέρωση εγκαταστάθηκε με επιτυχία.",
+    "restart_question": "Θέλετε να επανεκκινήσετε τη διεπαφή τώρα;",
+    "restart_button": "Επανεκκίνηση"
   }
 }

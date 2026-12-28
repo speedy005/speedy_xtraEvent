@@ -154,5 +154,18 @@
     "pl": "Wersja 8.6 zawiera usprawnienia 8.5 sprawdzone na odbiorniku. Wspólny pakiet dla 8.4 i 8.5 weryfikuje pliki i tworzy kopię poprzedniej wersji na potrzeby przywracania. Skrypt installer.sh obsługuje instalację i aktualizację.",
     "el": "Η έκδοση 8.6 περιλαμβάνει τις βελτιώσεις της 8.5 που δοκιμάστηκαν στον δέκτη. Το κοινό πακέτο για 8.4 και 8.5 ελέγχει τα αρχεία και αποθηκεύει την προηγούμενη έκδοση για επαναφορά. Το installer.sh υποστηρίζει εγκατάσταση και αναβάθμιση.",
     "ar": "يتضمن الإصدار 8.6 تحسينات الإصدار 8.5 التي اختُبرت على جهاز الاستقبال. تتحقق حزمة التحديث الموحدة للإصدارين 8.4 و8.5 من الملفات وتحفظ نسخة احتياطية لاستعادة الإصدار السابق. يدعم installer.sh التثبيت الجديد والتحديث."
+  },
+  "8.7": {
+    "de": "Nach einem erfolgreichen Online-Update zeigt das Plugin die alte und neue Version an. Sie können die GUI sofort oder später neu starten.",
+    "en": "After a successful online update, the plugin shows the old and new versions. Restart the GUI now or later.",
+    "fr": "Après une mise à jour en ligne réussie, les versions précédente et actuelle sont affichées. Redémarrez l’interface maintenant ou plus tard.",
+    "es": "Tras una actualización en línea correcta se muestran las versiones anterior y nueva. Puede reiniciar la interfaz ahora o más tarde.",
+    "it": "Dopo un aggiornamento online riuscito vengono mostrate la versione precedente e quella nuova. È possibile riavviare l’interfaccia subito o più tardi.",
+    "pt": "Após uma atualização online bem-sucedida, são apresentadas a versão anterior e a nova. Pode reiniciar a interface agora ou mais tarde.",
+    "tr": "Başarılı bir çevrimiçi güncellemeden sonra eski ve yeni sürüm gösterilir. Arayüzü şimdi veya daha sonra yeniden başlatabilirsiniz.",
+    "ru": "После успешного онлайн-обновления отображаются старая и новая версии. Интерфейс можно перезапустить сейчас или позже.",
+    "pl": "Po udanej aktualizacji online wyświetlane są poprzednia i nowa wersja. Interfejs można uruchomić ponownie teraz lub później.",
+    "el": "Μετά την επιτυχή διαδικτυακή ενημέρωση εμφανίζονται η παλιά και η νέα έκδοση. Μπορείτε να επανεκκινήσετε τη διεπαφή τώρα ή αργότερα.",
+    "ar": "بعد نجاح التحديث عبر الإنترنت، يظهر الإصداران السابق والجديد. يمكنك إعادة تشغيل الواجهة الآن أو لاحقًا."
   }
 }

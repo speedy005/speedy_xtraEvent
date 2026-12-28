@@ -11,7 +11,7 @@ except ImportError:
 from Components.ActionMap import ActionMap
 from Components.Label import Label
 from Components.ScrollLabel import ScrollLabel
-from .dialogs import MessageBox
+from .dialogs import MessageBox, SpeedyRestart
 from Screens.Screen import Screen
 from enigma import eTimer, getDesktop
 from . import compat, online_update as engine
@@ -57,6 +57,7 @@ class SpeedyUpdate(Screen):
                                     for v in sorted(history, key=engine.number, reverse=True))
         self.setTitle(text(u'speedy_xtraEvent  ·  ' + self.t['update']))
         self.current = engine.installed()
+        self.completed_version = None
         self.release = None
         self.busy = self.pending = self.done = self.closed = False
         self.queue = Queue()
@@ -90,11 +91,31 @@ class SpeedyUpdate(Screen):
             self.close()
 
     def green(self):
-        if self.ready():
+        if self.completed_version:
+            self.ask_restart()
+        elif self.ready():
             if self.release:
                 self.ask('install', self.release['version'])
             else:
                 self.check()
+
+    def ask_restart(self):
+        if self.closed or self.pending or self.busy or not self.completed_version:
+            return
+        self.pending = True
+        def answer(yes):
+            if self.closed or not self.pending:
+                return
+            self.pending = False
+            if yes is True:
+                from Screens.Standby import TryQuitMainloop
+                self.session.open(TryQuitMainloop, 3)
+        try:
+            self.session.openWithCallback(answer, SpeedyRestart, self.t,
+                                          self.current, self.completed_version)
+        except Exception:
+            self.pending = False
+            raise
 
     def ready(self):
         return not (self.pending or self.busy or self.done or self.closed)
@@ -143,7 +164,7 @@ class SpeedyUpdate(Screen):
         self.timer.start(200, True)
 
     def poll(self):
-        if getattr(self, "closed", True):
+        if getattr(self, "closed", True) or self.done:
             return
         try:
             action, result, error = self.queue.get_nowait()
@@ -172,7 +193,21 @@ class SpeedyUpdate(Screen):
                 if result:
                     status = 'available' if self.release else 'check'
                     self.ask('rollbackAsk', result)
-            else:
+            elif action == 'install':
+                self.done = True
+                status = 'invalid'
+                try:
+                    valid = (self.release and result == self.release['version']
+                             and engine.number(result) > engine.number(self.current)
+                             and engine.installed() == result)
+                except Exception:
+                    valid = False
+                if valid:
+                    self.completed_version = result
+                    self['versions'].setText(text(self.t['installed'] + u' ' + self.current + u'   →   ' + result))
+                    self['go'].setText(text(self.t['restart_button']))
+                    status = 'update_success'
+            elif action == 'rollbackAsk':
                 self.done = True
                 self['versions'].setText(text(self.t['installed'] + u' ' + result))
                 status = 'restart'
@@ -182,4 +217,5 @@ class SpeedyUpdate(Screen):
             self['go'].setText(text(self.t['update' if self.release else 'check']))
             self['back'].setText(text(self.t['rollback']))
         self['status'].setText(text(self.t.get(status, self.t['invalid'])))
-
+        if self.completed_version:
+            self.ask_restart()

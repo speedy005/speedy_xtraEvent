@@ -7,7 +7,7 @@ with tempfile.TemporaryDirectory() as d:
  meta=folder/'info.json';meta.write_text('{"Plot":"'+('text'*2000)+'","Year":2026}')
  cover=folder/'Film.JPG';cover.write_bytes(b'picture')
  for i in range(6000):os.link(cover,folder/('%d.jpg'%i))
- for tag,mod in [('8.4',before),('8.6',m)]:
+ for tag,mod in [('8.4',before),('8.7',m)]:
   key=mod['read_image'](str(cover))[0]
   for label,n,fn in [('metadata',3000,lambda:mod['json_data'](str(meta))),('case mismatch',24,lambda:mod['existing_image'](str(folder/'film.jpg'),True)),('unchanged image',4000,lambda:mod['read_image'](str(cover),False,key))]:
    wall=[];cpu=[]

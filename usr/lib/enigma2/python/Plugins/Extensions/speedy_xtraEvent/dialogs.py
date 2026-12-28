@@ -37,7 +37,7 @@ class SpeedyXtraChoice(Screen):
         self.rows = tuple(list)
         self.index = index
         self.skin = layout(len(self.rows), bool(body))
-        self['heading'] = Label(title or 'speedy_xtraEvent   /   8.6')
+        self['heading'] = Label(title or 'speedy_xtraEvent   /   8.7')
         if body:
             self['body'] = ScrollLabel(body)
         for i, row in enumerate(self.rows):
@@ -112,3 +112,46 @@ class SpeedyXtraMessage(SpeedyXtraChoice):
 
 ChoiceBox = SpeedyXtraChoice
 MessageBox = SpeedyXtraMessage
+
+
+def restart_layout():
+    """The opaque selection spans both the number and the caption."""
+    bg, accent, _ = compat.palette()
+    def xy(x, y):
+        return '%d,%d' % (compat.px(x), compat.px(y))
+    xml = ['<screen name="SpeedyRestart87" flags="wfNoBorder" position="center,center" size="%s" backgroundColor="%s">' %
+           (xy(840, 322), bg)]
+    def line(y, h):
+        xml.append('<eLabel position="%s" size="%s" backgroundColor="%s"/>' %
+                   (xy(0, y), xy(840, h), accent))
+    def label(name, x, y, w, h, font, color):
+        xml.append('<widget name="%s" position="%s" size="%s" font="Regular;%d" foregroundColor="%s" backgroundColor="%s" transparent="0" halign="center" valign="center"/>' %
+                   (name, xy(x, y), xy(w, h), compat.px(font), color, bg))
+    line(0, 5)
+    label('heading', 20, 15, 800, 40, 20, accent)
+    line(62, 1)
+    label('success', 20, 76, 800, 48, 26, '#ffffff')
+    label('question', 20, 124, 800, 46, 22, '#ffffff')
+    for i in range(2):
+        y = 186 + 60 * i
+        label('number%d' % i, 28, y, 72, 52, 22, accent)
+        label('row%d' % i, 100, y, 712, 52, 22, '#ffffff')
+    return ''.join(xml) + '</screen>'
+
+
+class SpeedyRestart(SpeedyXtraChoice):
+    def __init__(self, session, labels, old, new):
+        yes, no = labels['confirm']
+        title = u'speedy_xtraEvent     /     %s   →   %s' % (old, new)
+        SpeedyXtraChoice.__init__(self, session, title=title,
+                                  list=((yes, True), (no, False)), index=1)
+        self.skinName = 'SpeedyRestart87'
+        self.skin = restart_layout()
+        self['success'] = Label(labels['update_success'])
+        self['question'] = Label(labels['restart_question'])
+
+    def select(self):
+        self.close(self.rows[self.index][1])
+
+    def cancel(self):
+        self.close(False)

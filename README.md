@@ -2,18 +2,18 @@
 
 <div align="center">
 
-[![Version 8.6](https://img.shields.io/badge/version-8.6-147d79?style=for-the-badge)][release]
+[![Version 8.7](https://img.shields.io/badge/version-8.7-147d79?style=for-the-badge)][release]
 [![GitHub downloads](https://img.shields.io/github/downloads/speedy005/speedy_xtraEvent/total?style=for-the-badge&color=3265ad)](https://github.com/speedy005/speedy_xtraEvent/releases)
 [![License notice](https://img.shields.io/badge/license-see_NOTICE-865727?style=for-the-badge)](usr/lib/enigma2/python/Plugins/Extensions/speedy_xtraEvent/NOTICE.txt)
 
-# speedy_xtraEvent 8.6
+# speedy_xtraEvent 8.7
 
 **Programme artwork and event information for Enigma2**  
 **Programmbilder und Sendungsinformationen für Enigma2**
 
 [English](#english) · [Deutsch](#deutsch) · [Skins](#skins) · [Installation](#installation) · [Online-Update](#online-update) · [Changelog](CHANGELOG.md)
 
-[**FULL ZIP**][full]　·　[**UPDATE ZIP · 8.4 / 8.5 → 8.6**][update]　·　[**SHA-256**][sums]
+[**FULL ZIP**][full]　·　[**UPDATE ZIP · 8.4 / 8.5 / 8.6 → 8.7**][update]　·　[**SHA-256**][sums]
 
 </div>
 
@@ -41,7 +41,7 @@ English · Deutsch · Français · Español · Italiano · Português · Türkç
 
 speedy_xtraEvent downloads posters, backdrops, banners, logos and cast images for programmes in your electronic programme guide. Choose a writable storage folder and select the bouquets or providers to include. For a single title, use manual search.
 
-### Performance and previews in 8.6
+### Performance and previews in 8.7
 
 The preview uses the space reserved by each skin. Posters, logos, banners and backdrops are centred without stretching. The image renderer checks whether a file has changed before reopening it. Small flat metadata records are shared across renderers and converters. The cache holds up to 32 records and 128 recent filename or cast lookups.
 
@@ -61,7 +61,7 @@ The download worker reuses HTTP connections within each batch and clears cookies
 
 speedy_xtraEvent lädt Poster, Hintergründe, Banner, Logos und Besetzungsbilder zu Sendungen aus dem elektronischen Programmführer. Wähle einen beschreibbaren Speicherort und die gewünschten Bouquets oder Anbieter. Für einzelne Titel steht die manuelle Suche bereit.
 
-### Geschwindigkeit und Bilddarstellung in 8.6
+### Geschwindigkeit und Bilddarstellung in 8.7
 
 Die Vorschau übernimmt die Bildfläche des gewählten Skins. Poster, Logos, Banner und Hintergründe werden proportional eingepasst und zentriert. Der Renderer öffnet unveränderte Bilder bei erneuter Anzeige seltener. Renderer und Converter teilen sich bis zu 32 kleine, flache Metadatensätze. Weitere 128 Einträge puffern für höchstens eine Sekunde Namenssuchen und Besetzungslisten.
 
@@ -80,13 +80,13 @@ Der Downloader verwendet HTTP-Verbindungen innerhalb eines Auftrags erneut und l
 ## Installation
 
 > [!IMPORTANT]
-> **DE** Der Test der Neuinstallation von 8.6 auf einem echten openATV-Receiver steht noch aus. Der lokale Test auf einem leeren Ziel war erfolgreich. Paketquellen und GUI wurden simuliert.
+> **DE** **Receivertest auf openATV 8.1.0 Beta bestanden.** Die Neuinstallation von 8.7 gelang mit 19 vorhandenen Renderern, zwei Convertern und `speedy_xtraTool.py`. Der Installer prüfte alle 22 Dateien, archivierte die alte Updater-Sicherung und bestand die Integritätsprüfung. Das Plugin funktionierte anschließend einwandfrei. **Separater Receivertest offen.** Die GUI-Neustartabfrage nach einem erfolgreichen Online-Update mit „Ja“ und „Nein“ muss noch auf dem Receiver geprüft werden.
 >
-> **EN** A fresh installation of 8.6 on a physical openATV receiver is still untested. Installation on an empty local target passed with simulated package feeds and GUI.
+> **EN** **Physical receiver test passed on openATV 8.1.0 Beta.** Version 8.7 installed successfully with 19 renderers, two converters and `speedy_xtraTool.py` already present. The installer verified all 22 files, archived the previous updater backup and passed the integrity check. The plugin worked correctly after installation. **Separate receiver test pending.** Both Yes and No on the GUI restart prompt after a successful online update still need testing on a physical receiver.
 
 ### Deutsch
 
-Lade die sieben Dateien aus [Release v8.6][release] oder dem Ordner [packages](packages) zusammen auf einen eingehängten USB-Datenträger. Die [installer.sh](installer.sh) im Repository ist identisch mit der Release-Datei. Verwende immer den zur ZIP-Version gehörenden Installer. Die Archive bleiben gepackt.
+Lade die sieben Dateien aus [Release v8.7][release] oder dem Ordner [packages](packages) zusammen auf einen eingehängten USB-Datenträger. Die [installer.sh](installer.sh) im Repository ist identisch mit der Release-Datei. Verwende immer den zur ZIP-Version gehörenden Installer. Die Archive bleiben gepackt.
 
 **Voraussetzungen** openATV mit Enigma2, Python 3 ab 3.9 einschließlich der Basismodule für ZIP, SHA-256 und Dateizugriffe sowie eine interaktive SSH-Sitzung als root. Sichere die Einstellungen und warte das Ende von Aufnahmen und Downloads ab. Vergleiche die Prüfsumme des Installers mit einer vertrauenswürdigen Kopie. Wechsle auf dem Receiver in den Ordner mit den Dateien, hier beispielsweise `/media/usb/sxe-install`.
 
@@ -95,13 +95,17 @@ cd /media/usb/sxe-install
 sha256sum -c SHA256SUMS.txt && sh installer.sh check
 ```
 
+Fehlt das Plugin, dürfen die 19 Renderer, zwei Converter und `Tools/speedy_xtraTool.py` ganz oder teilweise vorhanden sein. Der Installer akzeptiert je Pfad nur die SHA-256-Werte der geprüften FULL-Stände 8.4 bis 8.7. Er meldet die Anzahl gefundener und zu ersetzender Dateien. Unbekannte Inhalte oder eine offene Updater-Transaktion stoppen die Installation. Nichts manuell löschen.
+
+Bei der Installation werden die erkannten Dateien und ein vorhandener abgeschlossener Updater-Status unter `/usr/lib/enigma2/python/.speedy_xtraEvent-updates/reinstall-…` gesichert und geprüft. Alte Backup-Ordner bleiben erhalten. Nur abweichende Komponenten werden ersetzt. Bei abweichender Dateiliste archiviert der Installer die historische Sicherung samt Status unter `historical/`. Der Befehl `sh installer.sh rollback` stellt die geprüften Restdateien wieder her. Das historische Archiv bleibt inaktiv. Bei einer nachträglichen Änderung betroffener Dateien stoppt die Rücksicherung.
+
 Die Vorprüfung zeigt fehlende Abhängigkeiten an. Bei Prüfsummen- oder Versionsfehlern abbrechen. Für die **Neuinstallation auf einem Receiver ohne speedy_xtraEvent** gilt folgender Befehl.
 
 ```sh
 sh installer.sh install
 ```
 
-Für das **Update von 8.4 oder 8.5** gilt stattdessen folgender Befehl.
+Für das **Update von 8.4, 8.5 oder 8.6** gilt stattdessen folgender Befehl.
 
 ```sh
 sh installer.sh update
@@ -113,7 +117,7 @@ Einstellungen, API-Schlüssel, eigene Bouquets und Bilder bleiben beim Update er
 
 ### English
 
-Copy all seven files from [release v8.6][release] or the [packages directory](packages) to a mounted USB drive. The [root installer](installer.sh) matches the release asset. Use the installer supplied with your ZIP version. Leave both archives intact.
+Copy all seven files from [release v8.7][release] or the [packages directory](packages) to a mounted USB drive. The [root installer](installer.sh) matches the release asset. Use the installer supplied with your ZIP version. Leave both archives intact.
 
 **Requirements** openATV with Enigma2, Python 3.9 or later including the basic ZIP, SHA-256 and filesystem modules, and an interactive root SSH session. Back up your settings and wait for recordings and downloads to finish. Check the installer digest against a trusted copy. On your receiver, change to the directory containing the files and run the checks.
 
@@ -122,13 +126,15 @@ cd /media/usb/sxe-install
 sha256sum -c SHA256SUMS.txt && sh installer.sh check
 ```
 
+If the plugin is missing, some or all of the 19 renderers, two converters and `Tools/speedy_xtraTool.py` may remain. Each path must match a verified 8.4–8.7 FULL checksum. Unknown content or an unfinished updater transaction blocks installation. Do not delete the old files. Installation backs up and verifies recognized files and the inactive updater state under `/usr/lib/enigma2/python/.speedy_xtraEvent-updates/reinstall-…`. It only replaces differing components. If the managed file list differs, the installer archives the historical backup and its state under `historical/`. Rollback restores verified components, leaves that archive inactive and stops on conflicting changes.
+
 The check reports missing dependencies. Stop on any checksum or version error. For a **fresh installation without speedy_xtraEvent** use the following command.
 
 ```sh
 sh installer.sh install
 ```
 
-For an **upgrade from 8.4 or 8.5**, use this command instead.
+For an **upgrade from 8.4, 8.5 or 8.6**, use this command instead.
 
 ```sh
 sh installer.sh update
@@ -140,9 +146,13 @@ Updates preserve settings, API keys, custom bouquets and artwork. The updater ba
 
 ## Online-Update
 
-**DE** Unter **Menü → Aktualisieren** die angebotene Version prüfen und mit Grün bestätigen. Das gemeinsame UPDATE-ZIP unterstützt die freigegebenen 8.4- und 8.5-Dateistände. Die gelbe Taste öffnet die Rücksicherung. Nach einem Online-Update oder Rollback die GUI neu starten. Wer noch 8.2 oder 8.3 verwendet, benötigt zuerst die separate Migration auf 8.4.
+**DE** Ab der Update-Oberfläche 8.7 erscheint nach erfolgreicher Installation die Frage nach dem GUI-Neustart. Die Anzeige nennt die vorherige und die installierte Version. „Nein“ ist vorausgewählt. Grün oder OK öffnet die Frage bei Bedarf erneut. Bei einem Fehler gibt es keinen Neustart. Die laufende Oberfläche 8.6 zeigt beim Wechsel auf 8.7 noch den bisherigen Hinweis. Für die neue Abfrage schon bei diesem Wechsel gibt es eine [optionale Erweiterung](tools/README.md).
 
-**EN** Open **Menu → Update**, review the offered version and confirm with Green. The same UPDATE ZIP supports both the 8.4 and 8.5 baselines. Yellow opens rollback. Restart the GUI after an online update or rollback. Versions 8.2 and 8.3 require the separate migration to 8.4 first.
+**EN** The 8.7 update screen offers a GUI restart only after successful installation. It displays both versions and defaults to No. Green or OK reopens the question. The running 8.6 screen still uses its manual restart notice. The [optional extension](tools/README.md) provides the new prompt during this transition.
+
+**DE** Unter **Menü → Aktualisieren** die angebotene Version prüfen und mit Grün bestätigen. Das gemeinsame UPDATE-ZIP unterstützt die freigegebenen 8.4-, 8.5- und 8.6-Dateistände. Die gelbe Taste öffnet die Rücksicherung. Nach einem Online-Update oder Rollback die GUI neu starten. Wer noch 8.2 oder 8.3 verwendet, benötigt zuerst die separate Migration auf 8.4.
+
+**EN** Open **Menu → Update**, review the offered version and confirm with Green. The same UPDATE ZIP supports the 8.4, 8.5 and 8.6 baselines. Yellow opens rollback. Restart the GUI after an online update or rollback. Versions 8.2 and 8.3 require the separate migration to 8.4 first.
 
 ---
 
@@ -150,8 +160,8 @@ Updates preserve settings, API keys, custom bouquets and artwork. The updater ba
 Based on / Auf Basis von xtraEvent v7.1 by digiteng, kitte888 and mnasr.  
 [Copyright and distribution notice · Urheber- und Weitergabehinweise](usr/lib/enigma2/python/Plugins/Extensions/speedy_xtraEvent/NOTICE.txt)
 
-[full]: https://github.com/speedy005/speedy_xtraEvent/releases/download/v8.6/speedy_xtraEvent-8.6-FULL.zip
-[update]: https://github.com/speedy005/speedy_xtraEvent/releases/download/v8.6/speedy_xtraEvent-8.6-Update.zip
-[sums]: https://github.com/speedy005/speedy_xtraEvent/releases/download/v8.6/SHA256SUMS.txt
+[full]: https://github.com/speedy005/speedy_xtraEvent/releases/download/v8.7/speedy_xtraEvent-8.7-FULL.zip
+[update]: https://github.com/speedy005/speedy_xtraEvent/releases/download/v8.7/speedy_xtraEvent-8.7-Update.zip
+[sums]: https://github.com/speedy005/speedy_xtraEvent/releases/download/v8.7/SHA256SUMS.txt
 
-[release]: https://github.com/speedy005/speedy_xtraEvent/releases/tag/v8.6
+[release]: https://github.com/speedy005/speedy_xtraEvent/releases/tag/v8.7
