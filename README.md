@@ -2,26 +2,32 @@
 
 <div align="center">
 
-[![Version 9.0](https://img.shields.io/badge/version-9.0-147d79?style=for-the-badge)][release]
+[![Version 9.1](https://img.shields.io/badge/version-9.1-147d79?style=for-the-badge)][release]
 [![GitHub downloads](https://img.shields.io/github/downloads/speedy005/speedy_xtraEvent/total?style=for-the-badge&color=3265ad)](https://github.com/speedy005/speedy_xtraEvent/releases)
 [![License notice](https://img.shields.io/badge/license-see_NOTICE-865727?style=for-the-badge)](usr/lib/enigma2/python/Plugins/Extensions/speedy_xtraEvent/NOTICE.txt)
 
-# speedy_xtraEvent 9.0
+# speedy_xtraEvent 9.1
 
 **Programme artwork and event information for Enigma2**  
 **Programmbilder und Sendungsinformationen für Enigma2**
 
 [English](#english) · [Deutsch](#deutsch) · [Skins](#skins) · [Installation](#installation) · [Online-Update](#online-update) · [Changelog](CHANGELOG.md)
 
-[**FULL ZIP**][full]　·　[**UPDATE ZIP · 8.4 / 8.5 / 8.6 / 8.7 / 8.8 / 8.9 → 9.0**][update]　·　[**SHA-256**][sums]
+[**FULL ZIP**][full]　·　[**UPDATE ZIP · 8.4 / 8.5 / 8.6 / 8.7 / 8.8 / 8.9 / 9.0 → 9.1**][update]　·　[**SHA-256**][sums]
 
 </div>
 
+## Hauptmenü / Main menu
+
+**DE** Im Plugin-Menü speedy_xtraEvent öffnen und **Im Enigma2-Hauptmenü anzeigen** auf **Ja** setzen. Die Einstellungen verlassen und das Hauptmenü erneut öffnen. **Nein** entfernt den zusätzlichen Eintrag und ist die Voreinstellung. Der Zugang über das Plugin-Menü bleibt bei beiden Einstellungen erhalten. [Bedienung und Sicherung](docs/HAUPTMENUE.md)
+
+**EN** Open speedy_xtraEvent from the plugin menu and set **Show in the Enigma2 main menu** to **Yes**. Exit settings and reopen the main menu. **No** is the default and hides the extra entry. The plugin menu remains available either way.
+
 ## Smart Artwork Edition
 
-**DE** Unter MENU → Bildverwaltung mit ↑ ↓ die Sendung und mit ← → die Bildart wählen. OK zeigt Alternativen, Grün übernimmt die Vorschau, Gelb schützt Favoriten und Blau korrigiert die Suche. MENU öffnet Reparatur, Speicherübersicht, Anbieterstatistik, Sender- und Bouquetprofile sowie die Sicherung. Nachtbetrieb und Skin-Designer stehen in den erweiterten Einstellungen. [Bedienung, Grenzen und offene Praxistests](docs/SMART-9.0.md)
+**DE** Unter MENU → Bildverwaltung mit ↑ ↓ die Sendung und mit ← → die Bildart wählen. OK zeigt Alternativen, Grün übernimmt die Vorschau, Gelb schützt Favoriten und Blau korrigiert die Suche. MENU öffnet Reparatur, Speicherübersicht, Anbieterstatistik, Sender- und Bouquetprofile sowie die Sicherung. Nachtbetrieb und Skin-Designer stehen in den erweiterten Einstellungen. [Bedienung und Grenzen](docs/SMART-9.0.md)
 
-**EN** Open MENU → Artwork centre. Use ↑ ↓ to select the programme and ← → for the image type. OK previews alternatives, green saves, yellow protects a favourite and blue overrides the search title. MENU opens repair, storage, statistics, profiles and backup. Extended settings offer night scheduling and skin controls. Physical receiver and live provider tests are pending.
+**EN** Open MENU → Artwork centre. Use ↑ ↓ to select the programme and ← → for the image type. OK previews alternatives, green saves, yellow protects a favourite and blue overrides the search title. MENU opens repair, storage, statistics, profiles and backup. Extended settings offer night scheduling and skin controls.
 
 ## Originaltitel / Original titles
 
@@ -31,11 +37,11 @@
 
 ## Skins
 
-**9.0 · Release-Kandidat / Release candidate** · [Planung](PLANUNG.md)
+**9.1 · Hauptmenü / Main menu** · [Einstellungen](docs/HAUPTMENUE.md) · [Bilder und Diagnose](docs/BILDER.md)
 
-Alle zehn Designs aus 8.9 bleiben erhalten. Unter **Skin** auswählen, speichern und das Plugin erneut öffnen. Die Vorschaubilder unten zeigen die vier bisherigen Designs.
+Alle zehn Designs aus 9.0 bleiben erhalten. Unter **Skin** auswählen, speichern und das Plugin erneut öffnen. Die Vorschaubilder unten zeigen die vier bisherigen Designs.
 
-All ten designs from 8.9 remain available. Choose a skin, save and reopen the plugin. The previews below show the original designs.
+All ten designs from 9.0 remain available. Choose a skin, save and reopen the plugin. The previews below show the original designs.
 
 | Skin | Farbgebung und Akzente | Layout |
 |---|---|---|
@@ -107,10 +113,9 @@ Der Downloader verwendet HTTP-Verbindungen innerhalb eines Auftrags erneut und l
 
 ## Installation
 
-> [!IMPORTANT]
-> **DE** **Receivertest auf openATV 8.1.0 Beta bestanden.** Die Neuinstallation von 8.7 gelang mit 19 vorhandenen Renderern, zwei Convertern und `speedy_xtraTool.py`. Der Installer prüfte alle 22 Dateien, archivierte die alte Updater-Sicherung und bestand die Integritätsprüfung. Das Plugin funktionierte anschließend einwandfrei. **Separater Receivertest offen.** Die GUI-Neustartabfrage nach einem erfolgreichen Online-Update mit „Ja“ und „Nein“ muss noch auf dem Receiver geprüft werden.
->
-> **EN** **Physical receiver test passed on openATV 8.1.0 Beta.** Version 8.7 installed successfully with 19 renderers, two converters and `speedy_xtraTool.py` already present. The installer verified all 22 files, archived the previous updater backup and passed the integrity check. The plugin worked correctly after installation. **Separate receiver test pending.** Both Yes and No on the GUI restart prompt after a successful online update still need testing on a physical receiver.
+**DE** Die Anzeige im Hauptmenü erfordert ein Image mit Unterstützung für Menüerweiterungen. Das Plugin-Menü bleibt unabhängig davon verfügbar.
+
+**EN** Main menu integration requires an image that supports menu extensions. The plugin menu remains available independently.
 
 ### Deutsch
 
@@ -123,7 +128,7 @@ cd /media/usb/sxe-install
 sha256sum -c SHA256SUMS.txt && sh installer.sh check
 ```
 
-Fehlt das Plugin, dürfen die 19 Renderer, zwei Converter und `Tools/speedy_xtraTool.py` ganz oder teilweise vorhanden sein. Der Installer akzeptiert je Pfad nur die SHA-256-Werte der geprüften FULL-Stände 8.4 bis 9.0. Er meldet die Anzahl gefundener und zu ersetzender Dateien. Unbekannte Inhalte oder eine offene Updater-Transaktion stoppen die Installation. Nichts manuell löschen.
+Fehlt das Plugin, dürfen die 19 Renderer, zwei Converter und `Tools/speedy_xtraTool.py` ganz oder teilweise vorhanden sein. Der Installer akzeptiert je Pfad nur die SHA-256-Werte der geprüften FULL-Stände 8.4 bis 9.1. Er meldet die Anzahl gefundener und zu ersetzender Dateien. Unbekannte Inhalte oder eine offene Updater-Transaktion stoppen die Installation. Nichts manuell löschen.
 
 Bei der Installation werden die erkannten Dateien und ein vorhandener abgeschlossener Updater-Status unter `/usr/lib/enigma2/python/.speedy_xtraEvent-updates/reinstall-…` gesichert und geprüft. Alte Backup-Ordner bleiben erhalten. Nur abweichende Komponenten werden ersetzt. Bei abweichender Dateiliste archiviert der Installer die historische Sicherung samt Status unter `historical/`. Der Befehl `sh installer.sh rollback` stellt die geprüften Restdateien wieder her. Das historische Archiv bleibt inaktiv. Bei einer nachträglichen Änderung betroffener Dateien stoppt die Rücksicherung.
 
@@ -133,7 +138,7 @@ Die Vorprüfung zeigt fehlende Abhängigkeiten an. Bei Prüfsummen- oder Version
 sh installer.sh install
 ```
 
-Für das **Update von 8.4, 8.5, 8.6, 8.7, 8.8 oder 8.9** gilt stattdessen folgender Befehl.
+Für das **Update von 8.4, 8.5, 8.6, 8.7, 8.8, 8.9 oder 9.0** gilt stattdessen folgender Befehl.
 
 ```sh
 sh installer.sh update
@@ -154,7 +159,7 @@ cd /media/usb/sxe-install
 sha256sum -c SHA256SUMS.txt && sh installer.sh check
 ```
 
-If the plugin is missing, some or all of the 19 renderers, two converters and `Tools/speedy_xtraTool.py` may remain. Each path must match a verified 8.4–9.0 FULL checksum. Unknown content or an unfinished updater transaction blocks installation. Do not delete the old files. Installation backs up and verifies recognized files and the inactive updater state under `/usr/lib/enigma2/python/.speedy_xtraEvent-updates/reinstall-…`. It only replaces differing components. If the managed file list differs, the installer archives the historical backup and its state under `historical/`. Rollback restores verified components, leaves that archive inactive and stops on conflicting changes.
+If the plugin is missing, some or all of the 19 renderers, two converters and `Tools/speedy_xtraTool.py` may remain. Each path must match a verified 8.4–9.1 FULL checksum. Unknown content or an unfinished updater transaction blocks installation. Do not delete the old files. Installation backs up and verifies recognized files and the inactive updater state under `/usr/lib/enigma2/python/.speedy_xtraEvent-updates/reinstall-…`. It only replaces differing components. If the managed file list differs, the installer archives the historical backup and its state under `historical/`. Rollback restores verified components, leaves that archive inactive and stops on conflicting changes.
 
 The check reports missing dependencies. Stop on any checksum or version error. For a **fresh installation without speedy_xtraEvent** use the following command.
 
@@ -162,7 +167,7 @@ The check reports missing dependencies. Stop on any checksum or version error. F
 sh installer.sh install
 ```
 
-For an **upgrade from 8.4, 8.5, 8.6, 8.7, 8.8 or 8.9**, use this command instead.
+For an **upgrade from 8.4, 8.5, 8.6, 8.7, 8.8, 8.9 or 9.0**, use this command instead.
 
 ```sh
 sh installer.sh update
@@ -178,9 +183,9 @@ Updates preserve settings, API keys, custom bouquets and artwork. The updater ba
 
 **EN** The 8.7 update screen offers a GUI restart only after successful installation. It displays both versions and defaults to No. Green or OK reopens the question. The running 8.6 screen still uses its manual restart notice. The [optional extension](tools/README.md) provides the new prompt during this transition.
 
-**DE** Unter **Menü → Aktualisieren** die angebotene Version prüfen und mit Grün bestätigen. Das gemeinsame UPDATE-ZIP unterstützt die freigegebenen 8.4-, 8.5-, 8.6-, 8.7-, 8.8- und 8.9-Dateistände. Die gelbe Taste öffnet die Rücksicherung. Nach einem Online-Update oder Rollback die GUI neu starten. Wer noch 8.2 oder 8.3 verwendet, benötigt zuerst die separate Migration auf 8.4.
+**DE** Unter **Menü → Aktualisieren** die angebotene Version prüfen und mit Grün bestätigen. Das gemeinsame UPDATE-ZIP unterstützt die freigegebenen 8.4-, 8.5-, 8.6-, 8.7-, 8.8-, 8.9- und 9.0-Dateistände. Die gelbe Taste öffnet die Rücksicherung. Nach einem Online-Update oder Rollback die GUI neu starten. Wer noch 8.2 oder 8.3 verwendet, benötigt zuerst die separate Migration auf 8.4.
 
-**EN** Open **Menu → Update**, review the offered version and confirm with Green. The same UPDATE ZIP supports the 8.4, 8.5, 8.6, 8.7, 8.8 and 8.9 baselines. Yellow opens rollback. Restart the GUI after an online update or rollback. Versions 8.2 and 8.3 require the separate migration to 8.4 first.
+**EN** Open **Menu → Update**, review the offered version and confirm with Green. The same UPDATE ZIP supports the 8.4, 8.5, 8.6, 8.7, 8.8, 8.9 and 9.0 baselines. Yellow opens rollback. Restart the GUI after an online update or rollback. Versions 8.2 and 8.3 require the separate migration to 8.4 first.
 
 ---
 
@@ -188,8 +193,8 @@ Updates preserve settings, API keys, custom bouquets and artwork. The updater ba
 Based on / Auf Basis von xtraEvent v7.1 by digiteng, kitte888 and mnasr.  
 [Copyright and distribution notice · Urheber- und Weitergabehinweise](usr/lib/enigma2/python/Plugins/Extensions/speedy_xtraEvent/NOTICE.txt)
 
-[full]: packages/speedy_xtraEvent-9.0-FULL.zip
-[update]: packages/speedy_xtraEvent-9.0-Update.zip
+[full]: packages/speedy_xtraEvent-9.1-FULL.zip
+[update]: packages/speedy_xtraEvent-9.1-Update.zip
 [sums]: packages/SHA256SUMS.txt
 
 [release]: RELEASE-NOTES.md

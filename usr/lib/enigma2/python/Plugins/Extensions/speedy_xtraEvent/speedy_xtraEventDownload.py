@@ -362,7 +362,7 @@ class speedy_xtraEventDownloads(Screen):
         search_url = "https://elcinema.com/ajaxable/search_simple?q={}".format(quote(title))
         logout(data="elcinema search url")
         logout(data=str(search_url))
-        response = requests.get(search_url, headers=get_headers(), timeout=(5, 15), verify=True)
+        response = self._get(search_url, headers=get_headers(), timeout=(5, 15), verify=True)
         logout(data="elcinema search status={}".format(getattr(response, "status_code", "unknown")))
         response.raise_for_status()
         response_text = response.text or ""
@@ -387,7 +387,7 @@ class speedy_xtraEventDownloads(Screen):
         work_url = "https://elcinema.com/work/{}".format(work_id)
         logout(data="elcinema work url")
         logout(data=str(work_url))
-        response = requests.get(work_url, headers=get_headers(), timeout=(5, 15), verify=True)
+        response = self._get(work_url, headers=get_headers(), timeout=(5, 15), verify=True)
         logout(data="elcinema work status={}".format(getattr(response, "status_code", "unknown")))
         response.raise_for_status()
         html_text = response.text or ""
@@ -426,11 +426,7 @@ class speedy_xtraEventDownloads(Screen):
                 poster_url = safe_str(data.get("poster", "")) or safe_str(data.get("poster_path", ""))
                 logout(data="poster candidate json={} provider={} url={}".format(json_path, provider, poster_url))
                 if provider == "elcinema" and poster_url:
-                    response = requests.get(poster_url, stream=True, allow_redirects=True, timeout=(5, 15), headers=get_headers(), verify=True)
-                    if response.status_code == 200:
-                        open(dest_file, "xb").write(response.content)
-                        logout(data="poster saved from elcinema={}".format(dest_file))
-                        return True
+                    return save_artwork(self._get,poster_url,_sxe.checked(dest_file))
             return False
         except Exception as err:
             logout(data="tryArabicElcinemaPoster error={}".format(err))
@@ -815,7 +811,13 @@ class speedy_xtraEventDownloads(Screen):
     def downloadEvents(self):
         try:
             _sxe.diagnose('download start titles=%d' % len(self.titles))
+            _sxe.download_trace('begin',index=0,total=len(self.titles))
             self._download_events()
+            _sxe.download_trace('complete')
+        except Exception as error:
+            _sxe.download_trace('aborted')
+            _sxe.diagnose('batch '+type(error).__name__)
+            self._enqueue_ui_call('_finish_report', _sxe.captions(lang)['incomplete'])
         finally:
             _download_lock.release()
             _sxe.diagnose('download worker stopped')
@@ -838,9 +840,15 @@ class speedy_xtraEventDownloads(Screen):
     def _get(self, url, **kwargs):
         session = getattr(self, '_batch_session', None)
         if session is None:
-            return requests.get(url, **kwargs)
+            return provider_request(requests.get,url,**kwargs)
         session.cookies.clear()
-        return session.get(url, **kwargs)
+        try:
+            return provider_request(session.get,url,**kwargs)
+        except requests.Timeout as error:
+            if str(error)=='deadline':
+                # The abandoned network call must own its session exclusively.
+                self._batch_session = None
+            raise
 
     def _save_transfer(self, path, response):
         import tempfile
@@ -868,7 +876,6 @@ class speedy_xtraEventDownloads(Screen):
         logout(data="-------------- downloadEvents 691")
 
         dwnldFile=""
-        self.title = ""
         self._enqueue_ui_call('_apply_progress_reset', 0)
         self._started_at = time.monotonic()
         self._written = set()
@@ -919,7 +926,7 @@ class speedy_xtraEventDownloads(Screen):
                     titles = self.titles or []
                     n = len(titles)
                     logout(data="elcinema title count={}".format(n))
-                    for raw_title in titles:
+                    for position, raw_title in enumerate(titles,1):
                         try:
                             title = self.cleanElcinemaTitle(raw_title)
                             if not title:
@@ -928,9 +935,10 @@ class speedy_xtraEventDownloads(Screen):
                             if not contains_arabic_text(title):
                                 logout(data="elcinema skip non arabic title={}".format(title))
                                 continue
+                            _sxe.download_trace('lookup','elcinema',index=position,total=n,title=title)
                             self.setDownloadTitle(title)
                             elcinema_dir = self.getElcinemaDir()
-                            _, html_file, json_file = ensure_elcinema_info_for_title(title, self._cache_path, elcinema_dir, request_headers=get_headers())
+                            _, html_file, json_file = ensure_elcinema_info_for_title(title, self._cache_path, elcinema_dir, request_headers=get_headers(), get=self._get)
                             if not json_file:
                                 raise ValueError("No elcinema json created for {}".format(title))
                             self.extra3_info_downloaded += 1
@@ -941,7 +949,7 @@ class speedy_xtraEventDownloads(Screen):
                             poster_file = "{}poster/{}.jpg".format(self._cache_path, title)
                             if not os.path.lexists(poster_file) and self.tryArabicElcinemaPoster(title, poster_file):
                                 self.extra3_poster_downloaded += 1
-                            time.sleep(1)
+
                         except Exception as err:
                             _sxe.log('/tmp/speedy_xtraEvent.log', 'elcinema html, %s, %s\n' % (raw_title, err))
                 except Exception as err:
@@ -965,275 +973,293 @@ class speedy_xtraEventDownloads(Screen):
             self.prgrs2(n, 0)
             id_nummer_gefunden = 0
             self.id_nummer_gefunden = id_nummer_gefunden
+            missed = 0
             for i in range(n):
-                self.prgrs2(n, i)
-                logout(data=" Title in List und Year")
-                title = self.titles[i]
-                title = title.strip()
+                try:
+                    _sxe.download_trace('begin',index=i+1,total=n,title=self.titles[i])
+                    logout(data=" Title in List und Year")
+                    title = self.titles[i]
+                    title = title.strip()
 
-                if should_skip_event(title):
-                    logout(data="skip event by keyword filter: {}".format(title))
-                    continue
-                logout(data=str(title))
-                logout(data=" Title")
-                self.setDownloadTitle(title)
-
-                logout(data=" Year")
-                year = self.year[i]
-                logout(data=" Year2")
-                #year_new = year.strip()
-                year_new = str(year).strip() if year else ""
-                logout(data=" Year3")
-                year = year_new
-                logout(data=" Year4")
-                logout(data=str(year))
-                logout(data=" Year5")
-
-
-                cfg = config.plugins.speedy_xtraEvent
-                cache_key = _sxe.cache_title(title)
-                pending = {}
-                for category in ("poster", "backdrop", "banner", "logo"):
-                    if category != "logo" and not getattr(cfg, category).value:
+                    if should_skip_event(title):
+                        logout(data="skip event by keyword filter: {}".format(title))
                         continue
-                    target = os.path.join(self._cache_path, category, cache_key + (".png" if category == "logo" else ".jpg"))
-                    sources = artwork_sources(cfg, category)
-                    if category == "poster" and cfg.extra3.value and not sources:
-                        sources = ["elcinema"]
-                    if sources and not os.path.lexists(target) and not _sxe.existing_image(target, True):
-                        pending[category] = target, sources
-                search = None
-                need_info = cfg.info.value and not os.path.exists(os.path.join(self._cache_path, "infosomdb", cache_key + ".json"))
-                if pending or cfg.castsFiles.value or need_info:
-                    try:
-                        ids = self.epg_ids.get(title) or artwork_identity(self._cache_path, cache_key)
-                        search = ArtworkSearch(self._get, cfg, title, year, ids)
-                        if search.blocked:
+                    logout(data=str(title))
+                    logout(data=" Title")
+                    self.setDownloadTitle(title)
+
+                    logout(data=" Year")
+                    year = self.year[i] if i < len(self.year) else ""
+                    logout(data=" Year2")
+                    #year_new = year.strip()
+                    year_new = str(year).strip() if year else ""
+                    logout(data=" Year3")
+                    year = year_new
+                    logout(data=" Year4")
+                    logout(data=str(year))
+                    logout(data=" Year5")
+
+
+                    cfg = config.plugins.speedy_xtraEvent
+                    cache_key = _sxe.cache_title(title)
+                    pending = {}
+                    for category in ("poster", "backdrop", "banner", "logo"):
+                        if category != "logo" and not getattr(cfg, category).value:
                             continue
-                        for category, (target, sources) in pending.items():
-                            source = download_artwork(search, category, target, sources)
-                            if not source:
-                                continue
-                            self.prgrs(target)
-                            getattr(self, "show" + category.title())(target)
-                            self.setInfoText("► {}, {}, {}".format(title, source.upper(), category.upper()))
-                            if source == "elcinema":
-                                self.extra3_poster_downloaded += 1
-                            counts[source, category] = counts.get((source, category), 0) + 1
-                        if search.hit:
-                            self.id_nummer_gefunden += 1
-                            if cfg.tmdb.value:
-                                for folder, data in (("infos", search.hit), ("infossterne", {"vote_average": search.hit.get("vote_average", 0)})):
-                                    path = os.path.join(self._cache_path, folder, cache_key + ".json")
-                                    if not os.path.lexists(path):
-                                        os.makedirs(os.path.dirname(_sxe.checked(path)), exist_ok=True)
-                                        with open(path, "x") as handle:
-                                            json.dump(data, handle)
-                                        self.prgrs(path)
-                            if cfg.castsFiles.value:
-                                self.download_casts(search, cache_key)
-                    except Exception as error:
-                        _sxe.diagnose("artwork " + type(error).__name__)
-                        if not search:
-                            continue
-                title = cache_key
-                if need_info and search:
-                    logout(data="download info ist JA")
-                    Title=None
-                    Type = None
-                    Genre = None
-                    Language = None
-                    Country = None
-                    imdbRating = None
-                    imdbID = None
-                    Rated = None
-                    Duration = None
-                    Year = None
-                    Released=None
-                    Director = None
-                    Writer = None
-                    Actors = None
-                    Awards=None
-                    Plot = ""
-                    Description = None
-                    Rating = ""
-                    glist=[]
-                    data = {}
-
-
-
-                    info_files = "{}infosomdb/{}.json".format(self._cache_path, title)
-                    if config.plugins.speedy_xtraEvent.omdbAPI.value:
-                        omdb_api_input = config.plugins.speedy_xtraEvent.omdbAPI.value
-                        logout(data="omdb_apis Eingabe")
-                        omdb_apis = [str(omdb_api_input)]
-                    else:
-                        logout(data="omdb_apis default")
-                        omdb_apis = [""]                 # kann schnell sein das limit erreicht zum download weil alle nutzen
-
-                    if not os.path.exists(info_files):
-                        logout(data=" -----------------  info no json 1184 -----------------------------------")
+                        target = os.path.join(self._cache_path, category, cache_key + (".png" if category == "logo" else ".jpg"))
+                        sources = artwork_sources(cfg, category)
+                        if category == "poster" and cfg.extra3.value and not sources:
+                            sources = ["elcinema"]
+                        if sources and not os.path.lexists(target) and not _sxe.existing_image(target, True):
+                            pending[category] = target, sources
+                    search = None
+                    need_info = cfg.info.value and not os.path.exists(os.path.join(self._cache_path, "infosomdb", cache_key + ".json"))
+                    if pending or cfg.castsFiles.value or need_info:
                         try:
-                            for omdb_api in omdb_apis:  # kann schnell sein das limit erreicht zum download weil alle nutzen
+                            ids = self.epg_ids.get(title) or artwork_identity(self._cache_path, cache_key)
+                            search = ArtworkSearch(self._get, cfg, title, year, ids)
+                            if search.blocked:
+                                missed += len(pending)
+                                _sxe.download_trace('ambiguous')
+                                continue
+                            for category, (target, sources) in pending.items():
                                 try:
-                                    logout(data="1995 urlstartomdb")
+                                    source = download_artwork(search, category, target, sources)
+                                except Exception as error:
+                                    _sxe.download_trace('error',category=category)
+                                    source = None
+                                if not source:
+                                    missed += 1
+                                    _sxe.download_trace('missing',category=category)
+                                    continue
+                                self.prgrs(target)
+                                getattr(self, "show" + category.title())(target)
+                                self.setInfoText("► {}, {}, {}".format(title, source.upper(), category.upper()))
+                                if source == "elcinema":
+                                    self.extra3_poster_downloaded += 1
+                                counts[source, category] = counts.get((source, category), 0) + 1
+                            if search.hit:
+                                self.id_nummer_gefunden += 1
+                                if cfg.tmdb.value:
+                                    for folder, data in (("infos", search.hit), ("infossterne", {"vote_average": search.hit.get("vote_average", 0)})):
+                                        path = os.path.join(self._cache_path, folder, cache_key + ".json")
+                                        if not os.path.lexists(path):
+                                            os.makedirs(os.path.dirname(_sxe.checked(path)), exist_ok=True)
+                                            with open(path, "x") as handle:
+                                                json.dump(data, handle)
+                                            self.prgrs(path)
+                                if cfg.castsFiles.value:
+                                    self.download_casts(search, cache_key)
+                        except Exception as error:
+                            _sxe.diagnose("artwork " + type(error).__name__)
+                            _sxe.download_trace('error')
+                            if not search:
+                                missed += len(pending)
+                                continue
+                    title = cache_key
+                    if need_info and search:
+                        logout(data="download info ist JA")
+                        Title=None
+                        Type = None
+                        Genre = None
+                        Language = None
+                        Country = None
+                        imdbRating = None
+                        imdbID = None
+                        Rated = None
+                        Duration = None
+                        Year = None
+                        Released=None
+                        Director = None
+                        Writer = None
+                        Actors = None
+                        Awards=None
+                        Plot = ""
+                        Description = None
+                        Rating = ""
+                        glist=[]
+                        data = {}
 
-                                    title_variants = search.names
 
-                                    info_omdb = None
 
-                                    for variant in title_variants:
-                                        url = "https://www.omdbapi.com/?apikey={}".format(quote(omdb_api))
-                                        if search.ids.get("imdb_id"):
-                                            url += "&i=" + quote(search.ids["imdb_id"])
-                                        else:
-                                            url += "&t=" + quote(variant) + ("&y=" + search.year if search.year else "")
-                                        logout(data="Versuche Titel: {}".format(variant))
+                        info_files = "{}infosomdb/{}.json".format(self._cache_path, title)
+                        if config.plugins.speedy_xtraEvent.omdbAPI.value:
+                            omdb_api_input = config.plugins.speedy_xtraEvent.omdbAPI.value
+                            logout(data="omdb_apis Eingabe")
+                            omdb_apis = [str(omdb_api_input)]
+                        else:
+                            logout(data="omdb_apis default")
+                            omdb_apis = [""]                 # kann schnell sein das limit erreicht zum download weil alle nutzen
 
-                                        try:
-                                            response = self._get(url, timeout=(5, 15))
-                                            if response.status_code == 200:
-                                                read_json = response.json()
-                                                if read_json.get("Response") == "True":
-                                                    info_omdb = read_json
-                                                    break
-                                        except Exception as e:
-                                            logout(data="Fehler bei Anfrage mit '{}': {}".format(variant, str(e)))
+                        if not os.path.exists(info_files):
+                            logout(data=" -----------------  info no json 1184 -----------------------------------")
+                            try:
+                                for omdb_api in omdb_apis:  # kann schnell sein das limit erreicht zum download weil alle nutzen
+                                    try:
+                                        logout(data="1995 urlstartomdb")
 
-                                    if info_omdb:
-                                        logout(data=" -----------------  omdb json gefunden --------------------------")
-                                        Title = info_omdb.get("Title", "")
-                                        Year = info_omdb.get("Year", "")
-                                        Rated = info_omdb.get("Rated", "")
-                                        Duration = info_omdb.get("Runtime", "")
-                                        Released = info_omdb.get("Released", "")
-                                        logout(data="url variablen ")
-                                        Genre = info_omdb.get("Genre", "")
-                                        Director = info_omdb.get("Director", "")
-                                        Writer = info_omdb.get("Writer", "")
-                                        Actors = info_omdb.get("Actors", "")
+                                        title_variants = search.names
 
-                                        if not config.plugins.speedy_xtraEvent.searchLang.value:
-                                            Plot = info_omdb.get("Plot", "")
-                                        logout(data="url variablen 2")
-                                        Country = info_omdb.get("Country", "")
-                                        Awards = info_omdb.get("Awards", "")
-                                        imdbRating = info_omdb.get("imdbRating", "0.0")
-                                        imdbID = info_omdb.get("imdbID", "")
-                                        Type = info_omdb.get("Type", "")
-                                        logout(data="url variablen 3")
+                                        info_omdb = None
 
-                                        # Speichere die JSON-Datei in infosomdb
-                                        info_files = "{}infosomdb/{}.json".format(self._cache_path, title)
-                                        logout(data=str(info_files))
-                                        _sxe.ensure_dir(os.path.dirname(info_files))
-                                        with open(info_files, "w") as f:
-                                            json.dump(info_omdb, f, indent=4)
-                                            logout(data="url ombd json schreiben")
-                                        self.prgrs(info_files)
+                                        for variant in title_variants:
+                                            url = "https://www.omdbapi.com/?apikey={}".format(quote(omdb_api))
+                                            if search.ids.get("imdb_id"):
+                                                url += "&i=" + quote(search.ids["imdb_id"])
+                                            else:
+                                                url += "&t=" + quote(variant) + ("&y=" + search.year if search.year else "")
+                                            logout(data="Versuche Titel: {}".format(variant))
 
-                                        if Rated != "N/A":
-                                            rated_files = "{}infosomdbrated/{}.json".format(self._cache_path, title)
-                                            rated_data = {
-                                                "Rated": Rated
-                                            }
-                                            _sxe.ensure_dir(os.path.dirname(rated_files))
-                                            with open(rated_files, "w") as f:
-                                                json.dump(rated_data, f, indent=4)
+                                            try:
+                                                response = self._get(url, timeout=(5, 15))
+                                                if response.status_code == 200:
+                                                    read_json = response.json()
+                                                    if read_json.get("Response") == "True":
+                                                        info_omdb = read_json
+                                                        break
+                                            except Exception as e:
+                                                logout(data="Fehler bei Anfrage mit '{}': {}".format(variant, str(e)))
 
-                                        try:
-                                            if float(imdbRating) > 1.0:
-                                                sterne_files = "{}infosomdbsterne/{}.json".format(self._cache_path, title)
-                                                sterne_data = {
-                                                    "vote_average": imdbRating
+                                        if info_omdb:
+                                            logout(data=" -----------------  omdb json gefunden --------------------------")
+                                            Title = info_omdb.get("Title", "")
+                                            Year = info_omdb.get("Year", "")
+                                            Rated = info_omdb.get("Rated", "")
+                                            Duration = info_omdb.get("Runtime", "")
+                                            Released = info_omdb.get("Released", "")
+                                            logout(data="url variablen ")
+                                            Genre = info_omdb.get("Genre", "")
+                                            Director = info_omdb.get("Director", "")
+                                            Writer = info_omdb.get("Writer", "")
+                                            Actors = info_omdb.get("Actors", "")
+
+                                            if not config.plugins.speedy_xtraEvent.searchLang.value:
+                                                Plot = info_omdb.get("Plot", "")
+                                            logout(data="url variablen 2")
+                                            Country = info_omdb.get("Country", "")
+                                            Awards = info_omdb.get("Awards", "")
+                                            imdbRating = info_omdb.get("imdbRating", "0.0")
+                                            imdbID = info_omdb.get("imdbID", "")
+                                            Type = info_omdb.get("Type", "")
+                                            logout(data="url variablen 3")
+
+                                            # Speichere die JSON-Datei in infosomdb
+                                            info_files = "{}infosomdb/{}.json".format(self._cache_path, title)
+                                            logout(data=str(info_files))
+                                            _sxe.ensure_dir(os.path.dirname(info_files))
+                                            with open(info_files, "w") as f:
+                                                json.dump(info_omdb, f, indent=4)
+                                                logout(data="url ombd json schreiben")
+                                            self.prgrs(info_files)
+
+                                            if Rated != "N/A":
+                                                rated_files = "{}infosomdbrated/{}.json".format(self._cache_path, title)
+                                                rated_data = {
+                                                    "Rated": Rated
                                                 }
-                                                _sxe.ensure_dir(os.path.dirname(sterne_files))
-                                                with open(sterne_files, "w") as f:
-                                                    json.dump(sterne_data, f, indent=4)
-                                        except:
-                                            pass
+                                                _sxe.ensure_dir(os.path.dirname(rated_files))
+                                                with open(rated_files, "w") as f:
+                                                    json.dump(rated_data, f, indent=4)
 
-                                except Exception as e:
-                                    logout(data="Fehler im gesamten omdb-Block: {}".format(str(e)))
+                                            try:
+                                                if float(imdbRating) > 1.0:
+                                                    sterne_files = "{}infosomdbsterne/{}.json".format(self._cache_path, title)
+                                                    sterne_data = {
+                                                        "vote_average": imdbRating
+                                                    }
+                                                    _sxe.ensure_dir(os.path.dirname(sterne_files))
+                                                    with open(sterne_files, "w") as f:
+                                                        json.dump(sterne_data, f, indent=4)
+                                            except:
+                                                pass
 
-                            logout(data="--------------------------------------------------------------- url imbd 1937")
-                            if os.path.isfile(info_files):
-                                info_downloaded += 1
-                                continue
-                            imdbID = search.ids.get("imdb_id") or imdbID
-                            if not imdbID:
-                                continue
-                            logout(data="url 1159")
-                            url= "https://m.imdb.com/title/{}/?ref_=fn_al_tt_0".format(imdbID)
-                            logout(data=str(url))
-                            ff = self._get(url, timeout=(5, 15)).text
-                            try:
-                                rtng = re.findall('"aggregateRating":{(.*?)}',ff)[0] #ratingValue":8.4
-                                imdbRating = rtng.partition('ratingValue":')[2].partition('}')[0].strip()
-                                if Rated == None:
-                                    Rated = ff.partition('contentRating":"')[2].partition('","')[0].replace("+", "").strip() # "contentRating":"18+","genre":["Crime","Drama","Thriller"],"datePublished":"2019-10-04"
-                                glist=[]
-                                genre = ff.partition('genre":[')[2].partition('],')[0].strip().split(",")
-                                for i in genre:
-                                    genre=(i.replace('"',''))
-                                    glist.append(genre)
-                                if Genre == None:
-                                    Genre = ", ".join(glist)
-                                if Year == None:
-                                    Year = ff.partition('datePublished":"')[2].partition('"')[0].strip()
-                                if Type == None:
-                                    Type = ff.partition('class="ipc-inline-list__item">')[2].partition('</li>')[0].strip().split(" ")
-                                    if Type[0].lower() == "tv":
-                                        Type = "Tv Series"
-                                    else:
-                                        Type = "Movie"
-                            except:
-                                pass
-                            try:
-                                if Duration == None:
-                                    Duration = re.findall(r'\d+h \d+min', ff)[0]
-                            except:
+                                    except Exception as e:
+                                        logout(data="Fehler im gesamten omdb-Block: {}".format(str(e)))
+
+                                logout(data="--------------------------------------------------------------- url imbd 1937")
+                                if os.path.isfile(info_files):
+                                    info_downloaded += 1
+                                    continue
+                                imdbID = search.ids.get("imdb_id") or imdbID
+                                if not imdbID:
+                                    continue
+                                logout(data="url 1159")
+                                url= "https://m.imdb.com/title/{}/?ref_=fn_al_tt_0".format(imdbID)
+                                logout(data=str(url))
+                                ff = self._get(url, timeout=(5, 15)).text
                                 try:
-                                    if Duration == None:
-                                        Duration = re.findall(r'\d+min', ff)[0]
+                                    rtng = re.findall('"aggregateRating":{(.*?)}',ff)[0] #ratingValue":8.4
+                                    imdbRating = rtng.partition('ratingValue":')[2].partition('}')[0].strip()
+                                    if Rated == None:
+                                        Rated = ff.partition('contentRating":"')[2].partition('","')[0].replace("+", "").strip() # "contentRating":"18+","genre":["Crime","Drama","Thriller"],"datePublished":"2019-10-04"
+                                    glist=[]
+                                    genre = ff.partition('genre":[')[2].partition('],')[0].strip().split(",")
+                                    for i in genre:
+                                        genre=(i.replace('"',''))
+                                        glist.append(genre)
+                                    if Genre == None:
+                                        Genre = ", ".join(glist)
+                                    if Year == None:
+                                        Year = ff.partition('datePublished":"')[2].partition('"')[0].strip()
+                                    if Type == None:
+                                        Type = ff.partition('class="ipc-inline-list__item">')[2].partition('</li>')[0].strip().split(" ")
+                                        if Type[0].lower() == "tv":
+                                            Type = "Tv Series"
+                                        else:
+                                            Type = "Movie"
                                 except:
                                     pass
-                            Plot = search.hit.get("overview") or Plot
-                            data = {
-                            "Title": Title,
-                            "Year": Year,
-                            "imdbRating": imdbRating,
-                            "Rated": Rated,
-                            "Released":Released,
-                            "Genre": Genre,
-                            "Duration": Duration,
-                            "Country": Country,
-                            "Director": Director,
-                            "Writer": Writer,
-                            "Actors": Actors,
-                            "Awards": Awards,
-                            "Type": Type,
-                            "Plot": Plot,
-                            "imdbID": imdbID,
-                            }
-                            js = json.dumps(data, ensure_ascii=False)
-                            with open(info_files, "w") as f:
-                                f.write(js)
-                            self.prgrs(info_files)
+                                try:
+                                    if Duration == None:
+                                        Duration = re.findall(r'\d+h \d+min', ff)[0]
+                                except:
+                                    try:
+                                        if Duration == None:
+                                            Duration = re.findall(r'\d+min', ff)[0]
+                                    except:
+                                        pass
+                                Plot = search.hit.get("overview") or Plot
+                                data = {
+                                "Title": Title,
+                                "Year": Year,
+                                "imdbRating": imdbRating,
+                                "Rated": Rated,
+                                "Released":Released,
+                                "Genre": Genre,
+                                "Duration": Duration,
+                                "Country": Country,
+                                "Director": Director,
+                                "Writer": Writer,
+                                "Actors": Actors,
+                                "Awards": Awards,
+                                "Type": Type,
+                                "Plot": Plot,
+                                "imdbID": imdbID,
+                                }
+                                js = json.dumps(data, ensure_ascii=False)
+                                with open(info_files, "w") as f:
+                                    f.write(js)
+                                self.prgrs(info_files)
 
-                            if os.path.exists(info_files):
-                                info_downloaded += 1
-                                downloaded = info_downloaded
-                                self.setInfoText("►  {}, IMDB, INFO".format(title.upper()))
-                                #logout(data="info ende")
-                            continue
-                        except Exception as err:
-                            _sxe.log('/tmp/speedy_xtraEvent.log', 'infos, %s, %s\n' % (title, err))
-                else:
-                    logout(data=" --------------------------------------------------------------------------------------- 2032 abfrage Info Download ist nein")
-                    logout(data="")
+                                if os.path.exists(info_files):
+                                    info_downloaded += 1
+                                    downloaded = info_downloaded
+                                    self.setInfoText("►  {}, IMDB, INFO".format(title.upper()))
+                                    #logout(data="info ende")
+                                continue
+                            except Exception as err:
+                                _sxe.log('/tmp/speedy_xtraEvent.log', 'infos, %s, %s\n' % (title, err))
+                    else:
+                        logout(data=" --------------------------------------------------------------------------------------- 2032 abfrage Info Download ist nein")
+                        logout(data="")
 
-            self.prgrs2(n, n)
+                except Exception as error:
+                    missed += 1
+                    _sxe.download_trace('error',code=getattr(error,'errno',0) or 0)
+                    _sxe.diagnose('item %d %s' % (i+1,type(error).__name__))
+                finally:
+                    self.prgrs2(n,i+1)
+                    _sxe.download_trace('processed')
 # --------------------------------  report nach dem download ---------------------------------------------------------
             logout(data="")
             logout(data="")
@@ -1272,6 +1298,9 @@ class speedy_xtraEventDownloads(Screen):
             for key, label in zip(('Poster', 'Backdrop', 'Banner', 'Info', 'Total'),
                                   words['columns'][:4] + [words['titles']]):
                 report = report.replace(key + ' ', label + ' ')
+            report += "    %s %d" % (words.get('skipped','Skipped'),missed)
+            if words.get('messages'):
+                report = words['messages'][1] + '  ' + report
             self._enqueue_ui_call('_finish_report', report)
             self.report = report
             logout(data=" report ")

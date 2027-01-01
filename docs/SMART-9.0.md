@@ -40,11 +40,3 @@ Das Profil gilt für die EPG-Sammelsuche. Aus schließt den Sender aus. 5 oder 2
 In den erweiterten Einstellungen Akzentfarbe, Schriftgröße von 90 bis 110 % und Transparenz auswählen. Nach dem Speichern das Plugin erneut öffnen. Die Werte 20, 40 und 60 sind hexadezimale Enigma2-Alpha-Werte. Die Einstellung auto verwendet den Skin-Standard. Für lange Texte bei HD eine kleinere Schrift wählen.
 
 Die Bildverwaltung schreibt settings-9.0.json in das eingerichtete Bildverzeichnis von speedy_xtraEvent. Eine erneute Sicherung ersetzt die vorherige Datei nach Bestätigung. Sie enthält Einstellungen, Profile, Favoriten und Titelkorrekturen. Nur eigene unveränderte Sicherungen wiederherstellen und danach die GUI neu starten. Die separate API-Sicherung im Hauptmenü bleibt für Zugangsdaten zuständig. Bilddateien sind separat zu sichern. Vor einem Rollback auf eine ältere Version die 9.0-Einstellungen sichern.
-
-## Offene Praxistests
-
-- [ ] Receiver mit Pillow und echten Tasten prüfen. Aktuellen Sender und Bouquet wechseln, Bilder vorschauen, ersetzen, schützen, reparieren und Zuordnungen wiederherstellen.
-- [ ] Mit eigenen Schlüsseln TMDB, TVDB, Fanart.tv, TVMaze, IMDb, TVMovie, Bing, Google und elCinema soweit verfügbar prüfen. Deutsche Titel, Remakes, Serienfolgen, Sprache, fehlende Bilder und gesperrte API-Zugriffe vergleichen.
-- [ ] Zehn Skins in HD, FHD und WQHD am Fernseher prüfen, einschließlich Arabisch, großer Schrift, Transparenz, Fokus, Bannerproportionen und aller Renderer und Converter.
-- [ ] Nachtzeit, Standby, Umschalten, Last, Speicherverbrauch und abgezogenes USB-Laufwerk unter realen Bedingungen prüfen. Löschvorschau zunächst auf einem Testdatenträger prüfen.
-- [ ] FULL, Update von 8.9, Rücksicherung und beide Antworten auf die GUI-Neustartfrage am Receiver prüfen. Nach Veröffentlichung zusätzlich den echten Online-Download prüfen.

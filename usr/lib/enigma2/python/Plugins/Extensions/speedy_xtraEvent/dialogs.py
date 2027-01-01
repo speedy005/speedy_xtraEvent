@@ -19,7 +19,8 @@ def layout(choices, message=False):
     def widget(name, x, y, w, h, font, color, bg):
         xml.append('<widget name="%s" position="%s" size="%s" font="Regular;%d" foregroundColor="%s" backgroundColor="%s" transparent="0" halign="center" valign="center"/>' %
                    (name, pair(x, y), pair(w, h), compat.px(font), color, bg))
-    widget('heading', 24, 12, 864, 56, 24, accent, background)
+    widget('heading', 24, 12, 658, 56, 24, accent, background)
+    xml.append(compat.clock_widget(696, 12, 56, accent))
     if message:
         widget('body', 24, 70, 864, 140, 20, '#ffffff', background)
     for i in range(choices):
@@ -37,7 +38,7 @@ class SpeedyXtraChoice(Screen):
         self.rows = tuple(list)
         self.index = index
         self.skin = layout(len(self.rows), bool(body))
-        self['heading'] = Label(title or 'speedy_xtraEvent   /   9.0')
+        self['heading'] = Label(title or 'speedy_xtraEvent   /   9.1')
         if body:
             self['body'] = ScrollLabel(body)
         for i, row in enumerate(self.rows):
@@ -128,7 +129,8 @@ def restart_layout():
         xml.append('<widget name="%s" position="%s" size="%s" font="Regular;%d" foregroundColor="%s" backgroundColor="%s" transparent="0" halign="center" valign="center"/>' %
                    (name, xy(x, y), xy(w, h), compat.px(font), color, bg))
     line(0, 5)
-    label('heading', 20, 15, 800, 40, 20, accent)
+    label('heading', 20, 15, 594, 40, 20, accent)
+    xml.append(compat.clock_widget(628, 15, 40, accent))
     line(62, 1)
     label('success', 20, 76, 800, 48, 26, '#ffffff')
     label('question', 20, 124, 800, 46, 22, '#ffffff')
@@ -165,7 +167,8 @@ def smart_layout():
     def label(key, x, y, width, color):
         xml.append('<widget name="%s" position="%s" size="%s" font="Regular;%d" halign="center" valign="center" foregroundColor="%s" transparent="1"/>' %
                    (key, pair(x,y), pair(width,58), compat.px(21), color))
-    label('event',20,8,1100,accent)
+    label('event',20,8,894,accent)
+    xml.append(compat.clock_widget(928, 8, 58, accent))
     for i, key in enumerate(SmartCenter.types):
         x = 20 + i*370
         xml.append('<widget name="%s" position="%s" size="%s" alphatest="blend"/>' % (key,pair(x,76),pair(360,332)))
@@ -190,6 +193,13 @@ def settings_snapshot(restore):
         return
     with open(path, encoding='utf8') as stream:
         values = json.loads(stream.read(2097153))
+    if isinstance(values,dict):
+        for key in ('showMainMenu','posterOutput','bannerOutput'):
+            if key in old:
+                values.setdefault(key,old[key])
+        for key,size in (('posterOutput','275x385'),('bannerOutput','920x220')):
+            if key in values and values[key] not in ('provider',size):
+                raise ValueError(key)
     if not isinstance(values,dict) or values.keys()!=old.keys():
         raise ValueError('settings')
     for key, value in values.items():

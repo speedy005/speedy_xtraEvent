@@ -14,9 +14,9 @@ G=dict(G)
 tree=ast.parse((root/'update_ui.py').read_text())
 tree.body=[node for node in tree.body if isinstance(node,(ast.ClassDef,ast.FunctionDef))]
 G.update(SpeedyRestart=screen,sys=sys,Queue=Queue,Empty=Empty,re=re,engine=NS(
- number=lambda v:tuple(map(int,v.split('.'))),installed=lambda:'9.0'))
+ number=lambda v:tuple(map(int,v.split('.'))),installed=lambda:'9.1'))
 exec(compile(tree,'update_ui.py','exec'),G)
-def outcome(labels,action='install',result='9.0',error=None):
+def outcome(labels,action='install',result='9.1',error=None):
  obj=G['SpeedyUpdate'].__new__(G['SpeedyUpdate'])
  Window.__init__(obj)
  for name in ('status','go','back','notes','versions'):obj[name]=Label('')
@@ -26,8 +26,8 @@ def outcome(labels,action='install',result='9.0',error=None):
  obj.closed=obj.done=obj.pending=False
  obj.t=labels
  obj.completed_version=None
- obj.current='8.9'
- obj.release={'version':'9.0'}
+ obj.current='9.0'
+ obj.release={'version':'9.1'}
  obj.poll()
  return obj
 total=0
@@ -39,7 +39,7 @@ for width in (1280,1920,2560):
   for lang,t in json.loads((root/'update.json').read_text()).items():
    obj=outcome(t)
    cb,cls,labels,old,new=obj.session.openWithCallback.call_args.args
-   assert cls is screen and old=='8.9' and new=='9.0'
+   assert cls is screen and old=='9.0' and new=='9.1'
    assert obj['status'].text==t['update_success'] and obj.pending
    d=cls(None,labels,old,new)
    tree=ET.fromstring(d.skin)
@@ -57,9 +57,9 @@ for width in (1280,1920,2560):
     assert all(x+a<=u or u+c<=x or y+b<=v or v+z<=y for u,v,c,z in rects)
     rects.append((x,y,a,b))
     font=ImageFont.truetype('',int(node.get('font').split(';')[1]))
-    _,_,tw,th=font.getbbox(d[key].text)
+    _,_,tw,th=font.getbbox(d[key].text if key else '88:88:88')
     assert tw<=a and th<=b,(key,lang,tw,a)
-    d[key].instance=Surface()
+    if key:d[key].instance=Surface()
    for key,i in [('show',1),('down',0),('left',1),('up',0),('right',1)]:
     if key=='show':d.paint()
     else:d['actions'][key]()
@@ -84,7 +84,7 @@ for width in (1280,1920,2560):
     failed=outcome(t,result=None,error=err)
     assert failed['status'].text==t[err] and not failed.completed_version
     assert not failed.session.open.called and not failed.session.openWithCallback.called
-   for action,value in [('rollbackAsk','8.5'),('install','8.9')]:
+   for action,value in [('rollbackAsk','8.5'),('install','9.0')]:
     failed=outcome(t,action,value)
     assert not failed.session.openWithCallback.called and not failed.session.open.called
    total+=1

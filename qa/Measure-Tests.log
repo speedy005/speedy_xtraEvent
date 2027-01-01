@@ -1,4 +1,0 @@
-Executable with renamed main thread, comm, argv[0], wrapper rejection, missing io OK
-CPU 150% over two seconds, RSS 32 MiB, storage and logical deltas, reused PID OK
-Immediate missing PID failure, restart with/without gap, restart timeout and unfinished run OK
-Live local Linux /proc vs process_time and statm: 99.93 100.0 24.12 24.5625

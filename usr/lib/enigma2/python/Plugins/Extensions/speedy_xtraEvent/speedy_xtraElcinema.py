@@ -390,7 +390,7 @@ def _default_headers():
     return {"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"}
 
 
-def fetch_elcinema_work_id(title, request_headers=None, timeout=20):
+def fetch_elcinema_work_id(title, request_headers=None, timeout=20, get=None):
     clean_title = clean_search_title(title)
     if not clean_title:
         raise ValueError("Empty elcinema title")
@@ -399,7 +399,7 @@ def fetch_elcinema_work_id(title, request_headers=None, timeout=20):
     search_url = "https://elcinema.com/ajaxable/search_simple?q={}".format(quote(clean_title))
     _log("fetch_elcinema_work_id url={}".format(search_url))
     headers = request_headers or _default_headers()
-    response = requests.get(search_url, headers=headers, timeout=timeout, verify=True)
+    response = (get or requests.get)(search_url, headers=headers, timeout=timeout, verify=True)
     response.raise_for_status()
     response_text = response.text or ""
 
@@ -419,7 +419,7 @@ def fetch_elcinema_work_id(title, request_headers=None, timeout=20):
     return work_id
 
 
-def save_elcinema_work_html(title, work_id, elcinema_dir, request_headers=None, timeout=20):
+def save_elcinema_work_html(title, work_id, elcinema_dir, request_headers=None, timeout=20, get=None):
     clean_title = clean_search_title(title)
     safe_title = safe_filename(clean_title)
     if not os.path.exists(elcinema_dir):
@@ -429,7 +429,7 @@ def save_elcinema_work_html(title, work_id, elcinema_dir, request_headers=None, 
     work_url = "https://elcinema.com/work/{}".format(work_id)
     _log("save_elcinema_work_html url={}".format(work_url))
     headers = request_headers or _default_headers()
-    response = requests.get(work_url, headers=headers, timeout=timeout, verify=True)
+    response = (get or requests.get)(work_url, headers=headers, timeout=timeout, verify=True)
     response.raise_for_status()
 
     html_file = os.path.join(elcinema_dir, "elcinema_work_{}_{}.html".format(work_id, safe_title))
@@ -439,7 +439,7 @@ def save_elcinema_work_html(title, work_id, elcinema_dir, request_headers=None, 
     return html_file
 
 
-def ensure_elcinema_info_for_title(title, infos_base_dir, elcinema_dir, request_headers=None, timeout=20):
+def ensure_elcinema_info_for_title(title, infos_base_dir, elcinema_dir, request_headers=None, timeout=20, get=None):
     clean_title = clean_search_title(title)
     if not clean_title:
         _log("ensure_elcinema_info_for_title empty title")
@@ -460,7 +460,7 @@ def ensure_elcinema_info_for_title(title, infos_base_dir, elcinema_dir, request_
         created_json = save_elcinema_info_from_html(html_path, infos_base_dir, title_override=clean_title)
         return clean_title, html_path, created_json
 
-    work_id = fetch_elcinema_work_id(clean_title, request_headers=request_headers, timeout=timeout)
-    html_path = save_elcinema_work_html(clean_title, work_id, elcinema_dir, request_headers=request_headers, timeout=timeout)
+    work_id = fetch_elcinema_work_id(clean_title, request_headers=request_headers, timeout=timeout, get=get)
+    html_path = save_elcinema_work_html(clean_title, work_id, elcinema_dir, request_headers=request_headers, timeout=timeout, get=get)
     created_json = save_elcinema_info_from_html(html_path, infos_base_dir, title_override=clean_title)
     return clean_title, html_path, created_json

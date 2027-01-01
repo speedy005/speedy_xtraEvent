@@ -30,6 +30,7 @@ sys.modules['Components.config']=NS(config=NS(plugins=NS(speedy_xtraEvent=cfg)),
 sys.modules['Components.Pixmap']=NS(Pixmap=Widget)
 sys.modules['Screens.VirtualKeyBoard']=NS(VirtualKeyBoard=Mock())
 class Picture:
+    width,height,size=16,8,(16,8)
     DecompressionBombError=ValueError
     def __init__(self,path):
         self.path=path
@@ -74,7 +75,7 @@ with tempfile.TemporaryDirectory() as work:
     ui=env['SmartCenter'](session,compat.captions('de'))
     ui.onLayoutFinish[0]()
     assert ui.states['banner'][0]=='broken' and ui.states['poster'][0]=='missing'
-    assert set(ui.keys())-{'actions'}=={node.get('name') for node in ET.fromstring(ui.skin)}
+    assert set(ui.keys())-{'actions'}=={node.get('name') for node in ET.fromstring(ui.skin) if node.get('name')}
     keys=ui['actions']
     keys['blue']()
     session.openWithCallback.call_args.args[0]('The Return | 2010')

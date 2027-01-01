@@ -27,7 +27,7 @@ def check(xml):
                 assert Path(val.lstrip('/')).is_file(),val
             if key=='font':
                 name,size=val.split(';')
-                assert name=='Regular' and int(size)>0,val
+                assert name in ('Regular','SpeedyClockBold') and int(size)>0,val
         for kind,name,standard in [('Renderer',e.get('render'),('Progress','Label')),('Converter',e.get('type') if e.tag=='convert' else None,('ServiceName','EventName','ClockToText'))]:
             if name and name not in standard:
                 assert (root/'Components'/kind/(name+'.py')).is_file(),name
@@ -37,7 +37,7 @@ assert len(set(s for s,_ in styles))==10
 cfg=NS(skinSelect=NS(),skinSelectColor=NS(value='#3478c1'))
 env=dict(config=NS(plugins=NS(speedy_xtraEvent=cfg)),getDesktop=lambda i:NS(size=lambda:NS(width=lambda:width)),resource=lambda n:p/n)
 tree=ast.parse((p/'compat.py').read_bytes())
-tree.body=[n for n in tree.body if getattr(n,'name',None) in ('designer','theme','tier','px','palette','layout','placeholder')]
+tree.body=[n for n in tree.body if getattr(n,'name',None) in ('clock_widget','clock_style','designer','theme','tier','px','palette','layout','placeholder')]
 exec(compile(tree,'compat.py','exec'),env)
 count=0
 for width,height in [(1280,720),(1920,1080),(2560,1440)]:

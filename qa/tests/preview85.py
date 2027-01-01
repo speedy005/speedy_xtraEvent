@@ -21,7 +21,7 @@ for xml in (root/'skins').glob('*.xml'):
  if 'Picture' not in wid:continue
  win=Window(wid);view=win['Picture']
  for lang in json.loads((root/'update.json').read_text()):
-  for ratio in [(500,750),(1920,1080),(1000,200),(600,600),(380,40),(20,600),(500,750)]:
+  for ratio in [(920,220),(275,385),(500,750),(1920,1080),(1000,200),(600,600),(380,40),(20,600),(500,750)]:
    m['_show_preview'](win,'poster','file.jpg',False,(('path',),None),ratio)
    assert view.visible and not win['Picture2'].visible
    x,y=view.xy;w,h=view.wh
@@ -36,5 +36,5 @@ for xml in (root/'skins').glob('*.xml'):
    count+=1
   m['_show_preview'](win,'poster','x.jpg',False,None,None)
   assert not view.visible and win['Picture2'].visible
-assert count==3696
+assert count==4752
 print(count,'dynamic preview placements, dimensions, aspect ratio, fallback, no widget overlap OK')

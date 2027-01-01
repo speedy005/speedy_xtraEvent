@@ -43,7 +43,7 @@ def run(branch,tree):
  import runpy; sys.modules['testrelease.online_update']=types.ModuleType('online_update')
  sys.modules['testrelease.online_update'].installed=runpy.run_path(str(root/'online_update.py'))['installed']
  compat={'__package__':'testrelease','threading':threading,'OrderedDict':collections.OrderedDict,'config':cfg,'getDesktop':lambda i:NS(size=lambda:NS(width=lambda:width))}
- functions(root/'compat.py',['designer','theme','palette','placeholder','layout','tier','px','async_messages','send_ui','bind_timer','_connect','_disconnect','stop_timers','cancel_task'],compat)
+ functions(root/'compat.py',['clock_widget','clock_style','designer','theme','palette','placeholder','layout','tier','px','async_messages','send_ui','bind_timer','_connect','_disconnect','stop_timers','cancel_task'],compat)
  compat['placeholder'].__globals__['resource']=lambda f:str(root/f)
  sys.modules["Components.config"]=NS(config=cfg)
  sys.modules["Components.Label"]=NS(Label=MagicMock())
@@ -78,7 +78,7 @@ def run(branch,tree):
     for name,(C,env) in classes.items():
      env['_sxe_skins']=NS(**skins)
      obj=C(MagicMock());assert ET.fromstring(obj.skin).tag=='screen'
-     if tree!='orig79':assert ET.fromstring(obj.skin).get('title')=='speedy_xtraEvent 9.0'
+     if tree!='orig79':assert ET.fromstring(obj.skin).get('title')=='speedy_xtraEvent 9.1'
      receive = name in ('speedy_xtraEventManualSearch','speedy_xtraEventDownloads')
      obj.events.clear()
      try:obj.createGUIScreen(None,None)
@@ -114,7 +114,7 @@ def run(branch,tree):
  assert tested==240 and bad==(36 if tree=='orig79' else 0)
  import runpy,json,queue
  engine=NS(**runpy.run_path(str(root/'online_update.py')))
- assert engine.installed()==('7.9' if tree=='orig79' else '9.0')
+ assert engine.installed()==('7.9' if tree=='orig79' else '9.1')
  assert len(engine._local())==179
  ui={'compat':helper,'getDesktop':compat['getDesktop'],'engine':engine,'eTimer':Timer,'sys':sys,'json':json,'Queue':queue.Queue,'Screen':E,'Label':MagicMock(),'ScrollLabel':MagicMock(),'ActionMap':MagicMock()}
  functions(root/'update_ui.py',['layout','text','__init__'],ui)

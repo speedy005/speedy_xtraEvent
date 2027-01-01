@@ -135,7 +135,11 @@
       "restore": "Restore settings",
       "free": "Free",
       "delete": "Remove unused images older than 30 days?"
-    }
+    },
+    "main_menu": "Show in the Enigma2 main menu",
+    "main_menu_help": "The plugin remains available in the plugin menu.",
+    "provider_size": "Provider size",
+    "skipped": "Skipped"
   },
   "de": {
     "installed": "Installiert",
@@ -273,7 +277,11 @@
       "restore": "Einstellungen wiederherstellen",
       "free": "Frei",
       "delete": "Unbenutzte Bilder älter als 30 Tage entfernen?"
-    }
+    },
+    "main_menu": "Im Enigma2-Hauptmenü anzeigen",
+    "main_menu_help": "Der Zugang über das Plugin-Menü bleibt immer erhalten.",
+    "provider_size": "Anbietergröße",
+    "skipped": "Übersprungen"
   },
   "tr": {
     "installed": "Kurulu",
@@ -411,7 +419,11 @@
       "restore": "Ayarları geri yükle",
       "free": "Boş",
       "delete": "30 günden eski kullanılmayan görseller silinsin mi?"
-    }
+    },
+    "main_menu": "Enigma2 ana menüsünde göster",
+    "main_menu_help": "Eklentiye eklentiler menüsünden her zaman erişilebilir.",
+    "provider_size": "Sağlayıcı boyutu",
+    "skipped": "Atlandı"
   },
   "ru": {
     "installed": "Установлено",
@@ -549,7 +561,11 @@
       "restore": "Восстановить настройки",
       "free": "Свободно",
       "delete": "Удалить неиспользуемые изображения старше 30 дней?"
-    }
+    },
+    "main_menu": "Показывать в главном меню Enigma2",
+    "main_menu_help": "Плагин всегда доступен в меню плагинов.",
+    "provider_size": "Размер поставщика",
+    "skipped": "Пропущено"
   },
   "ar": {
     "installed": "المثبت",
@@ -687,7 +703,11 @@
       "restore": "استعادة الإعدادات",
       "free": "متاح",
       "delete": "حذف الصور غير المستخدمة الأقدم من 30 يوما؟"
-    }
+    },
+    "main_menu": "إظهار في قائمة Enigma2 الرئيسية",
+    "main_menu_help": "تظل الإضافة متاحة دائمًا في قائمة الإضافات.",
+    "provider_size": "حجم المزوّد",
+    "skipped": "تم التخطي"
   },
   "fr": {
     "installed": "Installé",
@@ -825,7 +845,11 @@
       "restore": "Restaurer les réglages",
       "free": "Libre",
       "delete": "Supprimer les images inutilisées de plus de 30 jours ?"
-    }
+    },
+    "main_menu": "Afficher dans le menu principal d’Enigma2",
+    "main_menu_help": "Le module reste accessible dans le menu des extensions.",
+    "provider_size": "Taille du fournisseur",
+    "skipped": "Ignorés"
   },
   "es": {
     "installed": "Instalada",
@@ -963,7 +987,11 @@
       "restore": "Restaurar ajustes",
       "free": "Libre",
       "delete": "¿Borrar imágenes sin usar de más de 30 días?"
-    }
+    },
+    "main_menu": "Mostrar en el menú principal de Enigma2",
+    "main_menu_help": "El complemento sigue disponible en el menú de complementos.",
+    "provider_size": "Tamaño del proveedor",
+    "skipped": "Omitidos"
   },
   "it": {
     "installed": "Installata",
@@ -1101,7 +1129,11 @@
       "restore": "Ripristina impostazioni",
       "free": "Libero",
       "delete": "Eliminare le immagini inutilizzate da oltre 30 giorni?"
-    }
+    },
+    "main_menu": "Mostra nel menu principale di Enigma2",
+    "main_menu_help": "Il plugin resta sempre accessibile dal menu dei plugin.",
+    "provider_size": "Dimensioni del fornitore",
+    "skipped": "Ignorati"
   },
   "pt": {
     "installed": "Instalada",
@@ -1239,7 +1271,11 @@
       "restore": "Restaurar definições",
       "free": "Livre",
       "delete": "Eliminar imagens sem uso com mais de 30 dias?"
-    }
+    },
+    "main_menu": "Mostrar no menu principal do Enigma2",
+    "main_menu_help": "O acesso pelo menu de extensões permanece disponível.",
+    "provider_size": "Tamanho do fornecedor",
+    "skipped": "Ignorados"
   },
   "pl": {
     "installed": "Zainstalowano",
@@ -1377,7 +1413,11 @@
       "restore": "Przywróć ustawienia",
       "free": "Wolne",
       "delete": "Usunąć nieużywane obrazy starsze niż 30 dni?"
-    }
+    },
+    "main_menu": "Pokaż w menu głównym Enigma2",
+    "main_menu_help": "Wtyczka jest zawsze dostępna w menu wtyczek.",
+    "provider_size": "Rozmiar dostawcy",
+    "skipped": "Pominięto"
   },
   "el": {
     "installed": "Εγκατεστημένη",
@@ -1515,6 +1555,10 @@
       "restore": "Επαναφορά ρυθμίσεων",
       "free": "Ελεύθερα",
       "delete": "Διαγραφή αχρησιμοποίητων εικόνων άνω των 30 ημερών;"
-    }
+    },
+    "main_menu": "Εμφάνιση στο κύριο μενού του Enigma2",
+    "main_menu_help": "Το πρόσθετο παραμένει διαθέσιμο στο μενού προσθέτων.",
+    "provider_size": "Μέγεθος παρόχου",
+    "skipped": "Παραλείφθηκαν"
   }
 }

@@ -726,10 +726,120 @@ def correction(value):
     return title, year, ids
 
 
+import time as _clock
+from urllib.parse import urlsplit as _split
+_slots = _threads.BoundedSemaphore(3)
+_picture_slot = _threads.BoundedSemaphore(1)
+_cooldown = {}
+_deadline = 12
+
+
+def provider_request(get, url, **kwargs):
+    import requests
+    host = (_split(url).hostname or '').lower()
+    if not host or _split(url).scheme != 'https':
+        raise ValueError('invalid endpoint')
+    service = next((name for name in ('fanart.tv','themoviedb.org','tmdb.org','thetvdb.com',
+                    'tvmaze.com','imdb.com','omdbapi.com','elcinema.com','bing.com','google.com','tvmovie.de')
+                    if host == name or host.endswith('.'+name)), 'image')
+    with _stats_lock:
+        if _cooldown.get(host, 0) > _clock.monotonic():
+            raise requests.Timeout('cooldown')
+    limit = (8 if kwargs.get('stream') else 2) * 1024**2
+    kwargs.update(stream=True,timeout=(3, 5))
+    def attempt(result,ready):
+        try:
+            response = get(url, **kwargs)
+            if response is None:
+                raise requests.RequestException('empty response')
+            with response:
+                if response.status_code != 200:
+                    response.raise_for_status()
+                    raise requests.HTTPError('incomplete',response=response)
+                length = response.headers.get('Content-Length')
+                if length and int(length) > limit:
+                    raise ValueError('size')
+                data = bytearray()
+                for part in response.iter_content(32768):
+                    if len(data)+len(part)>limit or ready.is_set():
+                        raise ValueError('limit')
+                    data.extend(part)
+                if not data or (length and not response.headers.get('Content-Encoding') and int(length)!=len(data)):
+                    raise ValueError('length')
+                response._content = bytes(data)
+                response._content_consumed = True
+                result.append(response)
+        except Exception as error:
+            result.append(error)
+        finally:
+            _slots.release()
+            ready.set()
+    for number in range(2):
+        ready, result = _threads.Event(), []
+        if not _slots.acquire(False):
+            raise requests.Timeout('busy')
+        try:
+            _threads.Thread(target=attempt,args=(result,ready),daemon=True).start()
+        except Exception:
+            _slots.release()
+            raise
+        if not ready.wait(_deadline):
+            ready.set()
+            _sxe.download_trace('deadline',service)
+            raise requests.Timeout('deadline')
+        value = result[0]
+        if not isinstance(value,Exception):
+            _sxe.download_trace('http',service,code=200)
+            return value
+        response = getattr(value,'response',None)
+        status = getattr(response,'status_code',0)
+        _sxe.download_trace(type(value).__name__,service,code=status)
+        retry = response.headers.get('Retry-After') if response is not None else None
+        if status==429 or retry or status in (401,403):
+            try:
+                delay = int(retry)
+            except (TypeError,ValueError):
+                from email.utils import parsedate_to_datetime
+                try:
+                    delay = parsedate_to_datetime(retry).timestamp()-_clock.time()
+                except Exception:
+                    delay = 60
+            with _stats_lock:
+                if len(_cooldown)>=128:
+                    _cooldown.pop(next(iter(_cooldown)))
+                _cooldown[host] = _clock.monotonic()+max(1,delay)
+            raise value
+        if number or not (status in (408,500,502,503,504) or isinstance(value,(requests.Timeout,requests.ConnectionError))):
+            raise value
+        _clock.sleep(.2)
+
+
+def artwork_get(get):
+    import requests
+    if get is requests.get:
+        return lambda url,**kwargs:provider_request(get,url,**kwargs)
+    return get
+
+
+def output_size(cfg, category):
+    size = {'poster':(275,385), 'banner':(920,220)}.get(category)
+    if size and getattr(getattr(cfg,category+'Output',None),'value',None)=='%dx%d'%size:
+        return size
+
+
+def fit_artwork(image,size):
+    from PIL import Image
+    w,h = size
+    x,y,rw,rh = _sxe._fit_preview((0,0,w,h), image.size)
+    result = Image.new('RGB',size,'black')
+    result.paste(image.convert('RGB').resize((rw,rh),getattr(Image,'Resampling',Image).LANCZOS),(x,y))
+    return result
+
+
 class ArtworkSearch:
     """One EPG event. Provider aliases never become filesystem keys."""
     def __init__(self, get, cfg, title, year, ids=None, kind="multi"):
-        self.get, self.cfg = get, cfg
+        self.get, self.cfg = artwork_get(get), cfg
         options = _sxe.smart_options()
         mapping = options.get('titles', {}).get(title) if isinstance(options, dict) else None
         if mapping:
@@ -912,9 +1022,12 @@ class ArtworkSearch:
         choices = []
         for source in sources:
             try:
+                _sxe.download_trace('lookup',source,category)
                 record_art(source, 'requests')
                 previous_count = len(choices)
                 for language, url in self.provider(category, source):
+                    if len(choices)-previous_count>=128:
+                        break
                     if url and url.startswith("https://") and language in ("de", "en", None, "", "00"):
                         choices.append(({"de": 0, "en": 1}.get(language, 2), source, url))
                 if len(choices) > previous_count:
@@ -933,6 +1046,8 @@ class ArtworkSearch:
     def provider(self, category, source):
         if source == "tmdb":
             size = self.value("TMDB" + category + "size", "original")
+            if output_size(self.cfg,category) and size in ("w92","w154","w185"):
+                size = "w342"
             base = "https://image.tmdb.org/t/p/" + size
             def quality(image):
                 return (int(image.get('width') or 0), float(image.get('vote_average') or 0))
@@ -964,7 +1079,7 @@ class ArtworkSearch:
                 for image in data.iter("Banner"):
                     if image.findtext("BannerType") == kind:
                         path = image.findtext("BannerPath")
-                        if self.value("TVDB" + category + "size") == "thumbnail":
+                        if not output_size(self.cfg,category) and self.value("TVDB" + category + "size") == "thumbnail":
                             path = image.findtext("ThumbnailPath") or path
                         if path and image.findtext("Language") in ("de", "en", "", None):
                             found = True
@@ -1024,7 +1139,10 @@ def save_artwork(get, url, target, divisor=1):
         _active_targets.add(key)
     try:
         try:
-            return _save_picture(get, url, target, divisor)
+            if divisor == 1:
+                divisor = output_size(config.plugins.speedy_xtraEvent, os.path.basename(os.path.dirname(target))) or 1
+            with _picture_slot:
+                return _save_picture(artwork_get(get), url, target, divisor)
         except Exception as error:
             record_art('HTTP', 'errors', error)
             return False
@@ -1046,7 +1164,7 @@ def _save_picture(get, url, target, divisor=1):
             if response.status_code != 200:
                 return False
             for chunk in response.iter_content(65536):
-                if payload.tell() + len(chunk) > 24 * 1024 * 1024:
+                if payload.tell() + len(chunk) > 8 * 1024 * 1024:
                     return False
                 payload.write(chunk)
             length = response.headers.get("Content-Length")
@@ -1054,10 +1172,17 @@ def _save_picture(get, url, target, divisor=1):
                 return False
         payload.seek(0)
         with Image.open(payload) as image:
-            if image.width * image.height > 24000000:
+            if max(image.width,image.height)>8192 or image.width * image.height > 16000000:
                 return False
+            if isinstance(divisor,tuple) and getattr(image,'format',None)=='JPEG':
+                image.draft('RGB',divisor)
+            if image.width * image.height > 8400000:
+                return False
+            _sxe.download_trace('decode')
             image.load()
-            if divisor > 1:
+            if isinstance(divisor,tuple):
+                image = fit_artwork(image,divisor)
+            elif divisor > 1:
                 image.thumbnail((max(1, image.width // divisor), max(1, image.height // divisor)))
             out = BytesIO()
             if target.endswith(".png"):
@@ -1096,6 +1221,9 @@ def artwork_sources(cfg, category):
 
 
 def artwork_scale(search, source, category):
+    size = output_size(search.cfg,category)
+    if size:
+        return size
     if category == "banner":
         return int(search.value(source.upper() + "_Banner_Size", 1))
     if source == "fanart" and category in ("poster", "backdrop"):
@@ -1110,14 +1238,21 @@ def download_artwork(search, category, target, sources):
     _sxe.checked(target)
     options = search.candidates(category, sources)
     if category == "poster" and "elcinema" not in sources and search.value("extra3") and search.hit:
-        options = chain(options, search.provider(category, "elcinema"))
+        options = chain(options, (("elcinema",url) for _,url in search.provider(category,"elcinema")))
     if "extra2" in sources:
         options = chain(options, search.web(category, ("bing", "google")))
     try:
+        attempts = {}
         for source, url in options:
+            if attempts.get(source,0)>=3:
+                continue
+            attempts[source]=attempts.get(source,0)+1
+            _sxe.download_trace('image',source,category)
             if save_artwork(search.get, url, target, artwork_scale(search, source, category)):
+                _sxe.download_trace('saved',source,category)
                 record_art(source, "saved")
                 return source
+            _sxe.download_trace("rejected",source,category)
     except (OSError, ValueError, TypeError) as error:
         helper_log("Artwork download " + type(error).__name__)
 

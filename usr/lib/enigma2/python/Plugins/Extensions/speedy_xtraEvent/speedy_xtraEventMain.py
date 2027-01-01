@@ -271,6 +271,9 @@ logout(data="speedy_xtra 14")
 #config.plugins.speedy_xtraEvent.searchType.value(default ='multi')
 config.plugins.speedy_xtraEvent = ConfigSubsection()
 _smart = config.plugins.speedy_xtraEvent
+_smart.showMainMenu = ConfigYesNo(default=False)
+_smart.posterOutput = ConfigSelection(default='provider', choices=[('provider',_labels['provider_size']),('275x385','275 × 385 px')])
+_smart.bannerOutput = ConfigSelection(default='provider', choices=[('provider',_labels['provider_size']),('920x220','920 × 220 px')])
 _smart.smart90 = ConfigText(default="", fixed_size=False)
 _smart.smartNight = ConfigYesNo(default=False)
 _smart.smartAccent = ConfigSelection(default="auto", choices=["auto","#53d9ff","#ffd166","#ff96aa","#81efbc","#ffffff"])
@@ -474,7 +477,7 @@ else:
 
 # Include controls hidden by a provider, layout or timer selection.
 _SETTINGS = """
-    smart90 smartNight smartAccent smartFont smartAlpha
+    showMainMenu posterOutput bannerOutput smart90 smartNight smartAccent smartFont smartAlpha
     onoff skinSelect skinSelectColor loc searchMOD searchNUMBER timerMod timerHour
     timerClock deletFiles logFiles logoFiles castsFiles searchMANUELnmbr searchMANUELyear
     imgNmbr searchModManuel EMCloc apis tmdbAPI tvdbAPI omdbAPI fanartAPI searchMANUEL_EMC
@@ -497,6 +500,7 @@ def save_settings():
         element.save_forced = True
         element.save()
     configfile.save()
+    _register_main_menu()
 
 
 pathLoc = _sxe.cache()
@@ -673,6 +677,7 @@ class speedy_xtraEvent(Screen, ConfigListScreen):
     # poster__________________________________________________________________________________________________________________
             list.append(getConfigListEntry(words['columns'][0], config.plugins.speedy_xtraEvent.poster, ''))
             if config.plugins.speedy_xtraEvent.poster.value == True:
+                list.append(getConfigListEntry(words['columns'][0]+' (px)', _smart.posterOutput, words['provider_size']))
                 list.append(getConfigListEntry('    ' + self._art_stats.text['demand'], config.plugins.speedy_xtraEvent.onDemandPosterDownload, words['on_demand']))
                 list.append(getConfigListEntry("    TMDB", config.plugins.speedy_xtraEvent.tmdb, _(" ")))
                 if config.plugins.speedy_xtraEvent.tmdb.value:
@@ -713,6 +718,7 @@ class speedy_xtraEvent(Screen, ConfigListScreen):
 
             list.append(getConfigListEntry(words['columns'][2], config.plugins.speedy_xtraEvent.banner, _(" ")))
             if config.plugins.speedy_xtraEvent.banner.value == True:
+                list.append(getConfigListEntry(words['columns'][2]+' (px)', _smart.bannerOutput, words['provider_size']))
                 list.append(getConfigListEntry("    TVDB", config.plugins.speedy_xtraEvent.tvdb_banner, _(" ")))
                 if config.plugins.speedy_xtraEvent.tvdb_banner.value:
                     list.append(getConfigListEntry("        TVDB {} {}".format(words['columns'][2], lng.get(lang, '49')), config.plugins.speedy_xtraEvent.TVDB_Banner_Size, _(" ")))
@@ -744,7 +750,7 @@ class speedy_xtraEvent(Screen, ConfigListScreen):
 
 
 
-        # self["config"].l.setItemHeight(50)
+        list.insert(1, getConfigListEntry(words['main_menu'], _smart.showMainMenu, words['main_menu_help']))
         self["config"].list = list
         self["config"].l.setList(list)
         self.help()
@@ -908,28 +914,49 @@ class speedy_xtraEvent(Screen, ConfigListScreen):
     def compressImg(self):
         if not _sxe.storage_ready(pathLoc):
             return
-        logout(data="------------------ def compressImg")
-        try:
-            filepath = "{}{}".format(pathLoc, config.plugins.speedy_xtraEvent.cnfgSel.value)
-            folder_size = sum([sum([os.path.getsize(os.path.join(filepath, fname)) for fname in files]) for filepath, folders, files in os.walk(filepath)])
-            old_size = "%0.1f" % (folder_size//1024)
-            if os.path.exists(filepath):
-                lstdr = os.listdir(filepath)
-                for j in lstdr:
+        category = _smart.cnfgSel.value
+        size = output_size(_smart,category)
+        def work():
+            import tempfile
+            folder = os.path.join(pathLoc,category)
+            count = old = new = 0
+            with os.scandir(folder) as entries:
+                for entry in entries:
+                    if not entry.name.lower().endswith(('.jpg','.jpeg')):
+                        continue
+                    path = entry.path
+                    tmp = None
                     try:
-                        filepath = "".join([filepath, "/", j])
-                        if os.path.isfile(filepath) and not _sxe.protected(filepath):
-                            im = Image.open(filepath)
-                            im.save(filepath, optimize=True, quality=80)
-                    except:
-                        pass
-                folder_size = sum([sum([os.path.getsize(os.path.join(filepath, fname)) for fname in files]) for filepath, folders, files in os.walk(filepath)])
-                new_size = "%0.1f" % (folder_size//1024)
-                self['info'].setText('{}   {} KB → {} KB'.format(len(lstdr), old_size, new_size))
-        except Exception as err:
-            _sxe.log('/tmp/speedy_xtraEvent.log', 'compressImg, %s\n' % err)
-            self['info'].setText(_sxe.masked(err))
-
+                        before = _sxe.signature(path)
+                        if not before or _sxe.protected(path):
+                            continue
+                        length = os.stat(path).st_size
+                        with Image.open(path) as image:
+                            if image.width*image.height>8400000 or max(image.size)>8192:
+                                continue
+                            out = fit_artwork(image,size) if size else image.convert("RGB")
+                            with tempfile.NamedTemporaryFile(dir=folder,prefix='.sxe-',delete=False) as handle:
+                                tmp = handle.name
+                                out.save(handle,'JPEG',optimize=True,quality=80)
+                        if (not size and os.stat(tmp).st_size>=length):
+                            continue
+                        if _sxe.replace_picture(path,tmp,before):
+                            old += length
+                            new += os.stat(path).st_size
+                            count += 1
+                    except Exception:
+                        continue
+                    finally:
+                        if tmp:
+                            try:
+                                os.unlink(tmp)
+                            except OSError:
+                                pass
+            return '%d   %d KB → %d KB' % (count,old//1024,new//1024)
+        def done(result):
+            if getattr(self,'_speedy_mail',None):
+                self['info'].setText(result or '—')
+        _sxe.defer(self,work,done)
 
     def brokenImageRemove(self):
         _sxe.request_cleanup(self, pathLoc, ('poster', 'banner', 'backdrop', 'logo'), broken=True)
@@ -1414,9 +1441,9 @@ class speedy_xtraEventManualSearch(Screen, ConfigListScreen):
             for name in search.names]
         for url in urls:
             try:
-                page = requests.get(url, headers={"User-Agent": "Mozilla/5.0", "Accept-Language": "de,en;q=0.8"}, timeout=(5, 10))
+                page = provider_request(requests.get,url, headers={"User-Agent": "Mozilla/5.0", "Accept-Language": "de,en;q=0.8"}, timeout=(5, 10))
                 for image in re.findall(r'src="(https://m.media-amazon.com/images/[^"]+)"', page.text):
-                    size = config.plugins.speedy_xtraEvent.imdb_Poster_size.value
+                    size = 342 if output_size(config.plugins.speedy_xtraEvent,"poster") else config.plugins.speedy_xtraEvent.imdb_Poster_size.value
                     yield "imdb", image.split("._V1_")[0] + "._V1_UX{}_AL_.jpg".format(size) if "._V1_" in image else image
                     break
             except requests.RequestException:
@@ -1549,7 +1576,7 @@ class speedy_xtraEventManualSearch(Screen, ConfigListScreen):
                         if not config.plugins.speedy_xtraEvent.searchModManuel.value == lng.get(lang, '16'):
                             logout(data="------------------ def append 14 resize EMC backdrop")
                             im1 = Image.open(target)
-                            im1 = im1.resize((640, 360))
+                            im1 = fit_artwork(im1,(640,360))
                             im1.save(target)
 
                         try:
@@ -1563,7 +1590,7 @@ class speedy_xtraEventManualSearch(Screen, ConfigListScreen):
                     elif config.plugins.speedy_xtraEvent.PB.value == "posters":
                         logout(data="------------------ def append 16 resize poster")
                         im1 = Image.open(target)
-                        im1 = im1.resize((185, 272))
+                        im1 = fit_artwork(im1,output_size(_smart,"poster") or (185,272))
                         im1.save(target)
 
                     elif config.plugins.speedy_xtraEvent.PB.value == "logos":
@@ -1826,3 +1853,42 @@ class speedy_xtraEventBouquets(Screen):
         logout(data="cancel")
         self.close(self.session, False)
 
+
+# The updater keeps plugin.py immutable. Add only the optional menu provider;
+# the regular plugin-browser and session descriptors remain independent.
+def _open_main_menu(session, *args, **kwargs):
+    from .plugin import main
+    return main(session)
+
+
+def _main_menu_entries(menuid=None, **kwargs):
+    menu = menuid or kwargs.get('menuID') or kwargs.get('menuId')
+    if menu != 'mainmenu' or not config.plugins.speedy_xtraEvent.showMainMenu.value:
+        return []
+    return [('speedy_xtraEvent', _open_main_menu, 'speedy_xtraevent', 50)]
+
+
+def _register_main_menu():
+    try:
+        from Components.PluginComponent import plugins
+        where = PluginDescriptor.WHERE_MENU
+        if any(getattr(item, 'fnc', None) is _main_menu_entries or
+               getattr(item, '_speedy_mainmenu', False) is True
+               for item in plugins.getPlugins(where)):
+            return
+        args = dict(name='speedy_xtraEvent', description='Poster, Backdrop, Banner, Info',
+                    where=where, fnc=_main_menu_entries)
+        try:
+            descriptor = PluginDescriptor(internal=True, needsRestart=False, **args)
+        except TypeError:
+            descriptor = PluginDescriptor(**args)
+            descriptor.internal = True
+            descriptor.needsRestart = False
+        descriptor._speedy_mainmenu = True
+        plugins.addPlugin(descriptor)
+    except Exception as error:
+        # A missing menu API must not prevent the regular plugin from loading.
+        _sxe.diagnose('main menu registration: ' + type(error).__name__)
+
+
+_register_main_menu()

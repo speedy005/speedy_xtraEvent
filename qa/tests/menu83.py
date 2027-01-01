@@ -50,7 +50,7 @@ with tempfile.TemporaryDirectory() as tmp:
      assert d.skinName=='SpeedyXtraDialog83'
      xml=ET.fromstring(d.skin)
      assert [d['row%d'%j].text for j in range(3)]==expected and all(expected)
-     assert len({w.get('position') for w in xml.findall('widget')})==7
+     assert len({w.get('position') for w in xml.findall('widget')})==8
      d.choose(i);b.session.reset_mock();callback(d.result)
      if i==0:b.session.open.assert_called_once_with(package.speedy_xtraEventDownload.speedy_xtraEventDownloads)
      if i==2:assert not b.session.mock_calls

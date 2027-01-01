@@ -26,14 +26,15 @@ def layout(width):
                 % (name, size(x), size(y), size(w), size(h), size(font), style))
     screen = '<screen name="SpeedyXtraUpdate83" flags="wfNoBorder" position="center,center" size="%d,%d" backgroundColor="#101e30">' % (size(1000), size(580))
     screen += '<eLabel position="0,0" size="%d,%d" backgroundColor="#69ffcf"/>' % (size(1000), size(4))
-    screen += widget('versions', 30, 18, 940, 46, 25, 'transparent="1" foregroundColor="#69ffcf" valign="center"')
+    screen += widget('versions', 30, 18, 734, 46, 25, 'transparent="1" foregroundColor="#69ffcf" valign="center"')
+    screen += compat.clock_widget(778, 18, 46, '#69ffcf')
     screen += widget('status', 30, 72, 940, 74, 23, 'transparent="1" foregroundColor="#90ddff" valign="center"')
     screen += widget('notes', 30, 154, 940, 330, 21, 'backgroundColor="#101e30" foregroundColor="#e5eefb"')
     for i, (name, color) in enumerate((('exit', '65283d'), ('go', '125040'), ('back', '604919'))):
         screen += widget(name, 30 + 318*i, 506, 304, 52, 23,
                          'halign="center" valign="center" foregroundColor="#ffffff" backgroundColor="#%s"' % color)
     bg, accent, selection = compat.palette()
-    return (screen + '</screen>').replace('#101e30', bg).replace('#69ffcf', accent).replace('#90ddff', accent)
+    return compat.clock_style((screen + '</screen>').replace('#101e30', bg).replace('#69ffcf', accent).replace('#90ddff', accent))
 
 
 def text(s):

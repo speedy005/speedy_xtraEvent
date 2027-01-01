@@ -1,9 +1,9 @@
-<screen name="speedy_xtraEventDownloads" position="0,0" size="1280,720" title="speedy_xtraEvent 9.0" flags="wfNoBorder" backgroundColor="#00060b20" transparent="0">
+<screen name="speedy_xtraEventDownloads" position="0,0" size="1280,720" title="speedy_xtraEvent 9.1" flags="wfNoBorder" backgroundColor="#00060b20" transparent="0">
   <ePixmap position="0,0" size="1280,720" zPosition="-2" pixmap="{2}/pic/neon.png" scale="1" alphatest="blend" />
   <widget source="Title" transparent="1" zPosition="2" foregroundColor="#ffffff" backgroundColor="#0c1b35" halign="left" valign="center" render="Label" position="105,28" size="742,48" font="Regular;29" />
   <widget name="testver" transparent="1" zPosition="2" foregroundColor="#47fff1" backgroundColor="#0c1b35" halign="right" valign="center" position="852,32" size="110,40" font="Regular;21" />
-  <widget source="global.CurrentTime" transparent="1" zPosition="2" foregroundColor="#ffffff" backgroundColor="#0c1b35" halign="left" valign="center" render="Label" position="1072,31" size="126,42" font="Regular;23">
-    <convert type="ClockToText">Default</convert>
+  <widget source="global.CurrentTime" transparent="1" zPosition="2" foregroundColor="#ffffff" backgroundColor="#0c1b35" halign="right" noWrap="1" valign="center" render="Label" position="1006,31" size="192,42" font="Bold;23">
+    <convert type="ClockToText">Format:%H:%M:%S</convert>
   </widget>
   <widget name="int_statu" transparent="1" alphatest="blend" zPosition="2" position="1207,34" size="36,36" />
   <widget name="key_red" transparent="1" zPosition="2" foregroundColor="#ffffff" backgroundColor="#0c1b35" halign="center" valign="center" noWrap="1" position="82,641" size="236,44" font="Regular;17" />

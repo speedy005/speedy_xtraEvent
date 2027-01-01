@@ -47,7 +47,7 @@ for width in (1280,1920,2560):
         assert '#53d9ff' in xml and 'backgroundColor="#40' in xml
         node=ET.fromstring(xml)
         W,H=map(int,node.get('size').split(','))
-        assert W<=width and H<=width*9//16 and len(node)==12
+        assert W<=width and H<=width*9//16 and len(node)==13
         for widget in node:
             x,y=map(int,widget.get('position').split(','))
             w,h=map(int,widget.get('size').split(','))
@@ -86,7 +86,7 @@ with tempfile.TemporaryDirectory() as work:
     snapshot(True)
     assert cfg.tmdbAPI.value=='revised' and compat.smart_options()==data
     image=Mock()
-    image.open.return_value.__enter__=lambda self:NS(load=lambda:None,verify=lambda:None,format='JPEG')
+    image.open.return_value.__enter__=lambda self:NS(width=16,height=8,size=(16,8),load=lambda:None,verify=lambda:None,format='JPEG')
     image.open.return_value.__exit__=lambda *a:False
     image.DecompressionBombError=ValueError
     sys.modules['PIL']=NS(Image=image)

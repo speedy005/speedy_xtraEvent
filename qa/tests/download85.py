@@ -4,6 +4,8 @@ from unittest.mock import patch
 from types import SimpleNamespace as NS
 from datetime import datetime,timedelta
 file=next(Path('../../usr').rglob('speedy_xtraEventDownload.py'))
+_sxe=NS(download_trace=lambda *a,**kw:None)
+exec("import threading as _threads"+(file.parent/"speedy_xtraTitleHelper.py").read_text().split("import threading as _threads",1)[1].split("class ArtworkSearch:",1)[0])
 C=next(n for n in ast.parse(file.read_text()).body if isinstance(n,ast.ClassDef))
 C.bases=[ast.Name(id='object',ctx=ast.Load())]
 C.body=[n for n in C.body if getattr(n,'name','') in ('_get','_download_events','_save_transfer','_expire_files')]
@@ -13,6 +15,7 @@ clients=[]
 def get(client,url,**kwargs):
  assert not client.cookies
  client.cookies.set('key','test');clients.append(client)
+ r=requests.Response();r.status_code=200;r._content=b"OK";r._content_consumed=True;return r
 def work():
  for i in range(3):job._get('https://example.invalid/',timeout=2)
 job._run_batch=work

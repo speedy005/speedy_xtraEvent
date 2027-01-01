@@ -251,9 +251,14 @@ def preview(owner, mode, filename, manual=False):
             try:
                 from PIL import Image
                 with Image.open(image_name(source)) as im:
+                    if im.width*im.height>4200000 or max(im.size)>8192:
+                        return None
+                    if im.format != ('PNG' if filename.lower().endswith('.png') else 'JPEG'):
+                        return None
+                    im.load()
                     dimensions = im.size
-            except (ImportError, OSError, ValueError):
-                pass
+            except Exception:
+                return None
         if manual and dimensions:
             stem = os.path.basename(filename).rsplit("-", 1)[0] + "-"
             with os.scandir(os.path.dirname(filename)) as entries:
@@ -428,7 +433,7 @@ def log(path, message):
     try:
         if not config.plugins.speedy_xtraEvent.logFiles.value:
             return
-        text = str(message)[:2048]
+        text = safe_log_text(message)[:2048]
         line = time.strftime('%Y/%d/%m, %H:%M:%S') + ': ' + text + '\n'
         _logs.submit((path, line.encode('utf-8', 'replace')))
     except Exception:
@@ -741,7 +746,7 @@ def read_image(path, ignore_case=False, previous=None):
     try:
         with open(path, 'rb') as stream:
             st = os.fstat(stream.fileno())
-            if not stat.S_ISREG(st.st_mode) or not st.st_size:
+            if not stat.S_ISREG(st.st_mode) or not 0 < st.st_size <= 8*1024**2:
                 return None
             key = (path, st.st_ino, st.st_size, st.st_mtime_ns, st.st_dev, st.st_ctime_ns)
             if previous == key:
@@ -764,6 +769,15 @@ def read_image(path, ignore_case=False, previous=None):
             else:
                 while stream.read(65536):
                     pass
+            if os.path.basename(os.path.dirname(path)) in ('banner','poster'):
+                try:
+                    from PIL import Image
+                    with Image.open(image_name((key,tmp))) as im:
+                        if im.format not in ('JPEG','PNG') or im.width*im.height>8400000 or max(im.size)>8192:
+                            return None
+                        im.load()
+                except Exception:
+                    return None
             return key, tmp
     except (OSError, IOError):
         return None
@@ -789,7 +803,11 @@ def store_image(response, path):
         if response.status_code != 200:
             return False
         data = response.content
+        if not data or len(data)>8*1024**2:
+            return False
         with Image.open(io.BytesIO(data)) as check:
+            if check.width*check.height>8400000 or max(check.size)>8192:
+                return False
             check.verify()
         with Image.open(io.BytesIO(data)) as check:
             check.load()
@@ -873,7 +891,18 @@ class RenderJobs(object):
                 self.instance.hide()
                 return False
             if self._shown_key != image[0]:
-                set_pixmap(self.instance, decoder(image_name(image)))
+                pixmap = decoder(image_name(image))
+                if pixmap and scale and os.path.basename(os.path.dirname(image[0][0])) in ('poster','banner') and hasattr(pixmap,'size'):
+                    from enigma import ePoint,eSize
+                    if getattr(self,'_fit_instance',None) is not self.instance:
+                        self._fit_instance = self.instance
+                        pos,box = self.instance.position(),self.instance.size()
+                        self._fit_box = (pos.x(),pos.y(),box.width(),box.height())
+                    size = pixmap.size()
+                    x,y,w,h = _fit_preview(self._fit_box,(size.width(),size.height()))
+                    self.instance.move(ePoint(x,y))
+                    self.instance.resize(eSize(w,h))
+                set_pixmap(self.instance, pixmap)
                 if scale is not None:
                     self.instance.setScale(scale)
                 self._shown_key = image[0]
@@ -1326,6 +1355,11 @@ class ImageStats(object):
                 elif self.data is None and self.cancelled.snapshot is not self.last_snapshot:
                     self.show_counts(self.cancelled.snapshot)
                 return
+        # Reuse the last inventory during a batch. A write invalidates the
+        # revision, but should not restart a 70k-file scan every half second.
+        if (self.download and getattr(self,'base',None) == base and isinstance(self.data, int)
+                and self.data >= 1000 and getattr(self.screen, '_started_at', None) is not None):
+            return
         if self.revision is _art_revision and self.base == base and now < self.until:
             return
         if getattr(self, 'base', None) != base:
@@ -1608,6 +1642,8 @@ def picture_state(path):
         if signature(path) is None:
             return 'missing'
         with Image.open(path) as im:
+            if im.width*im.height>8400000 or max(im.size)>8192:
+                return 'oversize'
             im.verify()
         with Image.open(path) as im:
             im.load()
@@ -1692,6 +1728,44 @@ def remove_unused(root, plan):
     return removed
 
 
+def clock_widget(x, y, height, color):
+    # The receiver's shared one-second time source stops with the screen.
+    return ('<widget source="global.CurrentTime" render="Label" position="%d,%d" '
+            'size="%d,%d" font="Bold;%d" halign="right" valign="center" '
+            'foregroundColor="%s" transparent="1" noWrap="1" zPosition="2">'
+            '<convert type="ClockToText">Format:%%H:%%M:%%S</convert></widget>'
+            % (px(x), px(y), px(192), px(height), px(23), color))
+
+
+def clock_style(xml):
+    # Do not replace fonts registered by the active receiver skin.
+    import os, re
+    if 'font="Bold;' not in xml:
+        return xml
+    if not hasattr(clock_style, 'face'):
+        face = None
+        try:
+            from enigma import addFont
+            from Tools.Directories import resolveFilename, SCOPE_FONTS
+            for name in ('DejaVuSans-Bold.ttf','Roboto-Bold.ttf','OpenSans-Bold.ttf','LiberationSans-Bold.ttf'):
+                path = resolveFilename(SCOPE_FONTS, name)
+                if os.path.isfile(path):
+                    addFont(path, 'SpeedyClockBold', 100, False, 0)
+                    face = 'SpeedyClockBold'
+                    break
+        except Exception:
+            pass
+        clock_style.face = face
+    if clock_style.face:
+        return xml.replace('font="Bold;', 'font="SpeedyClockBold;')
+    # Portable emboldening for images with only the Regular face.
+    def stroke(m):
+        tag = m[0].replace('font="Bold;', 'font="Regular;')
+        color = re.search(r'foregroundColor="([^"]+)"', tag)[1]
+        return tag[:-1] + ' borderWidth="%d" borderColor="%s">' % (px(1),color)
+    return re.sub(r'<widget source="global.CurrentTime"[^>]*>', stroke, xml)
+
+
 def designer(xml):
     import re
     selected = config.plugins.speedy_xtraEvent
@@ -1705,12 +1779,80 @@ def designer(xml):
         xml = xml.replace(palette()[1], accent)
     if scale:
         def resize(match):
-            size = int(match[1])
-            return 'font="Regular;%d"' % max(10, round(size * int(scale) / 100))
-        xml = re.sub(r'font="Regular;(\d+)"', resize, xml)
+            size = int(match[2])
+            return 'font="%s;%d"' % (match[1], max(10, round(size * int(scale) / 100)))
+        xml = re.sub(r'font="(Regular|Bold);(\d+)"', resize, xml)
     if alpha:
         # A full-screen opaque bitmap would mask the alpha channel.
         xml = re.sub(r'<ePixmap [^>]*zPosition="-2"[^>]*/>', '', xml)
         xml = re.sub(r'backgroundColor="#(?:[0-9a-fA-F]{2})?([0-9a-fA-F]{6})"',
                      lambda m: 'backgroundColor="#' + alpha + m[1] + '"', xml)
-    return xml
+    return clock_style(xml)
+
+_download_state = threading.local()
+_trace_lock = threading.Lock()
+
+
+def safe_log_text(value):
+    import re
+    from urllib.parse import quote, quote_plus
+    text = str(value)
+    for name in ('tmdbAPI', 'tvdbAPI', 'omdbAPI', 'fanartAPI'):
+        secret = getattr(getattr(config.plugins.speedy_xtraEvent, name, None), 'value', '')
+        if isinstance(secret, str) and secret:
+            for token in (quote(secret, safe=''), quote_plus(secret), secret):
+                text = text.replace(token, '***')
+    if re.search(r'(?i)://|(?:authorization|bearer|password|passwd|cookie|secret|token|api[ _-]?key|user(?:name)?)["\x27\s:=]+|\S+:\S+@', text):
+        return '[redacted]'
+    return ' '.join(text.split())
+
+
+def memory_kib():
+    result = {}
+    for path in ('/proc/self/status', '/proc/meminfo'):
+        try:
+            with open(path) as src:
+                for line in src:
+                    name, _, data = line.partition(':')
+                    if name in ('VmRSS', 'VmHWM', 'VmSwap', 'MemAvailable', 'SwapFree', 'Threads'):
+                        result[name] = int(data.split()[0])
+        except (OSError, ValueError, IndexError):
+            pass
+    return result
+
+
+def download_trace(status, provider='', category='', index=None, total=0, title='', code=0):
+    """Only call from workers. No response bodies, URLs, headers or exception text."""
+    import json
+    try:
+        if not config.plugins.speedy_xtraEvent.logFiles.value:
+            return
+        if index is not None:
+            _download_state.entry = (index, total, safe_log_text(title)[:180])
+        if not hasattr(_download_state, 'entry'):
+            return
+        index, total, title = _download_state.entry
+        row = dict(time=time.strftime('%Y-%m-%dT%H:%M:%S%z'), pid=os.getpid(),
+                   index=index, total=total, title=title, status=safe_log_text(status)[:48],
+                   provider=safe_log_text(provider)[:32], category=safe_log_text(category)[:24],
+                   code=int(code), memoryKiB=memory_kib())
+        data = (json.dumps(row, ensure_ascii=False) + '\n').encode('utf-8', 'replace')
+        if os.path.realpath(cache()).startswith('/tmp/'):
+            return
+        path = checked(os.path.join(cache(), 'download-debug.jsonl'))
+        with _trace_lock:
+            if os.path.lexists(path):
+                st = os.lstat(path)
+                if not stat.S_ISREG(st.st_mode) or st.st_nlink != 1:
+                    return
+                if st.st_size + len(data) > 1024 * 1024:
+                    os.replace(path, checked(path + '.1'))
+            flags = os.O_APPEND | os.O_CREAT | os.O_WRONLY | os.O_NOFOLLOW | os.O_NONBLOCK
+            with os.fdopen(os.open(path, flags, 0o600), 'ab', buffering=0) as out:
+                st = os.fstat(out.fileno())
+                if stat.S_ISREG(st.st_mode) and st.st_nlink == 1:
+                    out.write(data)
+                    if status in ('begin','complete','aborted','error'):
+                        os.fsync(out.fileno())
+    except Exception:
+        diagnose('download trace unavailable')

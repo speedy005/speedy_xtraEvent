@@ -1,4 +1,5 @@
 set -eu
+python3 -B qa/menu91.py
 python3 -B qa/smart90.py
 python3 -B qa/center90.py
 python3 -B qa/design90.py
