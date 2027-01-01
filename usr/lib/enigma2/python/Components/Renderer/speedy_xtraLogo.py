@@ -166,157 +166,12 @@ class _Provider(object):
         except:
             return False
 
-    def _download_file(self, url, dest):
-        try:
-            logout(data="download file url={}".format(url))
-            r = requests.get(url, stream=True, allow_redirects=True, timeout=(5, 10), headers=headers)
-            return _sxe.store_image(r, dest)
-        except Exception as err:
-            logout(data="download file error: {}".format(err))
-            return False
-
-    def _tmdb_logo_download(self, title, dest):
-        if not config.plugins.speedy_xtraEvent.logoFiles.value:
-            logout(data="logoFiles is OFF")
-            return False
-
-        try:
-            srch = config.plugins.speedy_xtraEvent.searchType.value
-        except:
-            srch = "multi"
-
-        if not srch:
-            srch = "multi"
-
-        queries = []
-
-        try:
-            if config.plugins.speedy_xtraEvent.searchLang.value:
-                queries.append(
-                    "https://api.themoviedb.org/3/search/{}?api_key={}&query={}&language={}".format(
-                        srch, tmdb_api, quote(title), lang
-                    )
-                )
-        except:
-            pass
-
-        queries.append(
-            "https://api.themoviedb.org/3/search/{}?api_key={}&query={}".format(
-                srch, tmdb_api, quote(title)
-            )
-        )
-
-        if srch != "multi":
-            queries.append(
-                "https://api.themoviedb.org/3/search/multi?api_key={}&query={}".format(
-                    tmdb_api, quote(title)
-                )
-            )
-
-        seen = set()
-        for url_tmdb in queries:
-            if url_tmdb in seen:
-                continue
-            seen.add(url_tmdb)
-
-            try:
-                logout(data="speedy_xtraLogo search url={}".format(url_tmdb))
-                data = requests.get(url_tmdb, timeout=(5, 10), headers=headers).json()
-                results = data.get("results", [])
-                if not results:
-                    logout(data="speedy_xtraLogo no TMDB search results")
-                    continue
-
-                item = results[0]
-                tmdb_id = item.get("id")
-                media_type = item.get("media_type", srch)
-
-                if srch in ("movie", "tv"):
-                    media_type = srch
-                elif media_type not in ("movie", "tv"):
-                    if item.get("title", "") or item.get("release_date", ""):
-                        media_type = "movie"
-                    else:
-                        media_type = "tv"
-
-                if not tmdb_id:
-                    logout(data="speedy_xtraLogo no tmdb id")
-                    continue
-
-                url_images = "https://api.themoviedb.org/3/{}/{}/images?api_key={}".format(
-                    media_type, tmdb_id, tmdb_api
-                )
-                logout(data="speedy_xtraLogo images url={}".format(url_images))
-                img_json = requests.get(url_images, timeout=(5, 10), headers=headers).json()
-                logos = img_json.get("logos", [])
-                if not logos:
-                    logout(data="speedy_xtraLogo no logos found")
-                    continue
-
-                selected_logo = None
-                for item_logo in logos:
-                    if item_logo.get("iso_639_1") == lang:
-                        selected_logo = item_logo
-                        break
-                if selected_logo is None:
-                    for item_logo in logos:
-                        if item_logo.get("iso_639_1") == "en":
-                            selected_logo = item_logo
-                            break
-                if selected_logo is None:
-                    selected_logo = logos[0]
-
-                file_path = selected_logo.get("file_path")
-                if not file_path:
-                    logout(data="speedy_xtraLogo selected logo missing file_path")
-                    continue
-
-                logo_size = "w300"
-                try:
-                    logo_size = config.plugins.speedy_xtraEvent.TMDBlogosize.value
-                except:
-                    pass
-
-                url_logo = "https://image.tmdb.org/t/p/{}{}".format(logo_size, file_path)
-                if self._download_file(url_logo, dest):
-                    logout(data="speedy_xtraLogo success")
-                    return True
-
-            except Exception as e:
-                logout(data="speedy_xtraLogo tmdb loop error={}".format(str(e)))
-
-        return False
-
-    def _download_logo(self, title, dest):
-        logout(data="auto download start title={}".format(title))
-        logout(data="auto download dest={}".format(dest))
-
-        try:
-            if should_skip_event(title):
-                logout(data="logo skip event={}".format(title))
-                return
-        except Exception as err:
-            logout(data="logo skip check error={}".format(err))
-
-        self._ensure_dirs()
-
-        if os.path.exists(dest):
-            logout(data="logo already exists, skip download")
+    def _download_logo(self, title, dest, year="", ids=None):
+        if should_skip_event(title) or os.path.lexists(dest):
             return
-
-        ok = False
-
-        try:
-            ok = self._tmdb_logo_download(title, dest)
-        except Exception as err:
-            logout(data="logo outer error={}".format(err))
-
-        if ok:
-            logout(data="auto download success for {}".format(title))
-        else:
-            logout(data="auto download failed for {}".format(title))
-
-    # --------------------------- renderer -------------------------------
+        self._ensure_dirs()
+        if not ondemand_artwork(requests.get, title, year, "logo", dest, ids):
+            logout(data="No matching artwork")
 
 
 class speedy_xtraLogo(_sxe.RenderJobs, Renderer, _Provider):
@@ -347,13 +202,18 @@ class speedy_xtraLogo(_sxe.RenderJobs, Renderer, _Provider):
         if title != self.last_name:
             self.instance.hide()
         self.last_name = title
+        description = " ".join((event.getShortDescription() or "", event.getExtendedDescription() or ""))
+        year = epg_year(event.getEventName(), description)
+        ids = epg_ids(description)
+        raw = _sxe.cache_title(event.getEventName())
         provider = _Provider()
-        dest = provider._logo_path(title)
+        dest = provider._logo_path(_sxe.cache_title(title))
+        paths = list(dict.fromkeys((dest, provider._logo_path(raw))))
         dummy = None
         previous = self._shown_key
 
         def lookup():
-            image = _sxe.read_image(dest, False, previous)
+            image = _sxe.first_image(paths, False, previous)
             if image:
                 return image, True
             return _sxe.read_image(dummy, False, previous), False
@@ -370,7 +230,7 @@ class speedy_xtraLogo(_sxe.RenderJobs, Renderer, _Provider):
             def fetch():
                 if try_mark_logo_download_active(key):
                     try:
-                        provider._download_logo(title, dest)
+                        provider._download_logo(title, dest, year, ids)
                     finally:
                         unmark_logo_download_active(key)
                 return _sxe.read_image(dest, False)

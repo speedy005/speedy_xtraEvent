@@ -235,203 +235,18 @@ class _Provider(object):
     def _download_file(self, url, dest):
         try:
             logout(data="download file url={}".format(url))
-            r = requests.get(url, stream=True, allow_redirects=True, timeout=(5, 10), headers=headers)
-            return _sxe.store_image(r, dest)
+            return save_artwork(requests.get, url, _sxe.checked(dest))
         except Exception as err:
             logout(data="download file error: {}".format(err))
             return False
 
-    def _tmdb_download(self, title, dest):
-        if not config.plugins.speedy_xtraEvent.tmdb.value:
-            logout(data="tmdb disabled")
-            return False
-
-        try:
-            srch = config.plugins.speedy_xtraEvent.searchType.value
-        except:
-            srch = "multi"
-
-        if not srch:
-            srch = "multi"
-
-        search_lang = self._search_language()
-        queries = []
-
-        try:
-            if config.plugins.speedy_xtraEvent.searchLang.value:
-                queries.append(
-                    "https://api.themoviedb.org/3/search/{}?api_key={}&query={}&language={}".format(
-                        srch, tmdb_api, quote(title), search_lang
-                    )
-                )
-        except:
-            pass
-
-        queries.append(
-            "https://api.themoviedb.org/3/search/{}?api_key={}&query={}".format(
-                srch, tmdb_api, quote(title)
-            )
-        )
-
-        if srch != "multi":
-            queries.append("https://api.themoviedb.org/3/search/multi?api_key={}&query={}".format(tmdb_api, quote(title)))
-        # if srch != "movie":
-            # queries.append("https://api.themoviedb.org/3/search/movie?api_key={}&query={}".format(tmdb_api, quote(title)))
-        # if srch != "tv":
-            # queries.append("https://api.themoviedb.org/3/search/tv?api_key={}&query={}".format(tmdb_api, quote(title)))
-
-        seen = set()
-        for url_tmdb in queries:
-            if url_tmdb in seen:
-                continue
-            seen.add(url_tmdb)
-            try:
-                logout(data="[TMDB] query={}".format(url_tmdb))
-                data = requests.get(url_tmdb, timeout=(5, 10), headers=headers).json()
-                results = data.get("results", [])
-                if not results:
-                    logout(data="[TMDB] no results")
-                    continue
-
-                poster = results[0].get("poster_path")
-                logout(data="[TMDB] poster={}".format(poster))
-                if poster:
-                    p_size = config.plugins.speedy_xtraEvent.TMDBpostersize.value
-                    img_url = "https://image.tmdb.org/t/p/{}{}".format(p_size, poster)
-                    if self._download_file(img_url, dest):
-                        logout(data="[TMDB] success")
-                        return True
-            except Exception as err:
-                logout(data="[TMDB] error: {}".format(err))
-
-        return False
-
-    def _tvdb_download(self, title, dest):
-        if not config.plugins.speedy_xtraEvent.tvdb.value:
-            logout(data="tvdb disabled")
-            return False
-
-        try:
-            url_tvdb = "https://thetvdb.com/api/GetSeries.php?seriesname={}".format(quote(title))
-            logout(data="[TVDB] search={}".format(url_tvdb))
-            url_read = requests.get(url_tvdb, timeout=(5, 10), headers=headers).text
-            ids = re.findall('<seriesid>(.*?)</seriesid>', url_read)
-            if not ids:
-                logout(data="[TVDB] no series id")
-                return False
-
-            series_id = ids[0]
-            search_lang = self._search_language()
-            url_tvdb = "https://thetvdb.com/api/{}/series/{}/{}".format(tvdb_api, series_id, search_lang)
-            logout(data="[TVDB] data={}".format(url_tvdb))
-            url_read = requests.get(url_tvdb, timeout=(5, 10), headers=headers).text
-            posters = re.findall('<poster>(.*?)</poster>', url_read)
-            if not posters:
-                logout(data="[TVDB] no poster field")
-                return False
-
-            poster = posters[0]
-            if not poster:
-                logout(data="[TVDB] empty poster field")
-                return False
-
-            img_url = "https://artworks.thetvdb.com/banners/{}".format(poster)
-            try:
-                if config.plugins.speedy_xtraEvent.TVDBpostersize.value == "thumbnail":
-                    img_url = img_url.replace(".jpg", "_t.jpg")
-            except:
-                pass
-
-            if self._download_file(img_url, dest):
-                logout(data="[TVDB] success")
-                return True
-
-        except Exception as err:
-            logout(data="[TVDB] error: {}".format(err))
-
-        return False
-
-    def _maze_download(self, title, dest):
-        if not config.plugins.speedy_xtraEvent.maze.value:
-            logout(data="maze disabled")
-            return False
-
-        try:
-            url_maze = "http://api.tvmaze.com/search/shows?q={}".format(quote(title))
-            logout(data="[MAZE] query={}".format(url_maze))
-            data = requests.get(url_maze, timeout=(5, 10), headers=headers).json()
-            if not data:
-                logout(data="[MAZE] no results")
-                return False
-
-            img_url = data[0].get('show', {}).get('image', {}).get('medium')
-            logout(data="[MAZE] img={}".format(img_url))
-            if img_url and self._download_file(img_url, dest):
-                logout(data="[MAZE] success")
-                return True
-
-        except Exception as err:
-            logout(data="[MAZE] error: {}".format(err))
-
-        return False
-
-    def _download_poster(self, title, dest):
-        logout(data="auto download start title={}".format(title))
-        logout(data="auto download dest={}".format(dest))
-
-        try:
-            if should_skip_event(title):
-                logout(data="poster skip event={}".format(title))
-                return
-        except Exception as err:
-            logout(data="poster skip check error={}".format(err))
-
-        self._ensure_dirs()
-
-        if os.path.exists(self._existing_poster_path(dest)):
-            logout(data="poster already exists, skip download")
+    def _download_poster(self, title, dest, year="", ids=None):
+        if should_skip_event(title) or os.path.lexists(dest):
             return
-
-        ok = False
-        is_arabic = contains_arabic_text(title)
-
-        if is_arabic:
-            logout(data="poster arabic title -> elcinema first")
-            try:
-                ok = self._elcinema_json_poster_download(title, dest)
-            except Exception as err:
-                logout(data="elcinema outer error: {}".format(err))
-
-        if not ok:
-            try:
-                ok = self._tmdb_download(title, dest)
-            except Exception as err:
-                logout(data="tmdb outer error: {}".format(err))
-
-        if not ok and not is_arabic:
-            try:
-                ok = self._elcinema_json_poster_download(title, dest)
-            except Exception as err:
-                logout(data="elcinema outer error: {}".format(err))
-
-        if not ok:
-            try:
-                ok = self._tvdb_download(title, dest)
-            except Exception as err:
-                logout(data="tvdb outer error: {}".format(err))
-
-        if not ok:
-            try:
-                ok = self._maze_download(title, dest)
-            except Exception as err:
-                logout(data="maze outer error: {}".format(err))
-
-        if ok:
-            logout(data="auto download success for {}".format(title))
-        else:
-            logout(data="auto download failed for {}".format(title))
-
-    # --------------------------- renderer -------------------------------
+        self._ensure_dirs()
+        if not ondemand_artwork(requests.get, title, year, "poster", dest, ids):
+            if contains_arabic_text(title):
+                self._elcinema_json_poster_download(title, dest)
 
 
 class speedy_xtraPoster(_sxe.RenderJobs, Renderer, _Provider):
@@ -462,13 +277,18 @@ class speedy_xtraPoster(_sxe.RenderJobs, Renderer, _Provider):
         if title != self.last_name:
             self.instance.hide()
         self.last_name = title
+        description = " ".join((event.getShortDescription() or "", event.getExtendedDescription() or ""))
+        year = epg_year(event.getEventName(), description)
+        ids = epg_ids(description)
+        raw = _sxe.cache_title(event.getEventName())
         provider = _Provider()
-        dest = provider._poster_path(title)
+        dest = provider._poster_path(_sxe.cache_title(title))
+        paths = list(dict.fromkeys((dest, provider._poster_path(raw))))
         dummy = provider._dummy_path(title)
         previous = self._shown_key
 
         def lookup():
-            image = _sxe.read_image(dest, True, previous)
+            image = _sxe.first_image(paths, True, previous)
             if image:
                 return image, True
             return _sxe.read_image(dummy, False, previous), False
@@ -485,7 +305,7 @@ class speedy_xtraPoster(_sxe.RenderJobs, Renderer, _Provider):
             def fetch():
                 if try_mark_poster_download_active(key):
                     try:
-                        provider._download_poster(title, dest)
+                        provider._download_poster(title, dest, year, ids)
                     finally:
                         unmark_poster_download_active(key)
                 return _sxe.read_image(dest, True)

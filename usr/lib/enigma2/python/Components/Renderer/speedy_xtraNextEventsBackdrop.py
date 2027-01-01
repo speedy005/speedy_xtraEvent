@@ -13,6 +13,7 @@ from Components.Renderer.Renderer import Renderer
 from enigma import ePixmap, loadJPG, eTimer, eEPGCache
 from Components.config import config
 import os
+from Plugins.Extensions.speedy_xtraEvent.speedy_xtraTitleHelper import clean_search_title
 import re
 
 
@@ -153,7 +154,7 @@ class speedy_xtraNextEventsBackdrop(_sxe.RenderJobs, Renderer):
                     pstrNm = "{}speedy_xtraEvent/backdrop/{}{}.jpg".format(pathLoc, self.nxEvntUsed, evntNm)
                     #pstrNm = "{}speedy_xtraEvent/{}/{}.jpg".format(pathLoc, self.nxEvntUsed, evntNm)
                     logout(data=str(pstrNm))
-                    self._images([pstrNm], loadJPG, ignore_case=False)
+                    self._images([pstrNm, os.path.join(os.path.dirname(pstrNm), _sxe.cache_title(clean_search_title(evnt)) + os.path.splitext(pstrNm)[1])], loadJPG, ignore_case=False)
                 else:
                     self.instance.hide()
             else:

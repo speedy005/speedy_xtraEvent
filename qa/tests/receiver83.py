@@ -92,6 +92,8 @@ def download_events(job):received.append((job.titles,job.year,threading.current_
 g=dict(Screen=dict,time=time,threading=threading,_download_lock=lock,logout=lambda **kw:None,lang='de',
        config=cfg,epgcache=Mock(),re=__import__('re'),lng=NS(get=lambda lang,k:k),
        _sxe=NS(**m),clean_search_title=lambda title:title,should_skip_event=lambda title:False)
+helper=ast.parse((root/"speedy_xtraTitleHelper.py").read_bytes())
+exec(compile(ast.Module(body=[n for n in helper.body if getattr(n,"name","")in ("epg_year","epg_ids")],type_ignores=[]),"year","exec"),g)
 g['epgcache'].lookupEvent.return_value=[(0,0,0,0,'Title (2020)')]*2
 cls=next(n for n in ast.parse((root/'speedy_xtraEventDownload.py').read_bytes()).body if isinstance(n,ast.ClassDef))
 cls.body=[n for n in cls.body if getattr(n,'name',None) in ('__init__','save','currentChEpgs','_launch','downloadEvents','_enqueue_ui_call')]

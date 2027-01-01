@@ -1281,6 +1281,17 @@ class speedy_xtraInfo(Converter, object):
         logout(data="on-demand download enabled={}".format(str(ondemand_enabled)))
 
         ############################################################ download omdb json ############################################################
+        description = " ".join((event.getShortDescription() or "", event.getExtendedDescription() or ""))
+        year = epg_year(evnt, description)
+        event_ids = epg_ids(description)
+        resolved = []
+
+        def identity():
+            if not resolved:
+                resolved.append(ArtworkSearch(requests.get, config.plugins.speedy_xtraEvent, evntNm,
+                                              year, event_ids or artwork_identity(speedy_xtrapath, evntNm)))
+            return resolved[0]
+
         def download_json(rating_jsonomdb, api, evntNm):
             _sxe.ensure_dir(jsonomdb)
             if os.path.exists(rating_jsonomdb):
@@ -1294,24 +1305,15 @@ class speedy_xtraInfo(Converter, object):
                 logout(data="OMDB info download: clean title is empty")
                 return
 
-            title_variants = [clean_title]
-
-            try:
-                translated_en = translate_text(clean_title, target_lang="en")
-                translated_en = clean_bidi_marks(safe_str(translated_en))
-                if translated_en and translated_en.lower() != clean_title.lower():
-                    title_variants.append(translated_en)
-                    logout(data="OMDB english fallback title={}".format(translated_en))
-            except Exception as e:
-                logout(data="OMDB english title translate error: {}".format(str(e)))
-
-            title_variants = list(dict.fromkeys([t for t in title_variants if t]))
-
-            for title in title_variants:
-                url = "https://www.omdbapi.com/?apikey=%s&t=%s" % (get_omdb_api(), title.lower())
-                logout(data="Trying OMDB title variant: %s" % title)
-                logout(data="OMDB URL: %s" % url)
-
+            search = identity()
+            if search.blocked:
+                return
+            for title in search.names:
+                url = "https://www.omdbapi.com/?apikey=" + quote(get_omdb_api())
+                if search.ids.get("imdb_id"):
+                    url += "&i=" + quote(search.ids["imdb_id"])
+                else:
+                    url += "&t=" + quote(title) + ("&y=" + year if year else "")
                 try:
                     if sys.version_info[0] >= 3:
                         response = requests.get(url, timeout=(5, 10))
@@ -1368,187 +1370,86 @@ class speedy_xtraInfo(Converter, object):
                 logout(data="TMDB info download error: quote import failed")
                 return
 
-            try:
-                configured_search_type = config.plugins.speedy_xtraEvent.searchType.value
-            except:
-                configured_search_type = "multi"
-
-            search_types = [configured_search_type]
-            if configured_search_type != "multi":
-                search_types.append("multi")
-
-            search_types = list(dict.fromkeys(search_types))
-
-            clean_title = clean_search_title(evntNm)
-            if not clean_title:
-                logout(data="TMDB info download: clean title is empty")
+            search = identity()
+            if not search.hit:
                 return
-
-            title_variants = [clean_title]
-
-            # Only one fallback: translate cleaned title to English
-            translated_en = ""
+            media_type, tmdb_id = search.kind, search.ids["tmdb_id"]
+            lang = config.osd.language.value[:2] if config.plugins.speedy_xtraEvent.searchLang.value else "en"
             try:
-                translated_en = translate_text(clean_title, target_lang="en")
-                translated_en = safe_str(translated_en)
-                if translated_en and translated_en.lower() != clean_title.lower():
-                    title_variants.append(translated_en)
-                    logout(data="TMDB english fallback title={}".format(translated_en))
-            except Exception as e:
-                logout(data="TMDB english title translate error: {}".format(str(e)))
+                details_url = "https://api.themoviedb.org/3/{}/{}?api_key={}&append_to_response=credits,release_dates,content_ratings".format(
+                    media_type, tmdb_id, get_tmdb_api()
+                )
 
-            title_variants = list(dict.fromkeys([t for t in title_variants if t]))
-            logout(data="TMDB search title variants={}".format(str(title_variants)))
-            logout(data="TMDB search types={}".format(str(search_types)))
-
-            lang = "en"
-            try:
-                if config.plugins.speedy_xtraEvent.searchLang.value:
-                    from Components.Language import language
-                    lang = language.getLanguage()[:2]
-            except:
                 try:
                     if config.plugins.speedy_xtraEvent.searchLang.value:
-                        lang = config.osd.language.value[:-3]
+                        details_url += "&language={}".format(lang)
                 except:
-                    lang = "en"
+                    pass
 
-            for title in title_variants:
-                for srch in search_types:
+
+                details_json = requests.get(details_url, timeout=(5, 10)).json()
+
+                if str(details_json.get("id")) == tmdb_id:
+                    details_json.update(search.ids, media_type=media_type)
+                    tmdb_rated_path = "{}speedy_xtraEvent/infostmdbrated/{}.json".format(pathLoc, evntNm)
+                    tmdb_star_path = "{}speedy_xtraEvent/infostmdbstar/{}.json".format(pathLoc, evntNm)
+
                     try:
-                        url = "https://api.themoviedb.org/3/search/{}?api_key={}&query={}".format(
-                            srch, get_tmdb_api(), quote(title)
-                        )
+                        tmdb_parental = get_tmdb_parental_value(details_json)
+                        with open(tmdb_rated_path, "w") as file:
+                            json.dump({
+                                "title": evntNm,
+                                "provider": "tmdb",
+                                "parental": tmdb_parental
+                            }, file)
+                        logout(data="TMDB parental json saved")
+                    except Exception as e:
+                        logout(data="TMDB parental json save error: {}".format(str(e)))
 
-                        try:
-                            if config.plugins.speedy_xtraEvent.searchLang.value:
-                                url += "&language={}".format(lang)
-                        except:
-                            pass
+                    try:
+                        tmdb_star = get_tmdb_star_value(details_json)
+                        with open(tmdb_star_path, "w") as file:
+                            json.dump({
+                                "title": evntNm,
+                                "provider": "tmdb",
+                                "star": tmdb_star
+                            }, file)
+                        logout(data="TMDB star json saved")
+                    except Exception as e:
+                        logout(data="TMDB star json save error: {}".format(str(e)))
 
-                        logout(data="TMDB search type={} title={}".format(srch, title))
-                        logout(data="TMDB search url: {}".format(url))
+                    try:
+                        source_plot = safe_str(details_json.get("overview", "")) or safe_str(details_json.get("Plot", ""))
+                        details_json["PlotOriginal"] = source_plot
 
-                        search_json = requests.get(url, timeout=(5, 10)).json()
+                        if is_plot_translate_enabled() and source_plot:
+                            target_lang = get_plot_translate_lang()
+                            translated_plot = translate_text(source_plot, target_lang=target_lang)
 
-                        try:
-                            results_count = len(search_json.get("results", []))
-                        except:
-                            results_count = 0
-
-                        logout(data="TMDB search response page={} results={}".format(
-                            search_json.get("page", 0), results_count
-                        ))
-
-                        results = search_json.get("results", [])
-                        if not results:
-                            logout(data="TMDB search returned no results for title: {}".format(title))
-                            continue
-
-                        first_result = results[0]
-                        tmdb_id = first_result.get("id")
-                        media_type = first_result.get("media_type", srch)
-
-                        # Search endpoint 'movie' or 'tv' may not include media_type
-                        if srch in ("movie", "tv"):
-                            media_type = srch
-
-                        # If multi result has unknown media_type, infer it
-                        if media_type not in ("movie", "tv"):
-                            if first_result.get("title", "") or first_result.get("release_date", ""):
-                                media_type = "movie"
+                            if translated_plot:
+                                translated_plot = force_rtl_multiline(translated_plot)
+                                details_json["PlotTranslated"] = translated_plot
+                                details_json["PlotTranslatedLang"] = target_lang
+                                logout(data="translated plot saved during TMDB download")
                             else:
-                                media_type = "tv"
-
-                        logout(data="TMDB first result title={} name={} media_type={} id={}".format(
-                            first_result.get("title", ""),
-                            first_result.get("name", ""),
-                            media_type,
-                            tmdb_id
-                        ))
-
-                        if not tmdb_id:
-                            logout(data="TMDB result missing id")
-                            continue
-
-                        details_url = "https://api.themoviedb.org/3/{}/{}?api_key={}&append_to_response=credits,release_dates,content_ratings".format(
-                            media_type, tmdb_id, get_tmdb_api()
-                        )
-
-                        try:
-                            if config.plugins.speedy_xtraEvent.searchLang.value:
-                                details_url += "&language={}".format(lang)
-                        except:
-                            pass
-
-                        logout(data="TMDB details url: {}".format(details_url))
-                        details_json = requests.get(details_url, timeout=(5, 10)).json()
-
-                        if details_json.get("id"):
-                            tmdb_rated_path = "{}speedy_xtraEvent/infostmdbrated/{}.json".format(pathLoc, evntNm)
-                            tmdb_star_path = "{}speedy_xtraEvent/infostmdbstar/{}.json".format(pathLoc, evntNm)
-
-                            try:
-                                tmdb_parental = get_tmdb_parental_value(details_json)
-                                with open(tmdb_rated_path, "w") as file:
-                                    json.dump({
-                                        "title": evntNm,
-                                        "provider": "tmdb",
-                                        "parental": tmdb_parental
-                                    }, file)
-                                logout(data="TMDB parental json saved")
-                            except Exception as e:
-                                logout(data="TMDB parental json save error: {}".format(str(e)))
-
-                            try:
-                                tmdb_star = get_tmdb_star_value(details_json)
-                                with open(tmdb_star_path, "w") as file:
-                                    json.dump({
-                                        "title": evntNm,
-                                        "provider": "tmdb",
-                                        "star": tmdb_star
-                                    }, file)
-                                logout(data="TMDB star json saved")
-                            except Exception as e:
-                                logout(data="TMDB star json save error: {}".format(str(e)))
-
-                            try:
-                                source_plot = safe_str(details_json.get("overview", "")) or safe_str(details_json.get("Plot", ""))
-                                details_json["PlotOriginal"] = source_plot
-
-                                if is_plot_translate_enabled() and source_plot:
-                                    target_lang = get_plot_translate_lang()
-                                    translated_plot = translate_text(source_plot, target_lang=target_lang)
-
-                                    if translated_plot:
-                                        translated_plot = force_rtl_multiline(translated_plot)
-                                        details_json["PlotTranslated"] = translated_plot
-                                        details_json["PlotTranslatedLang"] = target_lang
-                                        logout(data="translated plot saved during TMDB download")
-                                    else:
-                                        details_json["PlotTranslated"] = ""
-                                        details_json["PlotTranslatedLang"] = ""
-                                else:
-                                    details_json["PlotTranslated"] = ""
-                                    details_json["PlotTranslatedLang"] = ""
-                            except Exception as e:
                                 details_json["PlotTranslated"] = ""
                                 details_json["PlotTranslatedLang"] = ""
-                                logout(data="TMDB translation error during download: {}".format(str(e)))
-
-                            with open(rating_json, "w") as file:
-                                json.dump(details_json, file)
-
-                            logout(data="TMDB info json saved")
-                            return
-
-                        logout(data="TMDB details json missing id")
-
+                        else:
+                            details_json["PlotTranslated"] = ""
+                            details_json["PlotTranslatedLang"] = ""
                     except Exception as e:
-                        logout(data="TMDB info download error: {}".format(str(e)))
+                        details_json["PlotTranslated"] = ""
+                        details_json["PlotTranslatedLang"] = ""
+                        logout(data="TMDB translation error during download: {}".format(str(e)))
 
-            logout(data="All TMDB title variants failed")
-        ###########################################################################################################################################
+                    with open(rating_json, "w") as file:
+                        json.dump(details_json, file)
+
+                    logout(data="TMDB info json saved")
+                    return
+
+            except Exception as error:
+                logout(data="TMDB details " + type(error).__name__)
 
         provider = get_selected_info_provider_for_title(evntNm)
 

@@ -25,5 +25,5 @@ for p in sorted((root/'skins').glob('speedy_xtraEvent_*.xml')):
   assert row==text
   for page in m['_art_pages']([(row,123)]):
    for name,value in page:fits('art_name0',name)
- fits('art_total','99999999');fits('art_count0','99999999');fits('testver','8.8');fits('art_page','9999/9999')
+ fits('art_total','99999999');fits('art_count0','99999999');fits('testver','8.9');fits('art_page','9999/9999')
  print(p.stem,W,H,'11 languages OK')

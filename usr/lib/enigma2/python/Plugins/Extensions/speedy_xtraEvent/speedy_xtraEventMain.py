@@ -1348,119 +1348,68 @@ class speedy_xtraEventManualSearch(Screen, ConfigListScreen):
         except:
             logout(data="def mnlSrch return")
             return
+        start_new_thread(self.manual_artwork, ())
 
-        if config.plugins.speedy_xtraEvent.PB.value == "posters":
-            logout(data="def mnlSrch poster")
-            if config.plugins.speedy_xtraEvent.srcs.value == "TMDB":
-                start_new_thread(self.tmdb, ())
-            if config.plugins.speedy_xtraEvent.srcs.value == "TVDB":
-                start_new_thread(self.tvdb, ())
-            if config.plugins.speedy_xtraEvent.srcs.value == "FANART":
-                start_new_thread(self.fanart, ())
-            if config.plugins.speedy_xtraEvent.srcs.value == "IMDB(poster)":
-                start_new_thread(self.imdb, ())
-            if config.plugins.speedy_xtraEvent.srcs.value == "Bing":
-                start_new_thread(self.bing, ())
-            if config.plugins.speedy_xtraEvent.srcs.value == "Google":
-                start_new_thread(self.google, ())
-
-        elif config.plugins.speedy_xtraEvent.PB.value == "backdrops":
-            logout(data="def mnlSrch backdrop")
-            if config.plugins.speedy_xtraEvent.srcs.value == "TMDB":
-                start_new_thread(self.tmdb, ())
-            if config.plugins.speedy_xtraEvent.srcs.value == "TVDB":
-                start_new_thread(self.tvdb, ())
-            if config.plugins.speedy_xtraEvent.srcs.value == "FANART":
-                start_new_thread(self.fanart, ())
-            if config.plugins.speedy_xtraEvent.srcs.value == "Bing":
-                start_new_thread(self.bing, ())
-            if config.plugins.speedy_xtraEvent.srcs.value == "Google":
-                start_new_thread(self.google, ())
-
-        elif config.plugins.speedy_xtraEvent.PB.value == "logos":
-            logout(data="def mnlSrch logo")
-            if config.plugins.speedy_xtraEvent.srcs.value == "TMDB":
-                start_new_thread(self.tmdb_logo, ())
-            else:
-                self.safeSetStatus(self._words['logo_only'])
-
-    def tmdb_logo(self):
-        logout(data="------------------ def tmdb_logo")
+    def manual_artwork(self):
         self.safeSetStatus(self._words["messages"][0])
         self.safeSetProgress(0)
-
         try:
-            self.srch = config.plugins.speedy_xtraEvent.searchType.value
-            self.year = config.plugins.speedy_xtraEvent.searchMANUELyear.value
-            search_title = self.get_manual_search_title()
-
-            from requests.utils import quote
-            url = "https://api.themoviedb.org/3/search/{}?api_key={}&query={}".format(self.srch, tmdb_api, quote(search_title))
-            logout(data="------------------ def tmdb_logo search url")
-            logout(data=str(url))
-
-            if self.year != "0":
-                if config.plugins.speedy_xtraEvent.searchType.value == "tv":
-                    url += "&first_air_date_year={}".format(self.year)
-                elif config.plugins.speedy_xtraEvent.searchType.value == "movie":
-                    url += "&year={}".format(self.year)
-                logout(data="------------------ def tmdb_logo search url year")
-                logout(data=str(url))
-
-            js = requests.get(url, timeout=(5, 15)).json()
-            results = js.get('results', [])
-            if not results:
-                self.safeSetStatus(self._words["messages"][2])
+            cfg = config.plugins.speedy_xtraEvent
+            source = cfg.srcs.value.lower()
+            label = cfg.PB.value
+            category = label[:-1]
+            title = self.get_manual_search_title()
+            kind = cfg.searchType.value
+            if source == "fanart":
+                kind = "movie" if cfg.FanartSearchType.value == "movies" else "tv"
+            if source == "tvdb":
+                kind = "tv"
+            if category == "logo" and source != "tmdb":
+                self.safeSetStatus(self._words["logo_only"])
                 return
-
-            item = results[0]
-            tmdb_id = item.get('id')
-            media_type = item.get('media_type', self.srch)
-
-            if self.srch in ("movie", "tv"):
-                media_type = self.srch
-            elif media_type not in ("movie", "tv"):
-                if item.get("title", "") or item.get("release_date", ""):
-                    media_type = "movie"
-                else:
-                    media_type = "tv"
-
-            if not tmdb_id:
-                self.safeSetStatus(self._words["messages"][2])
-                return
-
-            url = "https://api.themoviedb.org/3/{}/{}?api_key={}&append_to_response=images".format(media_type, int(tmdb_id), tmdb_api)
-            logout(data="------------------ def tmdb_logo details url")
-            logout(data=str(url))
-
-            if config.plugins.speedy_xtraEvent.searchLang.value:
-                url += "&language={}".format(lang)
-
-            p1 = requests.get(url, timeout=(5, 15)).json()
-            logos = p1.get('images', {}).get('logos', [])
-            n = len(logos)
-
-            if n > 0:
-                downloaded = 0
-                sz = config.plugins.speedy_xtraEvent.TMDBlogosize.value
-
-                for i in range(int(n)):
-                    logo = logos[i].get('file_path')
-                    if logo:
-                        url_logo = "https://image.tmdb.org/t/p/{}{}".format(sz, logo)
-                        dwnldFile = "{}mSearch/{}-logos-{}.png".format(pathLoc, _sxe.cache_title(self.manual_file_title()), i + 1)
-                        open(dwnldFile, 'wb').write(requests.get(url_logo, stream=True, allow_redirects=True, timeout=(5, 15)).content)
-                        downloaded += 1
-                        self.prgrs(downloaded, n)
+            year = cfg.searchMANUELyear.value or epg_year(self.manual_file_title())
+            ids = artwork_identity(pathLoc, _sxe.cache_title(title))
+            search = ArtworkSearch(requests.get, cfg, title, year, ids, kind)
+            if source in ("bing", "google"):
+                choices = list(search.web(category, (source,)))
+            elif source == "imdb(poster)" and category == "poster":
+                label = "poster"
+                choices = list(self.imdb_options(search)) if not search.blocked else []
             else:
-                self.safeSetStatus(self._words['no_result'])
-
-            config.plugins.speedy_xtraEvent.imgNmbr.value = 1
-
-        except Exception as err:
-            logout(data="------------------ def tmdb_logo except")
+                choices = search.candidates(category, (source,))
+            downloaded = 0
+            for provider, url in choices:
+                name = "{}-{}-{}.{}".format(_sxe.cache_title(self.manual_file_title()), label,
+                                             downloaded + 1, "png" if category == "logo" else "jpg")
+                path = os.path.join(pathLoc, "mSearch", name)
+                if save_artwork(requests.get, url, _sxe.checked(path), artwork_scale(search, provider, category)):
+                    downloaded += 1
+                    self.prgrs(downloaded, len(choices))
+                    if label == "poster":
+                        break
+            if not downloaded:
+                self.safeSetStatus(self._words["no_result"])
+            else:
+                cfg.imgNmbr.value = 1
+                self.prgrs(downloaded, downloaded)
+        except Exception as error:
+            _sxe.diagnose("manual artwork " + type(error).__name__)
             self.safeSetStatus(self._words["messages"][2])
-            _sxe.log('/tmp/speedy_xtraEvent.log', 'Manuel Search tmdb_logo, %s, %s\n' % (self.title, err))
+
+    def imdb_options(self, search):
+        ident = search.ids.get("imdb_id")
+        urls = ["https://www.imdb.com/title/" + ident + "/"] if ident else [
+            "https://www.imdb.com/find/?s=tt&q=" + requests.utils.quote((name + " " + search.year).strip())
+            for name in search.names]
+        for url in urls:
+            try:
+                page = requests.get(url, headers={"User-Agent": "Mozilla/5.0", "Accept-Language": "de,en;q=0.8"}, timeout=(5, 10))
+                for image in re.findall(r'src="(https://m.media-amazon.com/images/[^"]+)"', page.text):
+                    size = config.plugins.speedy_xtraEvent.imdb_Poster_size.value
+                    yield "imdb", image.split("._V1_")[0] + "._V1_UX{}_AL_.jpg".format(size) if "._V1_" in image else image
+                    break
+            except requests.RequestException:
+                continue
 
     def picShow(self):
         if not getattr(self, "_speedy_mail", None):
@@ -1492,6 +1441,8 @@ class speedy_xtraEventManualSearch(Screen, ConfigListScreen):
             logout(data=str(clean_title))
 
             target_title = self.manual_file_title()
+            if config.plugins.speedy_xtraEvent.searchModManuel.value == lng.get(lang, '16'):
+                target_title = clean_title or target_title
 
             # EMC/manual movie mode:
             # find the best matching movie title from EMCloc instead of using searchMANUELnmbr index
@@ -1574,7 +1525,9 @@ class speedy_xtraEventManualSearch(Screen, ConfigListScreen):
                     self['status'].setText(os.path.basename(target))
                     return
                 logout(data="------------------ def append 11")
-                shutil.copyfile(self.path, target)
+                _sxe.checked(target)
+                with open(self.path, "rb") as src, open(target, "xb") as dst:
+                    shutil.copyfileobj(src, dst)
                 logout(data=str(self.path))
                 logout(data=str(target))
 
@@ -1608,568 +1561,6 @@ class speedy_xtraEventManualSearch(Screen, ConfigListScreen):
 
         except Exception as err:
             logout(data="append error={}".format(str(err)))
-            return
-
-    def tmdb(self):
-        logout(data="------------------ def tmdb")
-        self.safeSetStatus(self._words["messages"][0])
-        self.safeSetProgress(0)
-        try:
-            self.srch = config.plugins.speedy_xtraEvent.searchType.value
-            self.year = config.plugins.speedy_xtraEvent.searchMANUELyear.value
-            search_title = self.get_manual_search_title()
-
-            from requests.utils import quote
-            url = "https://api.themoviedb.org/3/search/{}?api_key={}&query={}".format(self.srch, tmdb_api, quote(search_title))
-            logout(data="------------------ def tmdb url 1")
-            logout(data=str(url))
-
-            import json
-            response = requests.get(url, timeout=(5, 15))
-            file_path = "{}EMC/{}-info.json".format(pathLoc, _sxe.cache_title(self.manual_file_title()))
-            with open(file_path, 'w') as file:
-                json.dump(response.json(), file)
-                logout(data="-----json written----")
-
-            if self.year != "0":
-                logout(data="------------------ def tmdb 1")
-                if config.plugins.speedy_xtraEvent.searchType.value == "tv":
-                    logout(data="------------------ def tmdb 2")
-                    url += "&first_air_date_year={}".format(self.year)
-                    logout(data=str(url))
-                elif config.plugins.speedy_xtraEvent.searchType.value == "movie":
-                    logout(data="------------------ def tmdb 2a")
-                    url += "&year={}".format(self.year)
-                    logout(data=str(url))
-
-            id = requests.get(url, timeout=(5, 15)).json()['results'][0]['id']
-            logout(data="------------------ def tmdb url 2")
-
-            url = "https://api.themoviedb.org/3/{}/{}?api_key={}&append_to_response=images".format(self.srch, int(id), tmdb_api)
-            logout(data="------------------ def tmdb url ist")
-            logout(data=str(url))
-            if config.plugins.speedy_xtraEvent.searchLang.value:
-                logout(data="------------------ def tmdb 3")
-                url += "&language={}".format(lang)
-            logout(data="------------------ def tmdb url 3")
-            logout(data=str(url))
-
-            if config.plugins.speedy_xtraEvent.PB.value == "posters":
-                logout(data="------------------ def tmdb 4")
-                sz = config.plugins.speedy_xtraEvent.TMDBpostersize.value
-                logout(data=str(sz))
-            else:
-                logout(data="------------------ def tmdb 5")
-                sz = config.plugins.speedy_xtraEvent.TMDBbackdropsize.value
-                logout(data=str(sz))
-
-            logout(data="------------------ def tmdb 6")
-            p1 = requests.get(url, timeout=(5, 15)).json()
-            logout(data="------------------ def tmdb 6 p1")
-            #logout(data=str(p1))
-            pb_no = p1['images'][config.plugins.speedy_xtraEvent.PB.value]
-            logout(data="------------------ def tmdb 6 pb_no")
-            logout(data=str(pb_no))
-            n = len(pb_no)
-            logout(data="------------------ def tmdb 6 n")
-            logout(data=str(n))
-
-            if n > 0:
-                logout(data="------------------ def tmdb 7")
-                downloaded = 0
-                for i in range(int(n)):
-                    poster = p1['images'][config.plugins.speedy_xtraEvent.PB.value][i]['file_path']
-                    if poster:
-                        url_poster = "https://image.tmdb.org/t/p/{}{}".format(sz, poster)
-                        dwnldFile = "{}mSearch/{}-{}-{}.jpg".format(pathLoc, _sxe.cache_title(self.manual_file_title()), config.plugins.speedy_xtraEvent.PB.value, i + 1)
-                        open(dwnldFile, 'wb').write(requests.get(url_poster, stream=True, allow_redirects=True, timeout=(5, 15)).content)
-                        downloaded += 1
-                        self.prgrs(downloaded, n)
-            else:
-                logout(data="------------------ def tmdb else")
-                self.safeSetStatus(self._words['no_result'])
-            config.plugins.speedy_xtraEvent.imgNmbr.value = 1
-
-        except Exception as err:
-            logout(data="------------------ def tmdb except")
-            self.safeSetStatus(self._words["messages"][2])
-            _sxe.log('/tmp/speedy_xtraEvent.log', 'Manuel Search tmdb , %s, %s\n' % (self.title, err))
-
-    def tvdb(self):
-        logout(data="--------------------------- def tvdb")
-        self.safeSetStatus(self._words["messages"][0])
-        self.safeSetProgress(0)
-        try:
-            logout(data="--------------------------- def tvdb 1")
-            self.srch = config.plugins.speedy_xtraEvent.searchType.value
-            self.year = config.plugins.speedy_xtraEvent.searchMANUELyear.value
-            search_title = self.get_manual_search_title()
-
-            from requests.utils import quote
-            url = "https://thetvdb.com/api/GetSeries.php?seriesname={}".format(quote(search_title))
-            logout(data="------------------ def tvdb url 1 ist")
-            logout(data=str(url))
-            if self.year != 0:
-                logout(data="--------------------------- def tvdb 2")
-                url += "%20{}".format(self.year)
-            url_read = requests.get(url, timeout=(5, 15)).text
-            series_id = re.findall('<seriesid>(.*?)</seriesid>', url_read)[0]
-            if config.plugins.speedy_xtraEvent.PB.value == "posters":
-                logout(data="--------------------------- def tvdb 3")
-                keyType = "poster"
-            else:
-                logout(data="--------------------------- def tvdb 4")
-                keyType = "fanart"
-            url = 'https://api.thetvdb.com/series/{}/images/query?keyType={}'.format(series_id, keyType)
-            logout(data="------------------ def tvdb url 2 ist")
-            logout(data=str(url))
-            if config.plugins.speedy_xtraEvent.searchLang.value:
-                logout(data="--------------------------- def tvdb 5")
-                u = requests.get(url, headers={"Accept-Language": "{}".format(lang)}, timeout=(5, 15))
-            try:
-                logout(data="--------------------------- def tvdb 6")
-                pb_no = u.json()["data"]
-                n = len(pb_no)
-            except:
-                logout(data="--------------------------- def tvdb 7")
-                self.safeSetStatus(self._words['no_result'])
-                return
-            if n > 0:
-                logout(data="--------------------------- def tvdb 8")
-                downloaded = 0
-                for i in range(int(n)):
-                    if config.plugins.speedy_xtraEvent.PB.value == "posters":
-                        img_pb = u.json()["data"][i]['{}'.format(config.plugins.speedy_xtraEvent.TVDBpostersize.value)]
-                    else:
-                        img_pb = u.json()["data"][i]['{}'.format(config.plugins.speedy_xtraEvent.TVDBbackdropsize.value)]
-                    url = "https://artworks.thetvdb.com/banners/{}".format(img_pb)
-                    logout(data="------------------ def tvdb url 3 ist")
-                    logout(data=str(url))
-                    dwnldFile = "{}mSearch/{}-{}-{}.jpg".format(pathLoc, _sxe.cache_title(self.manual_file_title()), config.plugins.speedy_xtraEvent.PB.value, i + 1)
-                    open(dwnldFile, 'wb').write(requests.get(url, stream=True, allow_redirects=True, timeout=(5, 15)).content)
-                    downloaded += 1
-                    self.prgrs(downloaded, n)
-            else:
-                logout(data="--------------------------- def tvdb 9")
-                self.safeSetStatus(self._words['no_result'])
-            config.plugins.speedy_xtraEvent.imgNmbr.value = 1
-        except Exception as err:
-            logout(data="--------------------------- def tvdb 10")
-            self.safeSetStatus(self._words["messages"][2])
-            _sxe.log('/tmp/speedy_xtraEvent.log', 'Manuel Search tvdb , %s, %s\n' % (self.title, err))
-            return
-
-    def fanart(self):
-        logout(data=" -----------------  def fanart")
-        self.safeSetStatus(self._words["messages"][0])
-        self.safeSetProgress(0)
-        id = "-"
-        from requests.utils import quote
-        search_title = self.get_manual_search_title()
-
-        if config.plugins.speedy_xtraEvent.FanartSearchType.value == "tv":
-            try:
-                url_maze = "http://api.tvmaze.com/singlesearch/shows?q={}".format(quote(search_title))
-                logout(data="------------------ def fanart url maze")
-                logout(data=str(url_maze))
-                mj = requests.get(url_maze, timeout=(5, 15)).json()
-                id = (mj['externals']['thetvdb'])
-            except Exception as err:
-                _sxe.log('/tmp/speedy_xtraEvent.log', 'fanart maze man.search, %s, %s\n' % (self.title, err))
-        else:
-            try:
-                self.year = config.plugins.speedy_xtraEvent.searchMANUELyear.value
-                url = "https://api.themoviedb.org/3/search/movie?api_key={}&query={}".format(tmdb_api, quote(search_title))
-                logout(data="------------------ def fanart url 1449")
-                logout(data=str(url))
-                if self.year != 0:
-                    url += "&primary_release_year={}&year={}".format(self.year, self.year)
-                    logout(data="------------------ def fanart url 1453")
-                    logout(data=str(url))
-                id = requests.get(url, timeout=(5, 15)).json()['results'][0]['id']
-            except Exception as err:
-                self.safeSetStatus(self._words["messages"][3])
-                _sxe.log('/tmp/speedy_xtraEvent.log', 'fanart tvdb id man.search, %s, %s\n' % (self.title, err))
-        try:
-            m_type = config.plugins.speedy_xtraEvent.FanartSearchType.value
-            url_fanart = "https://webservice.fanart.tv/v3/{}/{}?api_key={}".format(m_type, id, fanart_api)
-            logout(data="------------------ def fanart url fanart")
-            logout(data=str(url_fanart))
-            fjs = requests.get(url_fanart, verify=True, timeout=5).json()
-            if config.plugins.speedy_xtraEvent.PB.value == "posters":
-                if config.plugins.speedy_xtraEvent.FanartSearchType.value == "tv":
-                    pb_no = fjs['tvposter']
-                    n = len(pb_no)
-                else:
-                    pb_no = fjs['movieposter']
-                    n = len(pb_no)
-            elif config.plugins.speedy_xtraEvent.PB.value == "backdrops":
-                if config.plugins.speedy_xtraEvent.FanartSearchType.value == "tv":
-                    pb_no = fjs['showbackground']
-                    n = len(pb_no)
-                else:
-                    pb_no = fjs['moviebackground']
-                    n = len(pb_no)
-            if n > 0:
-                downloaded = 0
-                for i in range(int(n)):
-                    try:
-                        if config.plugins.speedy_xtraEvent.PB.value == "posters":
-                            if config.plugins.speedy_xtraEvent.FanartSearchType.value == "tv":
-                                url = (fjs['tvposter'][i]['url'])
-                                logout(data="------------------ def fanart url poster")
-                                logout(data=str(url))
-                            else:
-                                url = (fjs['movieposter'][i]['url'])
-                                logout(data="------------------ def fanart url movieposter")
-                                logout(data=str(url))
-                        if config.plugins.speedy_xtraEvent.PB.value == "backdrops":
-                            if config.plugins.speedy_xtraEvent.FanartSearchType.value == "tv":
-                                url = (fjs['showbackground'][i]['url'])
-                                logout(data="------------------ def fanart url backdrops")
-                                logout(data=str(url))
-                            else:
-                                url = (fjs['moviebackground'][i]['url'])
-                                logout(data="------------------ def fanart url moviebackground")
-                                logout(data=str(url))
-                        dwnldFile = "{}mSearch/{}-{}-{}.jpg".format(pathLoc, _sxe.cache_title(self.manual_file_title()), config.plugins.speedy_xtraEvent.PB.value, i + 1)
-                        open(dwnldFile, 'wb').write(requests.get(url, verify=True, timeout=(5, 15)).content)
-                        downloaded += 1
-                        self.prgrs(downloaded, n)
-                        scl = 1
-                        im = Image.open(dwnldFile)
-                        if config.plugins.speedy_xtraEvent.PB.value == "posters":
-                            scl = config.plugins.speedy_xtraEvent.FANART_Poster_Resize.value
-                        if config.plugins.speedy_xtraEvent.PB.value == "backdrops":
-                            scl = config.plugins.speedy_xtraEvent.FANART_Backdrop_Resize.value
-                        im1 = im.resize((im.size[0] // int(scl), im.size[1] // int(scl)), Image.ANTIALIAS)
-                        im1.save(dwnldFile)
-                    except Exception as err:
-                        logout(data=" -----------------  def fanart 1479")
-                        _sxe.log('/tmp/speedy_xtraEvent.log', 'fanart man.search save, %s, %s\n' % (self.title, err))
-            else:
-                self.safeSetStatus(_(lng.get(lang, '56')))
-            config.plugins.speedy_xtraEvent.imgNmbr.value = 1
-        except Exception as err:
-            logout(data=" -----------------  def fanart 1487")
-            self.safeSetStatus(self._words["messages"][2])
-            _sxe.log('/tmp/speedy_xtraEvent.log', 'fanart man.search2, %s, %s\n' % (self.title, err))
-
-    def imdb(self):
-        logout(data="-------------------- def imdb")
-        self.safeSetStatus(self._words["messages"][0])
-        self.safeSetProgress(0)
-
-        try:
-            if config.plugins.speedy_xtraEvent.PB.value != "posters":
-                self.safeSetStatus(self._words["messages"][5])
-                return
-
-            search_title = self.get_manual_search_title()
-            logout(data="imdb search title={}".format(search_title))
-
-            from requests.utils import quote
-
-            imdb_headers = {
-                "User-Agent": headers.get("User-Agent", "Mozilla/5.0"),
-                "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
-                "Accept-Language": "en-US,en;q=0.9",
-                "Referer": "https://www.imdb.com/",
-                "Connection": "keep-alive",
-            }
-
-            search_urls = [
-                "https://www.imdb.com/find/?q={}&s=tt".format(quote(search_title)),
-                "https://www.imdb.com/find/?q={}".format(quote(search_title)),
-                "https://m.imdb.com/find/?q={}".format(quote(search_title)),
-            ]
-
-            ff = ""
-            final_url = ""
-            status_code = 0
-
-            for url_find in search_urls:
-                try:
-                    logout(data="imdb search url={}".format(url_find))
-                    response = requests.get(url_find, headers=imdb_headers, timeout=(5, 10), allow_redirects=True)
-                    status_code = response.status_code
-                    final_url = response.url
-
-                    ff = response.text
-                    #logout(data="imdb page text={}".format(ff))
-                    if not ff:
-                        try:
-                            ff = response.content.decode("utf-8", "ignore")
-                            #logout(data="imdb page text decoded={}".format(ff))
-                        except:
-                            ff = ""
-
-                    logout(data="imdb status={}".format(status_code))
-                    logout(data="imdb final_url={}".format(final_url))
-                    logout(data="imdb text_len={}".format(len(ff)))
-
-                    if status_code == 200 and ff:
-                        break
-                except Exception as inner_err:
-                    logout(data="imdb search request error={}".format(str(inner_err)))
-                    continue
-
-            if not ff:
-                self.safeSetStatus(self._words["messages"][4])
-                return
-
-            patterns = [
-                r'src="https://(m\.media-amazon\.com/images/[^"]+?)"',
-                r'src="https://(.*?)\._V1_QL75_UX\d+_CR0,0,\d+,\d+\.jpg"',
-                r'src="https://(.*?)\._V1_UX75_CR0,0,75,109_AL_\.jpg"',
-                r'src="https://(.*?)\._V1_.*?\.jpg"',
-            ]
-
-            img_url = ""
-            for p in patterns:
-                found = re.findall(p, ff)
-                if found:
-                    candidate = found[0]
-                    if not candidate.startswith("http"):
-                        candidate = "https://" + candidate
-                    img_url = candidate
-                    break
-
-            if not img_url:
-                logout(data="imdb no poster match found")
-                self.safeSetStatus(self._words["messages"][2])
-                return
-
-            size = config.plugins.speedy_xtraEvent.imdb_Poster_size.value
-
-            # Resize only if this is an IMDb-style _V1_ image URL
-            if "._V1_" in img_url:
-                base = img_url.split("._V1_")[0]
-                img_url = "{}._V1_UX{}_AL_.jpg".format(base, size)
-
-            logout(data="imdb poster url={}".format(img_url))
-
-            dwnldFile = "{}mSearch/{}-poster-1.jpg".format(pathLoc, _sxe.cache_title(self.manual_file_title()))
-
-            response = requests.get(
-                img_url,
-                stream=True,
-                allow_redirects=True,
-                headers=imdb_headers,
-                timeout=(5, 10)
-            )
-
-            content_type = response.headers.get("Content-Type", "").lower()
-            logout(data="imdb image status={}".format(response.status_code))
-            logout(data="imdb image content_type={}".format(content_type))
-
-            if response.status_code != 200:
-                self.safeSetStatus(self._words["messages"][2])
-                return
-
-            if "image" not in content_type and response.content[:2] != b"\xff\xd8" and response.content[:8] != b"\x89PNG\r\n\x1a\n":
-                logout(data="imdb non-image response")
-                self.safeSetStatus(self._words["messages"][2])
-                return
-
-            with open(dwnldFile, "wb") as f:
-                f.write(response.content)
-
-            if os.path.exists(dwnldFile) and os.path.getsize(dwnldFile) > 0:
-                config.plugins.speedy_xtraEvent.imgNmbr.value = 1
-                self.prgrs(1, 1)
-                logout(data="imdb saved file={}".format(dwnldFile))
-            else:
-                try:
-                    _sxe.remove_file(dwnldFile)
-                except:
-                    pass
-                self.safeSetStatus(self._words["messages"][2])
-
-        except Exception as err:
-            logout(data="imdb error={}".format(str(err)))
-            self.safeSetStatus(self._words["messages"][2])
-            _sxe.log('/tmp/speedy_xtraEvent.log', 'imdb man.search2, %s, %s\n' % (self.title, err))
-            return
-
-    def bing(self):
-        logout(data=" -----------------  def bing")
-        self.safeSetStatus(self._words["messages"][0])
-        self.safeSetProgress(0)
-        try:
-            search_title = self.get_manual_search_title()
-            url = "https://www.bing.com/images/search?q={}".format(search_title.replace(" ", "+"))
-            if config.plugins.speedy_xtraEvent.PB.value == "posters":
-                url += "+poster"
-            else:
-                url += "+backdrop"
-            headers = {"User-Agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_4) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/83.0.4103.97 Safari/537.36"}
-            try:
-                ff = requests.get(url, stream=True, headers=headers, timeout=(5, 15)).text
-                p = re.findall(r'ihk="/th\?id=(.*?)&', ff)
-            except:
-                pass
-            n = 9
-            downloaded = 0
-            for i in range(n):
-                try:
-                    url = re.findall(',&quot;murl&quot;:&quot;(.*?)&', ff)[i]
-                    dwnldFile = "{}mSearch/{}-{}-{}.jpg".format(pathLoc, _sxe.cache_title(self.manual_file_title()), config.plugins.speedy_xtraEvent.PB.value, i + 1)
-                    open(dwnldFile, 'wb').write(requests.get(url, stream=True, allow_redirects=True, timeout=(5, 15)).content)
-                    downloaded += 1
-                    self.prgrs(downloaded, n)
-                except:
-                    self.safeSetStatus(self._words["messages"][1])
-                    pass
-            config.plugins.speedy_xtraEvent.imgNmbr.value = 1
-        except Exception as err:
-            self.safeSetStatus(_(str(err)))
-            _sxe.log('/tmp/speedy_xtraEvent.log', 'bing man.search2, %s, %s\n' % (self.title, err))
-
-    def google(self):
-        logout(data="------------------ def google")
-        self.safeSetStatus(self._words["messages"][0])
-        self.safeSetProgress(0)
-
-        try:
-            search_title = self.get_manual_search_title()
-            from requests.utils import quote
-            encoded_title = quote(search_title)
-
-            if config.plugins.speedy_xtraEvent.PB.value == "posters":
-                url = (
-                    "https://www.google.com/search?"
-                    "as_st=y&"
-                    "as_q={}&"
-                    "as_epq=&"
-                    "as_oq=&"
-                    "as_eq=&"
-                    "imgsz=m&"
-                    "imgar=t%7Cxt&"
-                    "imgcolor=&"
-                    "imgtype=&"
-                    "cr=&"
-                    "as_sitesearch=&"
-                    "as_filetype=jpg&"
-                    "tbs=&"
-                    "udm=2"
-                ).format(encoded_title)
-            else:
-                url = (
-                    "https://www.google.com/search?"
-                    "as_st=y&"
-                    "as_q={}&"
-                    "as_epq=&"
-                    "as_oq=&"
-                    "as_eq=&"
-                    "imgsz=m&"
-                    "imgar=w&"
-                    "imgcolor=&"
-                    "imgtype=&"
-                    "cr=&"
-                    "as_sitesearch=&"
-                    "as_filetype=jpg&"
-                    "tbs=&"
-                    "udm=2"
-                ).format(encoded_title)
-
-            logout(data="google search url={}".format(url))
-
-            headers = {
-                "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122.0.0.0 Safari/537.36",
-                "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,*/*;q=0.8",
-                "Accept-Language": "en-US,en;q=0.9",
-                "Referer": "https://www.google.com/",
-                "Upgrade-Insecure-Requests": "1"
-            }
-
-            ff = requests.get(url, stream=True, headers=headers, timeout=(5, 10)).text
-            #logout(data="google text={}".format(ff))
-            if "/httpservice/retry/enablejs" in ff or "Google Search" in ff and "enablejs" in ff:
-                logout(data="google returned enablejs/challenge page")
-                self.safeSetStatus(self._words["messages"][6])
-                return
-
-            # collect image urls from Google page
-            urls = []
-
-            # common direct https image pattern
-            matches = re.findall(r'\],\["https://(.*?)",\d+,\d+\]', ff)
-            for item in matches:
-                img_url = "https://{}".format(item)
-                if img_url not in urls:
-                    urls.append(img_url)
-
-            # fallback: generic escaped image urls
-            if not urls:
-                matches = re.findall(r'"(https://[^"]+\.(?:jpg|jpeg|png|webp))"', ff, flags=re.IGNORECASE)
-                for item in matches:
-                    img_url = item.replace("\\u003d", "=").replace("\\/", "/")
-                    if img_url not in urls:
-                        urls.append(img_url)
-
-            if not urls:
-                self.safeSetStatus(self._words["messages"][2])
-                logout(data="google no image urls found")
-                return
-
-            max_results = min(9, len(urls))
-            downloaded = 0
-
-            for i in range(max_results):
-                try:
-                    img_url = urls[i]
-                    logout(data="google image url={}".format(img_url))
-
-                    dwnldFile = "{}mSearch/{}-{}-{}.jpg".format(
-                        pathLoc,
-                        _sxe.cache_title(self.manual_file_title()),
-                        config.plugins.speedy_xtraEvent.PB.value,
-                        i + 1
-                    )
-
-                    response = requests.get(
-                        img_url,
-                        stream=True,
-                        allow_redirects=True,
-                        timeout=(5, 10),
-                        headers=headers
-                    )
-
-                    content_type = response.headers.get("Content-Type", "").lower()
-                    if response.status_code != 200:
-                        logout(data="google bad status={} url={}".format(response.status_code, img_url))
-                        continue
-                    if "image" not in content_type and response.content[:2] != b"\xff\xd8" and response.content[:8] != b"\x89PNG\r\n\x1a\n":
-                        logout(data="google skipped non-image url={}".format(img_url))
-                        continue
-
-                    with open(dwnldFile, 'wb') as f:
-                        f.write(response.content)
-
-                    if os.path.exists(dwnldFile) and os.path.getsize(dwnldFile) > 0:
-                        downloaded += 1
-                        self.prgrs(downloaded, max_results)
-                    else:
-                        try:
-                            _sxe.remove_file(dwnldFile)
-                        except:
-                            pass
-
-                except Exception as inner_err:
-                    logout(data="google item error={}".format(str(inner_err)))
-                    continue
-
-            if downloaded == 0:
-                self.safeSetStatus(self._words["messages"][2])
-            else:
-                config.plugins.speedy_xtraEvent.imgNmbr.value = 1
-                self.prgrs(downloaded, downloaded)
-
-        except Exception as err:
-            logout(data="google error={}".format(str(err)))
-            self.safeSetStatus(self._words["messages"][2])
-            _sxe.log('/tmp/speedy_xtraEvent.log', 'google man.search2, %s, %s\n' % (self.title, err))
             return
 
     def prgrs(self, downloaded, n):

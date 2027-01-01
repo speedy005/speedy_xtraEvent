@@ -1,3 +1,7 @@
+# Hinweise zu 8.9
+
+Für das kumulative Delta 8.4 bis 8.8 ist kein zusätzlicher Dialog erforderlich. Das historische Hilfsprogramm unten gehört ausschließlich zum Übergang auf 8.7.
+
 # Optionaler Übergang von 8.6 auf 8.7
 
 Die Oberfläche, die das Update startet, bleibt bis zum Ende geladen. Das reguläre Update aus 8.6 funktioniert ohne Zusatz. Es zeigt noch den bisherigen Hinweis zum manuellen GUI-Neustart. Ab der geladenen Oberfläche 8.7 ist der neue Dialog eingebaut.

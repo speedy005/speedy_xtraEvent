@@ -13,6 +13,7 @@ from Components.config import config
 from Tools.speedy_xtraTool import REGEX, pathLoc
 import re
 import os
+from Plugins.Extensions.speedy_xtraEvent.speedy_xtraTitleHelper import clean_search_title
 
 from datetime import datetime
 from shutil import copyfile
@@ -106,7 +107,7 @@ class speedy_xtraCastsmall(_sxe.RenderJobs, Renderer):
         if event:
             try:
                 evnt = event.getEventName()
-                evntNm = REGEX.sub('', evnt).strip()
+                evntNm = clean_search_title(evnt)
                 cf=""
                 cNm=""
                 logout(data="name")
@@ -121,10 +122,14 @@ class speedy_xtraCastsmall(_sxe.RenderJobs, Renderer):
                 logout(data=str(castsFolder))
                 number = self.castNamenumber
                 def find():
-                    files = _sxe.cast_files(castsFolder)
+                    folder = castsFolder
+                    files = _sxe.cast_files(folder)
+                    if not files:
+                        folder = os.path.join(pathLoc, "casts", REGEX.sub("", evnt).strip())
+                        files = _sxe.cast_files(folder)
                     if -len(files) <= number < len(files):
                         cf = files[number]
-                        return cf, _sxe.read_image(os.path.join(castsFolder, cf))
+                        return cf, _sxe.read_image(os.path.join(folder, cf))
                 self._request(find, self._show_cast)
             except Exception as error:
                 logout(data=str(error))

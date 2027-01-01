@@ -1,8 +1,17 @@
 # speedy_xtraEvent
 
-## 8.8 · Lokaler Teststand
+## 8.9 · Release-Kandidat
 
-- **DE** Zehn Skins für HD, Full HD und WQHD. Fjord, Solar, Jade, Iris, Ruby und Graphite verwenden bewährte Layouts mit eigenen Farben und Kopfzeilen. Die vier vorhandenen Skins bleiben auswählbar. Hilfe und Versionshinweise sind in elf Sprachen verfügbar.
-- **EN** Ten skins for HD, Full HD and WQHD. Six additional designs share existing layouts and add distinct palettes and headers. All four previous skins remain available. Skin help and release summaries cover eleven languages.
-- **DE** Beispiel-Panels verwenden statischen Text statt externer Laufschriften. FULL für die Neuinstallation und ein kumulatives Delta für 8.4 bis 8.7. Vor Freigabe am Receiver prüfen.
-- **EN** Sample panels use static labels in place of external scrolling renderers. Use FULL for a fresh installation or the cumulative update for 8.4 through 8.7. Physical receiver validation is pending.
+FULL für Neuinstallationen und kumulatives Delta von 8.4 bis 8.8. Die vorhandenen Dateinamen gelten für alle zehn Skins in HD, FHD und WQHD.
+
+- **DE** Bildersuche nach Originaltitel, Jahr und IDs. Deutsche Grafiken haben Vorrang, englische dienen als Ersatz. EPG-Dateinamen bleiben erhalten.
+- **EN** Artwork lookup by original title, year and IDs. German artwork is preferred, with English as fallback. EPG filenames are preserved.
+- **AR** البحث عن الصور بالعنوان الأصلي والسنة والمعرّفات. الأولوية للألمانية ثم الإنجليزية. تبقى أسماء ملفات دليل البرامج كما هي.
+- **EL** Αναζήτηση εικόνων με πρωτότυπο τίτλο, έτος και αναγνωριστικά. Προτεραιότητα στα γερμανικά και μετά στα αγγλικά. Διατηρούνται τα ονόματα αρχείων EPG.
+- **ES** Búsqueda de imágenes por título original, año e identificadores. Se prefieren imágenes en alemán y después en inglés. Se conservan los nombres de archivo de la guía.
+- **FR** Recherche par titre original, année et identifiants. Les images en allemand sont prioritaires, puis celles en anglais. Les noms de fichiers du guide sont conservés.
+- **IT** Ricerca delle immagini per titolo originale, anno e identificativi. Priorità al tedesco, poi all’inglese. I nomi dei file EPG restano invariati.
+- **PL** Wyszukiwanie grafik według oryginalnego tytułu, roku i identyfikatorów. Najpierw grafiki niemieckie, potem angielskie. Nazwy plików EPG pozostają bez zmian.
+- **PT** Pesquisa de imagens pelo título original, ano e identificadores. Preferência por imagens em alemão e depois em inglês. Os nomes dos ficheiros EPG são mantidos.
+- **RU** Поиск изображений по оригинальному названию, году и идентификаторам. Приоритет у немецких изображений, затем английских. Имена файлов EPG сохраняются.
+- **TR** Özgün başlık, yıl ve kimliklerle görsel arama. Önce Almanca, ardından İngilizce görseller kullanılır. EPG dosya adları korunur.

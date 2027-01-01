@@ -1,4 +1,4 @@
-# 8.8 · Offline-Prüfung
+# 8.9 · Offline-Prüfung
 
 Im Quellordner unter Linux mit Python 3, Requests, Pango und ImageMagick ausführen. Für Installationstests ein temporäres Dateisystem mit POSIX-Rechten verwenden.
 
@@ -10,6 +10,22 @@ bash qa/test.sh
 ```
 
 audit88.py prüft die Ressourcen und alle 240 dynamischen Varianten. screens83.py lädt die Screens mit simulierten Enigma2-Komponenten. Die bisherigen Textbreitentests arbeiten mit den 96 gemeinsamen Vorlagen und DejaVu Sans als Ersatz für Regular.
+
+## Prüfung von 8.9
+ 
+`qa/components89.py` lädt alle 19 Renderer und beide Converter mit simulierten Enigma2-Schnittstellen. `python3 -B qa/verify89.py packages` prüft die sieben Release-Dateien, Installer-Metadaten, die vollständige Dateiliste und die exakte Vereinigung der Änderungen aller fünf Basen. Statt `packages` kann der bereitgestellte Ordner `Releases/8.9` angegeben werden.
+
+Die fünf unveränderten FULL-Archive in qa sind die Grundlagen für 8.4 bis 8.8. Nach Quelländerungen zuerst `python3 -B qa/version.py` und `python3 -B qa/build.py` ausführen. Die obigen Tests prüfen die Pakete. `python3 -B qa/future_test.py` simuliert zusätzlich den nächsten Versionswechsel und einen veralteten Installer.
+
+`qa/artwork89.py` verwendet lokale Antworten für TMDB, Fanart.tv, TVDB, TVMaze, TVMovie, IMDb, Bing, Google und elCinema. Fehlt Pillow, prüft ImageMagick die Bilddaten über einen Testadapter. Der Receiver benötigt weiterhin Pillow. Die automatische Altersbereinigung betrifft nur Metadaten.
+
+## Abnahme auf einem Testreceiver
+
+1. FULL in einem leeren Testslot installieren. Im zweiten Slot 8.8 mit vorhandenen Bildern und eigenen Einstellungen sichern, dann das Delta installieren. Vor und nach dem Update Dateinamen und SHA-256 der vorhandenen Bilder vergleichen.
+2. Einen deutschen Film und eine Serie mit abweichenden Originaltiteln im EPG wählen. Medienart, Jahr und IDs kontrollieren. Mit gültigen eigenen Schlüsseln jeden Anbieter einzeln prüfen. Danach deutsche und englische Treffer gemeinsam testen, anschließend einen Titel ohne deutsche Grafik. Mehrdeutige Titel dürfen kein fremdes Bild erhalten.
+3. Den Download wiederholen. Poster, Banner, Hintergrund, Logo, Besetzung und Metadaten in der manuellen Suche, im EPG und in den Beispiel-Panels prüfen. Die Verzeichnisse dürfen keine zusätzlichen Dateinamen mit übersetzten Titeln enthalten.
+4. Die zehn Skins je in HD, FHD und WQHD öffnen. In Hauptmenü, Downloads, manueller Suche und Bouquets die Vorschau, Platzhalter und Tasten kontrollieren. In allen elf Sprachen Hilfe, Änderungsverlauf und Neustartdialog prüfen.
+5. Bei freiem Receiver Neustart ablehnen und erneut aufrufen, danach bestätigen. Rollback auf 8.8 und unveränderte Einstellungen, Bilder und Bouquets prüfen. Testergebnisse vor der Veröffentlichung dokumentieren.
 
 ## Historische Prüfung
 

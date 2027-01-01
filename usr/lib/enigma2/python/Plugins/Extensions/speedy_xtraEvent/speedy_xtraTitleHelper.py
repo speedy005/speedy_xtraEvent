@@ -622,3 +622,426 @@ def load_first_json(path_list):
     except Exception as err:
         helper_log("load_first_json error={}".format(err))
     return {}, None
+
+def artwork_key(text):
+    text = str(text or "")
+    try:
+        import unicodedata
+        text = unicodedata.normalize("NFC", text)
+    except ImportError:
+        pass
+    return " ".join(re.findall(r"\w+", text.casefold()))
+
+
+def artwork_year(value):
+    match = re.match(r"^(18\d\d|19\d\d|20\d\d)\b", str(value or ""))
+    return match.group() if match else ""
+
+
+def epg_ids(description):
+    ids = {}
+    for key, pattern in (("imdb", "tt[0-9]+"), ("tmdb", "[0-9]+"), ("tvdb", "[0-9]+")):
+        hit = re.search(r"\b" + key + r"(?:[ _-]?id)?\s*[:=#]\s*(" + pattern + r")\b", description or "", re.I)
+        if hit:
+            ids[key + "_id"] = hit.group(1).lower()
+    return ids
+
+
+def artwork_identity(root, title):
+    """Only reuse a selected hit, never the first row of a list of search results."""
+    ids = {}
+    for folder in ("infos", "infosomdb"):
+        try:
+            with open(os.path.join(root, folder, title + ".json"), encoding="utf8") as src:
+                row = json.load(src)
+            if not isinstance(row, dict):
+                continue
+            if "results" in row:
+                if len(row["results"]) != 1:
+                    continue
+                row = row["results"][0]
+            if not isinstance(row, dict):
+                continue
+            for key in ("tmdb_id", "tvdb_id", "imdb_id", "media_type"):
+                if row.get(key):
+                    ids[key] = row[key]
+            if row.get("imdbID") and "imdb_id" not in ids:
+                ids["imdb_id"] = row["imdbID"]
+            if not row.get("media_type") and row.get("id"):
+                if row.get("first_air_date"):
+                    ids["media_type"] = "tv"
+                elif row.get("release_date"):
+                    ids["media_type"] = "movie"
+            if folder == "infos" and row.get("id") and ids.get("media_type") in ("movie", "tv") and row.get("provider", "tmdb") == "tmdb":
+                ids["tmdb_id"] = str(row["id"])
+        except (OSError, ValueError, TypeError, KeyError):
+            pass
+    return ids
+
+
+class ArtworkSearch:
+    """One EPG event. Provider aliases never become filesystem keys."""
+    def __init__(self, get, cfg, title, year, ids=None, kind="multi"):
+        self.get, self.cfg = get, cfg
+        self.title, self.year = title, artwork_year(year)
+        self.names = [title]
+        self.ids = {}
+        for key, value in (ids or {}).items():
+            if key in ("tvdb_id", "tmdb_id") and re.fullmatch("[1-9][0-9]*", str(value)):
+                self.ids[key] = str(value)
+            if key == "imdb_id" and re.fullmatch("tt[0-9]+", str(value)):
+                self.ids[key] = str(value)
+        self.kind = kind if kind in ("movie", "tv") else (ids or {}).get("media_type") or "multi"
+        if self.kind not in ("tv", "movie"):
+            self.kind = "tv" if "tvdb_id" in self.ids else kind
+        self.hit, self.blocked = {}, False
+        self.images = {}
+        self.cache = {}
+        if self.value("tmdbAPI"):
+            try:
+                self.resolve()
+            except (TypeError, ValueError, AttributeError, KeyError, IndexError):
+                self.blocked = True
+                helper_log("Invalid title metadata")
+
+    def value(self, key, default=""):
+        return getattr(getattr(self.cfg, key, None), "value", default)
+
+    def fetch(self, url, xml=False, **params):
+        key = (url, tuple(sorted(params.items())))
+        if key not in self.cache:
+            try:
+                response = self.get(url, params=params, timeout=(5, 15))
+                response.raise_for_status()
+                if xml:
+                    from xml.etree import ElementTree
+                    data = ElementTree.fromstring(response.content)
+                else:
+                    data = response.json()
+                self.cache[key] = data
+            except Exception:
+                self.cache[key] = None
+        return self.cache[key]
+
+    def tmdb(self, path, **params):
+        return self.fetch("https://api.themoviedb.org/3/" + path,
+                          api_key=self.value("tmdbAPI"), language="de-DE", **params) or {}
+
+    def matches(self, name, date):
+        return (artwork_key(name) in {artwork_key(n) for n in self.names}
+                and (not self.year or artwork_year(date) == self.year))
+
+    def resolve(self):
+        external = next((k for k in ("imdb_id", "tvdb_id") if k in self.ids), None)
+        direct = self.ids.get("tmdb_id") and self.kind in ("movie", "tv")
+        if direct:
+            rows = [dict(id=self.ids["tmdb_id"], media_type=self.kind)]
+        elif external:
+            found = self.tmdb("find/" + self.ids[external], external_source=external)
+            rows = [dict(row, media_type=k) for k in ("movie", "tv")
+                    for row in found.get(k + "_results", [])]
+        else:
+            result = self.tmdb("search/" + self.kind, query=self.title)
+            rows = result.get("results", [])
+            if result.get("total_pages", 1) > 1 and self.year:
+                kinds = ("movie", "tv") if self.kind == "multi" else (self.kind,)
+                rows = []
+                for media in kinds:
+                    param = "year" if media == "movie" else "first_air_date_year"
+                    page = self.tmdb("search/" + media, query=self.title, **{param: self.year})
+                    if "results" not in page or page.get("total_pages", 1) > 1:
+                        self.blocked = True
+                        return
+                    rows.extend(dict(item, media_type=media) for item in page["results"])
+            elif result.get("total_pages", 1) > 1:
+                self.blocked = True
+                return
+        candidates = {}
+        for row in rows:
+            kind = row.get("media_type", self.kind)
+            if kind not in ("movie", "tv") or self.kind not in (kind, "multi"):
+                continue
+            ident = str(row.get("id", ""))
+            if not ident.isdigit() or self.ids.get("tmdb_id", ident) != ident:
+                continue
+            if not direct and not external and not self.ids.get("tmdb_id") and not any(
+                    artwork_key(row.get(k)) == artwork_key(self.title)
+                    for k in ("title", "name", "original_title", "original_name")):
+                continue
+            date = row.get("release_date") or row.get("first_air_date")
+            if self.year and date and artwork_year(date) != self.year:
+                continue
+            candidates[kind, ident] = row
+        if len(candidates) != 1:
+            self.blocked = bool(rows or direct or (external and not self.ids.get("tvdb_id")))
+            return
+        (kind, ident), row = next(iter(candidates.items()))
+        detail = self.tmdb(kind + "/" + ident, append_to_response="images,external_ids,translations",
+                           include_image_language="de,en,null")
+        links = detail.get("external_ids") or {}
+        date = (detail.get("release_date") or detail.get("first_air_date")
+                or row.get("release_date") or row.get("first_air_date"))
+        if (str(detail.get("id", ident)) != ident or (self.year and artwork_year(date) != self.year)
+                or any(links.get(k) and str(links[k]) != v for k, v in self.ids.items())
+                or (direct and not detail)):
+            self.blocked = True
+            return
+        if kind == "movie" and "tvdb_id" in self.ids:
+            self.blocked = True
+            return
+        self.kind = kind
+        self.year = self.year or artwork_year(date)
+        self.ids["tmdb_id"] = ident
+        for key, pattern in (("tvdb_id", "[1-9][0-9]*"), ("imdb_id", "tt[0-9]+")):
+            if re.fullmatch(pattern, str(links.get(key, ""))) and (key != "tvdb_id" or kind == "tv"):
+                self.ids[key] = str(links[key])
+        self.hit = dict(row, media_type=kind, **self.ids)
+        self.hit.update({k: v for k, v in detail.items() if k not in ("images", "translations", "external_ids")})
+        self.images = detail.get("images") or {}
+        aliases = [self.hit.get(k) for k in ("original_title", "original_name", "title", "name")]
+        for item in (detail.get("translations") or {}).get("translations", []):
+            if item.get("iso_639_1") == "en":
+                aliases.append(item["data"].get("title") or item["data"].get("name"))
+                break
+        for alias in aliases:
+            if alias and alias not in self.names:
+                self.names.append(alias)
+
+    def series(self):
+        if self.kind == "movie":
+            return
+        if not self.ids.get("tvdb_id"):
+            series = {}
+            for name in self.names:
+                data = self.fetch("https://thetvdb.com/api/GetSeries.php", True, seriesname=name, language="all")
+                if data is None:
+                    continue
+                for item in data.iter("Series"):
+                    ident = item.findtext("seriesid") or item.findtext("id") or ""
+                    imdb = item.findtext("IMDB_ID")
+                    if imdb and self.ids.get("imdb_id", imdb) != imdb:
+                        continue
+                    if ident.isdigit() and self.matches(item.findtext("SeriesName"), item.findtext("FirstAired")):
+                        series[ident] = item
+            if len(series) == 1:
+                self.ids["tvdb_id"] = next(iter(series))
+        return self.ids.get("tvdb_id")
+
+    def maze(self):
+        if self.kind == "movie":
+            return {}
+        shows = {}
+        for name in self.names:
+            for item in self.fetch("https://api.tvmaze.com/search/shows", q=name) or []:
+                show = item["show"]
+                links = show.get("externals") or {}
+                if any(k in self.ids and str(links.get(ext)) != self.ids[k]
+                       for k, ext in (("tvdb_id", "thetvdb"), ("imdb_id", "imdb"))):
+                    continue
+                if self.matches(show["name"], show.get("premiered")):
+                    shows[show["id"]] = show
+        if len(shows) == 1:
+            show = next(iter(shows.values()))
+            tvdb = (show.get("externals") or {}).get("thetvdb")
+            if str(tvdb).isdigit():
+                self.ids["tvdb_id"] = str(tvdb)
+            return show
+        return {}
+
+    def candidates(self, category, sources):
+        if self.blocked:
+            return []
+        choices = []
+        for source in sources:
+            try:
+                for language, url in self.provider(category, source):
+                    if url and url.startswith("https://") and language in ("de", "en", None, "", "00"):
+                        choices.append(({"de": 0, "en": 1}.get(language, 2), source, url))
+            except Exception as error:
+                helper_log("Artwork %s: %s" % (source, type(error).__name__))
+        seen = set()
+        ordered = []
+        for _, source, url in sorted(choices, key=lambda x: x[0]):
+            if url not in seen:
+                seen.add(url)
+                ordered.append((source, url))
+        return ordered
+
+    def provider(self, category, source):
+        if source == "tmdb":
+            size = self.value("TMDB" + category + "size", "original")
+            base = "https://image.tmdb.org/t/p/" + size
+            for image in self.images.get(category + "s", []):
+                yield image.get("iso_639_1"), base + image["file_path"]
+            path = self.hit.get(category + "_path")
+            if path:
+                yield None, base + path
+        elif source == "fanart" and self.value("fanartAPI"):
+            movie = self.kind == "movie"
+            if not movie and not self.series():
+                self.maze()
+            ident = self.ids.get("tmdb_id" if movie else "tvdb_id")
+            if not ident:
+                return
+            url = "https://webservice.fanart.tv/v3/%s/%s" % ("movies" if movie else "tv", ident)
+            data = self.fetch(url, api_key=self.value("fanartAPI")) or {}
+            keys = {"poster": ("movieposter", "tvposter"), "backdrop": ("moviebackground", "showbackground"),
+                    "banner": ("moviebanner", "tvbanner"), "logo": ("hdmovielogo", "hdtvlogo")}
+            for item in data.get(keys[category][0 if movie else 1], []):
+                yield item.get("lang"), item["url"]
+        elif source == "tvdb" and self.value("tvdbAPI") and self.series():
+            url = "https://thetvdb.com/api/%s/series/%s/" % (self.value("tvdbAPI"), self.ids["tvdb_id"])
+            data = self.fetch(url + "banners.xml", True)
+            kind = {"poster": "poster", "backdrop": "fanart", "banner": "series"}[category]
+            base = "https://artworks.thetvdb.com/banners/"
+            found = False
+            if data is not None:
+                for image in data.iter("Banner"):
+                    if image.findtext("BannerType") == kind:
+                        path = image.findtext("BannerPath")
+                        if self.value("TVDB" + category + "size") == "thumbnail":
+                            path = image.findtext("ThumbnailPath") or path
+                        if path and image.findtext("Language") in ("de", "en", "", None):
+                            found = True
+                            yield image.findtext("Language"), base + path.lstrip("/")
+            if not found:
+                for language in ("de", "en"):
+                    data = self.fetch(url + language + ".xml", True)
+                    if data is not None:
+                        path = data.findtext(".//" + {"backdrop": "fanart"}.get(category, category))
+                        if path:
+                            yield None, base + path.lstrip("/")
+        elif source == "elcinema" and self.hit:
+            from .speedy_xtraElcinema import extract_elcinema_data
+            for name in self.names:
+                response = self.get("https://elcinema.com/ajaxable/search_simple", params={"q": name}, timeout=(5, 15))
+                works = set(re.findall(r"/work/(\d+)", response.text))
+                if len(works) != 1:
+                    continue
+                work = self.get("https://elcinema.com/work/" + works.pop(), timeout=(5, 15))
+                data = extract_elcinema_data(work.text)
+                if self.matches(data.get("title_en"), data.get("year")) and data.get("poster"):
+                    yield None, data["poster"]
+                    break
+        elif source == "maze":
+            yield None, (self.maze().get("image") or {}).get("medium")
+        elif source == "extra":
+            for name in self.names:
+                data = self.fetch("https://capi.tvmovie.de/v1/broadcasts/search", q=name, page=1, rows=10) or {}
+                rows = [r for r in data.get("results", []) if self.matches(r.get("title"), r.get("year"))]
+                if len(rows) == 1:
+                    yield None, rows[0]["images"][0]["filepath"]["android-image-320-180"]
+
+    def web(self, category, engines):
+        import html
+        if self.blocked:
+            return
+        for name in self.names:
+            for engine in engines:
+                try:
+                    query = " ".join(filter(None, (name, self.year, category)))
+                    url = ("https://www.bing.com/images/search" if engine == "bing"
+                           else "https://www.google.com/search")
+                    response = self.get(url, params={"q": query, "tbm": "isch", "hl": "de"},
+                                        headers={"User-Agent": "Mozilla/5.0"}, timeout=(5, 15))
+                    pattern = r'"murl":"(https://[^"]+)"' if engine == "bing" else r'\],\["(https://[^"]+)",\d+,\d+\]'
+                    for link in re.findall(pattern, html.unescape(response.text))[:9]:
+                        yield "extra2", link
+                except Exception:
+                    continue
+
+
+def save_artwork(get, url, target, divisor=1):
+    """Validate before exclusive creation. Works on receivers without hard links."""
+    from io import BytesIO
+    from PIL import Image
+    if os.path.lexists(target):
+        return False
+    try:
+        payload = BytesIO()
+        with get(url, timeout=(5, 15), stream=True) as response:
+            response.raise_for_status()
+            if response.status_code != 200:
+                return False
+            for chunk in response.iter_content(65536):
+                if payload.tell() + len(chunk) > 24 * 1024 * 1024:
+                    return False
+                payload.write(chunk)
+            length = response.headers.get("Content-Length")
+            if length and not response.headers.get("Content-Encoding") and int(length) != payload.tell():
+                return False
+        payload.seek(0)
+        with Image.open(payload) as image:
+            if image.width * image.height > 24000000:
+                return False
+            image.load()
+            if divisor > 1:
+                image.thumbnail((max(1, image.width // divisor), max(1, image.height // divisor)))
+            out = BytesIO()
+            if target.endswith(".png"):
+                image.save(out, "PNG")
+            else:
+                image.convert("RGB").save(out, "JPEG", quality=92)
+        with open(target, "xb") as dst:
+            try:
+                dst.write(out.getvalue())
+                dst.flush()
+            except OSError:
+                os.unlink(target)
+                raise
+        return True
+    except (OSError, ValueError, SyntaxError, Image.DecompressionBombError):
+        return False
+
+
+def epg_year(title, description=""):
+    match = re.search(r"(?:\(|\s)((?:18|19|20)\d\d)(?:\)|$)", title or "")
+    if not match:
+        match = re.search(r"\b(?:[A-Z]{1,3}|Deutschland|USA|Jahr|Produktion)\s*[,]?\s+((?:18|19|20)\d\d)\b", description or "")
+    return match.group(1) if match else ""
+
+
+def artwork_sources(cfg, category):
+    flags = {
+        "poster": ("tmdb", "tvdb", "fanart", "maze"),
+        "backdrop": ("tmdb_backdrop", "tvdb_backdrop", "fanart_backdrop", "extra", "extra2"),
+        "banner": ("tvdb_banner", "fanart_banner"),
+        "logo": ("logoFiles",),
+    }
+    return ["tmdb" if key == "logoFiles" else key.split("_")[0] for key in flags[category]
+            if getattr(getattr(cfg, key, None), "value", False)]
+
+
+def artwork_scale(search, source, category):
+    if category == "banner":
+        return int(search.value(source.upper() + "_Banner_Size", 1))
+    if source == "fanart" and category in ("poster", "backdrop"):
+        return int(search.value("FANART_" + category.title() + "_Resize", 1))
+    return 1
+
+
+def download_artwork(search, category, target, sources):
+    from itertools import chain
+    if os.path.lexists(target) or search.blocked:
+        return
+    _sxe.checked(target)
+    options = search.candidates(category, sources)
+    if category == "poster" and "elcinema" not in sources and search.value("extra3") and search.hit:
+        options = chain(options, search.provider(category, "elcinema"))
+    if "extra2" in sources:
+        options = chain(options, search.web(category, ("bing", "google")))
+    try:
+        for source, url in options:
+            if save_artwork(search.get, url, target, artwork_scale(search, source, category)):
+                return source
+    except (OSError, ValueError, TypeError) as error:
+        helper_log("Artwork download " + type(error).__name__)
+
+
+def ondemand_artwork(get, title, year, category, target, event_ids=None):
+    cfg = config.plugins.speedy_xtraEvent
+    sources = artwork_sources(cfg, category)
+    if sources and not os.path.lexists(target):
+        ids = artwork_identity(os.path.dirname(os.path.dirname(target)), _sxe.cache_title(title))
+        search = ArtworkSearch(get, cfg, title, year, event_ids or ids)
+        return download_artwork(search, category, target, sources)

@@ -12,6 +12,7 @@ from skin import parseColor
 from time import localtime
 import re
 import os
+from Plugins.Extensions.speedy_xtraEvent.speedy_xtraTitleHelper import clean_search_title
 import json
 
 try:
@@ -425,11 +426,16 @@ class speedy_xtraBackdropList2(_sxe.RenderJobs, Renderer):
 			pass
 
 	def _load_list(self, events, title):
-		files = ["{}speedy_xtraEvent/backdrop/{}.jpg".format(pathLoc, REGEX.sub('', row[4]).strip())
-		         for row in events[:4] if len(row) > 4 and row[4]]
 		metadata = "{}speedy_xtraEvent/infos/{}.json".format(pathLoc, title)
 		def lookup():
-			return dict((f, _sxe.read_image(f)) for f in files), _sxe.json_data(metadata)
+			images = {}
+			for row in events[:4]:
+				if len(row) <= 4 or not row[4]:
+					continue
+				old = os.path.join(pathLoc, "speedy_xtraEvent", "backdrop", REGEX.sub('', row[4]).strip() + ".jpg")
+				new = os.path.join(os.path.dirname(old), clean_search_title(row[4]) + ".jpg")
+				images[old] = _sxe.read_image(old) or _sxe.read_image(new)
+			return images, _sxe.json_data(metadata)
 		def display(result):
 			if not result:
 				self.instance.hide()

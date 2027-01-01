@@ -180,5 +180,18 @@
     "pl": "Sześć nowych motywów, razem dziesięć. Ustawienia zostają zachowane.",
     "el": "Έξι νέα θέματα, δέκα συνολικά. Οι ρυθμίσεις διατηρούνται.",
     "ar": "أضيفت ست سمات ليصبح المجموع عشرًا. تُحفظ الإعدادات الحالية."
+  },
+  "8.9": {
+    "de": "Bildersuche nach Originaltitel, Jahr und IDs. Deutsche Grafiken haben Vorrang, englische dienen als Ersatz. EPG-Dateinamen bleiben erhalten.",
+    "en": "Artwork lookup by original title, year and IDs. German artwork is preferred, with English as fallback. EPG filenames are preserved.",
+    "ar": "البحث عن الصور بالعنوان الأصلي والسنة والمعرّفات. الأولوية للألمانية ثم الإنجليزية. تبقى أسماء ملفات دليل البرامج كما هي.",
+    "el": "Αναζήτηση εικόνων με πρωτότυπο τίτλο, έτος και αναγνωριστικά. Προτεραιότητα στα γερμανικά και μετά στα αγγλικά. Διατηρούνται τα ονόματα αρχείων EPG.",
+    "es": "Búsqueda de imágenes por título original, año e identificadores. Se prefieren imágenes en alemán y después en inglés. Se conservan los nombres de archivo de la guía.",
+    "fr": "Recherche par titre original, année et identifiants. Les images en allemand sont prioritaires, puis celles en anglais. Les noms de fichiers du guide sont conservés.",
+    "it": "Ricerca delle immagini per titolo originale, anno e identificativi. Priorità al tedesco, poi all’inglese. I nomi dei file EPG restano invariati.",
+    "pl": "Wyszukiwanie grafik według oryginalnego tytułu, roku i identyfikatorów. Najpierw grafiki niemieckie, potem angielskie. Nazwy plików EPG pozostają bez zmian.",
+    "pt": "Pesquisa de imagens pelo título original, ano e identificadores. Preferência por imagens em alemão e depois em inglês. Os nomes dos ficheiros EPG são mantidos.",
+    "ru": "Поиск изображений по оригинальному названию, году и идентификаторам. Приоритет у немецких изображений, затем английских. Имена файлов EPG сохраняются.",
+    "tr": "Özgün başlık, yıl ve kimliklerle görsel arama. Önce Almanca, ardından İngilizce görseller kullanılır. EPG dosya adları korunur."
   }
 }

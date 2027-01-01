@@ -9,6 +9,7 @@ from Components.AVSwitch import AVSwitch
 from Components.Pixmap import Pixmap
 from Components.config import config
 import os
+from Plugins.Extensions.speedy_xtraEvent.speedy_xtraTitleHelper import clean_search_title
 import re
 
 pathLoc = _sxe.base_directory()
@@ -56,7 +57,7 @@ class speedy_xtraBanner(_sxe.RenderJobs, Renderer):
         event = self.source.event
         title = _sxe.event_title(event.getEventName()) if event else ''
         title = re.sub(r'^live\s*:?\s+', '', title, flags=re.IGNORECASE).strip()
-        names = (title, REGEX_KEEP_NUMBERS.sub('', title).strip(), REGEX.sub('', title).strip())
+        names = (title, REGEX_KEEP_NUMBERS.sub('', title).strip(), REGEX.sub('', title).strip(), clean_search_title(title))
         files = [os.path.join(pathLoc, 'speedy_xtraEvent', 'banner', n + '.jpg')
                  for n in names if n and '/' not in n and '\\' not in n]
         size = self.instance.size()
