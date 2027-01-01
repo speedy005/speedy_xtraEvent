@@ -5,10 +5,10 @@ with tempfile.TemporaryDirectory() as d:
     base=Path(d)
     shutil.copytree('usr',base/'usr')
     (base/'qa').mkdir()
-    for path in ('qa/installer.in','qa/installer_test.py','qa/build.py','qa/release.py','qa/online_package.py','qa/speedy_xtraEvent-8.4-FULL.zip','qa/speedy_xtraEvent-8.5-FULL.zip','qa/speedy_xtraEvent-8.6-FULL.zip','qa/speedy_xtraEvent-8.7-FULL.zip','qa/speedy_xtraEvent-8.8-FULL.zip','packages/speedy_xtraEvent-8.9-FULL.zip'):
+    for path in ('qa/installer.in','qa/installer_test.py','qa/build.py','qa/release.py','qa/online_package.py','qa/speedy_xtraEvent-8.4-FULL.zip','qa/speedy_xtraEvent-8.5-FULL.zip','qa/speedy_xtraEvent-8.6-FULL.zip','qa/speedy_xtraEvent-8.7-FULL.zip','qa/speedy_xtraEvent-8.8-FULL.zip','qa/speedy_xtraEvent-8.9-FULL.zip','packages/speedy_xtraEvent-9.0-FULL.zip'):
         shutil.copy(path,base/'qa')
     folder=next((base/'usr').rglob('managed.sha256')).parent
-    version='8.9.1'
+    version='9.0.1'
     (folder/'version').write_text(version)
     h=json.loads((folder/'changelog.json').read_bytes())
     h[version]=h['8.5']
@@ -21,7 +21,7 @@ with tempfile.TemporaryDirectory() as d:
     for options in ([],['--check']):
         subprocess.run([sys.executable,'-B','qa/build.py']+options,cwd=base,check=True)
     data=(base/'installer.sh').read_bytes()
-    assert data==(base/'packages/installer.sh').read_bytes() and b"VERSION='8.9.1'" in data
+    assert data==(base/'packages/installer.sh').read_bytes() and b"VERSION='9.0.1'" in data
     (base/'installer.sh').write_bytes(data+b'\n')
     result=subprocess.run([sys.executable,'-B','qa/build.py','--check'],cwd=base,capture_output=True)
     assert result.returncode and b'Stale release file' in result.stderr

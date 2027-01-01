@@ -464,6 +464,11 @@ class speedy_xtraEventDownloads(Screen):
         self.screen_hide = not (self.screen_hide)
 
     def save(self):
+        if (getattr(self, 'session', None) is None and
+                getattr(getattr(config.plugins.speedy_xtraEvent, 'smartNight', None), 'value', False) is True
+                and time.localtime().tm_hour >= 6):
+            self.launched = True
+            return
         logout(data="--------------------- save ------------------------")
 
 
@@ -663,7 +668,7 @@ class speedy_xtraEventDownloads(Screen):
         try:
             import NavigationInstance
             ref = NavigationInstance.instance.getCurrentlyPlayingServiceReference().toString()
-            n = int(config.plugins.speedy_xtraEvent.searchNUMBER.value)
+            n = min(int(config.plugins.speedy_xtraEvent.searchNUMBER.value), {'off':0,'5':5,'20':20}.get(_sxe.profile(ref), 100000))
             events = epgcache.lookupEvent(['IBDCTSERNX', (ref, 1, -1, -1)])
             if not events:
                 return
@@ -749,7 +754,7 @@ class speedy_xtraEventDownloads(Screen):
                 # Lookup events for the reference
                 events = epgcache.lookupEvent(['IBDCTSERNX', (ref, 1, -1, -1)])
                 logout(data="676 ----------- events")
-                n = int(config.plugins.speedy_xtraEvent.searchNUMBER.value)
+                n = min(int(config.plugins.speedy_xtraEvent.searchNUMBER.value), {'off':0,'5':5,'20':20}.get(_sxe.profile(ref), 100000))
                 logout(data="679 ----------- n anzahl: {}".format(n))
 
                 for i in range(min(n, len(events))):  # Prevent index out of range

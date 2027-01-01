@@ -35,11 +35,11 @@ def release(full,bases,check=False):
         require(len(external)==22 and sum(n.startswith('Components/Renderer/') for n in external)==19
                 and sum(n.startswith('Components/Converter/') for n in external)==2
                 and 'Tools/speedy_xtraTool.py' in external,'Unexpected external paths')
-        pins={'2479a698f558b7ed5fea948a056b4a3f08231442e9da087c8b6a165ad2a9eda6','498a15491eb07a4c26f37b5234b6c68cdc93b3e1cf75096e1f2e293c216db899','6eeefb1e2facb2a9ceca13b2068dff6778f18dd43af5f8fec0cf0102896a02f9',
+        pins={'7a4098ee2f90d0c64c54c731a86f29d76a1ef823154a07740b9581f3401ef64e','2479a698f558b7ed5fea948a056b4a3f08231442e9da087c8b6a165ad2a9eda6','498a15491eb07a4c26f37b5234b6c68cdc93b3e1cf75096e1f2e293c216db899','6eeefb1e2facb2a9ceca13b2068dff6778f18dd43af5f8fec0cf0102896a02f9',
               '9b2d3ccd0bc0f23b3765572404c1ca0afcb8d559367a061e57854e7de7826eb2',
               'ed1a0291238bd9509f46a31b55c3e6d04a4af6c5fb06df0714f57168620d0363'}
         trusted=[base for path,base in zip(bases,old) if sha(path.read_bytes()) in pins]
-        require(len(trusted)==5,'Missing trusted reinstall baseline')
+        require(len(trusted)==6,'Missing trusted reinstall baseline')
         known={n:sorted({sha(base[n]) for base in [target]+trusted}) for n in external}
         text=text.replace('@KNOWN@',repr(known))
         for key,val in {'VERSION':version,'TARGET':sha(target[PLUGIN+'managed.sha256']),'ENGINE':sha(target[PLUGIN+'online_update.py']),'ACCEPT':repr(accepted),'HASHES':repr({'FULL':sha(local.read_bytes()),'Update':sha(delta.read_bytes())})}.items():
@@ -47,7 +47,15 @@ def release(full,bases,check=False):
         script.write_bytes(text.encode())
         script.chmod(0o755)
         require(len(delta.read_bytes())<=engine['MAX_ZIP'],'ZIP too large')
-        for p in bases:verify(folder,p,local,delta)
+        # The fresh installation has no dependency on a previous version.
+        # Test it once. Every baseline gets an isolated update/rollback tree.
+        from concurrent.futures import ProcessPoolExecutor
+        import multiprocessing
+        with ProcessPoolExecutor(max_workers=min(len(bases),6),mp_context=multiprocessing.get_context("spawn")) as pool:
+            jobs=[pool.submit(verify,folder,p,local,delta,i==0) for i,p in enumerate(bases)]
+            for p,job in zip(bases,jobs):
+                job.result()
+                print('Installer gate OK',p.name,flush=True)
         assets=[local,delta,script]
         for p in list(assets):
             checksum=folder/(p.name+'.sha256')

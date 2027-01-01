@@ -1,3 +1,3 @@
-# speedy_xtraEvent 8.9
+# speedy_xtraEvent 9.0
 
-Die [Planung für 8.9](PLANUNG-8.9.md) beschreibt die Bildersuche und den verbleibenden Receivertest. Die sieben zusammengehörigen Dateien liegen in [packages](packages). Die [Prüfanleitung](qa/README.md) beschreibt die Offline-Tests und die Freigabeprüfung.
+[Auftrag und Planung](PLANUNG-9.0.md) · [Bedienung und offene Praxistests](docs/SMART-9.0.md) · [Prüfanleitung](qa/README.md) · [Vorgängerversion](PLANUNG-8.9.md)

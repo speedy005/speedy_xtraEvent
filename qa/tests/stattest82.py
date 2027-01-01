@@ -11,7 +11,7 @@ class Window(dict):
 sys.modules['Components.Label']=NS(Label=Label)
 sys.modules['Screens.MessageBox']=NS(MessageBox=NS(TYPE_YESNO=1))
 def drain(s):
- for i in range(500):
+ for i in range(int(os.environ.get("SXE_POLL_LIMIT","500"))):
   if getattr(s,'pending',None) is not None:
    time.sleep(.005);s.tick();continue
   if not getattr(s,'_speedy_task',None):return

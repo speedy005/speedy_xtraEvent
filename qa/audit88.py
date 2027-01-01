@@ -37,7 +37,7 @@ assert len(set(s for s,_ in styles))==10
 cfg=NS(skinSelect=NS(),skinSelectColor=NS(value='#3478c1'))
 env=dict(config=NS(plugins=NS(speedy_xtraEvent=cfg)),getDesktop=lambda i:NS(size=lambda:NS(width=lambda:width)),resource=lambda n:p/n)
 tree=ast.parse((p/'compat.py').read_bytes())
-tree.body=[n for n in tree.body if getattr(n,'name',None) in ('theme','tier','px','palette','layout','placeholder')]
+tree.body=[n for n in tree.body if getattr(n,'name',None) in ('designer','theme','tier','px','palette','layout','placeholder')]
 exec(compile(tree,'compat.py','exec'),env)
 count=0
 for width,height in [(1280,720),(1920,1080),(2560,1440)]:

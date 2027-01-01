@@ -1,6 +1,22 @@
 # speedy_xtraEvent
 
-## 8.9 · Release-Kandidat
+## 9.0 · Smart Artwork Edition
+
+- **en** Smart title matching, artwork centre, favourites, profiles, diagnostics and skin designer.
+- **de** Intelligente Titelsuche, Bildverwaltung, Favoriten, Profile, Diagnose und Skin-Designer.
+- **tr** Akıllı başlık arama, görseller, favoriler, profiller, tanılama ve tema tasarımı.
+- **ru** Умный поиск названий, изображения, избранное, профили, диагностика и дизайн тем.
+- **ar** بحث ذكي عن العناوين وإدارة الصور والمفضلة والملفات والتشخيص وتصميم السمات.
+- **fr** Recherche intelligente, gestion des images, favoris, profils, diagnostic et thèmes.
+- **es** Búsqueda inteligente, gestión de imágenes, favoritos, perfiles, diagnóstico y diseño de temas.
+- **it** Ricerca intelligente, gestione immagini, preferiti, profili, diagnostica e temi.
+- **pt** Pesquisa inteligente, gestão de imagens, favoritos, perfis, diagnóstico e temas.
+- **pl** Inteligentne wyszukiwanie, obrazy, ulubione, profile, diagnostyka i motywy.
+- **el** Έξυπνη αναζήτηση, εικόνες, αγαπημένα, προφίλ, διάγνωση και θέματα.
+
+FULL und kumulatives Update von 8.4 bis 8.9. [Anleitung und offene Praxistests](docs/SMART-9.0.md) · [Prüfung](qa/README.md)
+
+## 8.9
 
 FULL für Neuinstallationen und kumulatives Delta von 8.4 bis 8.8. Die vorhandenen Dateinamen gelten für alle zehn Skins in HD, FHD und WQHD.
 

@@ -1,4 +1,4 @@
-# 8.9 · Offline-Prüfung
+# 9.0 · Offline-Prüfung
 
 Im Quellordner unter Linux mit Python 3, Requests, Pango und ImageMagick ausführen. Für Installationstests ein temporäres Dateisystem mit POSIX-Rechten verwenden.
 
@@ -11,11 +11,11 @@ bash qa/test.sh
 
 audit88.py prüft die Ressourcen und alle 240 dynamischen Varianten. screens83.py lädt die Screens mit simulierten Enigma2-Komponenten. Die bisherigen Textbreitentests arbeiten mit den 96 gemeinsamen Vorlagen und DejaVu Sans als Ersatz für Regular.
 
-## Prüfung von 8.9
+## Prüfung von 9.0
  
-`qa/components89.py` lädt alle 19 Renderer und beide Converter mit simulierten Enigma2-Schnittstellen. `python3 -B qa/verify89.py packages` prüft die sieben Release-Dateien, Installer-Metadaten, die vollständige Dateiliste und die exakte Vereinigung der Änderungen aller fünf Basen. Statt `packages` kann der bereitgestellte Ordner `Releases/8.9` angegeben werden.
+`qa/components89.py` lädt alle 19 Renderer und beide Converter mit simulierten Enigma2-Schnittstellen. `python3 -B qa/verify89.py packages` prüft die sieben Release-Dateien, Installer-Metadaten, die vollständige Dateiliste und die exakte Vereinigung der Änderungen aller sechs Basen. Statt `packages` kann der bereitgestellte Ordner `Releases/9.0` angegeben werden.
 
-Die fünf unveränderten FULL-Archive in qa sind die Grundlagen für 8.4 bis 8.8. Nach Quelländerungen zuerst `python3 -B qa/version.py` und `python3 -B qa/build.py` ausführen. Die obigen Tests prüfen die Pakete. `python3 -B qa/future_test.py` simuliert zusätzlich den nächsten Versionswechsel und einen veralteten Installer.
+Die sechs unveränderten FULL-Archive in qa sind die Grundlagen für 8.4 bis 8.9. Nach Quelländerungen zuerst `python3 -B qa/version.py` und `python3 -B qa/build.py` ausführen. Die obigen Tests prüfen die Pakete. `python3 -B qa/future_test.py` simuliert zusätzlich den nächsten Versionswechsel und einen veralteten Installer.
 
 `qa/artwork89.py` verwendet lokale Antworten für TMDB, Fanart.tv, TVDB, TVMaze, TVMovie, IMDb, Bing, Google und elCinema. Fehlt Pillow, prüft ImageMagick die Bilddaten über einen Testadapter. Der Receiver benötigt weiterhin Pillow. Die automatische Altersbereinigung betrifft nur Metadaten.
 
@@ -42,7 +42,7 @@ Die Neuinstallation wird mit python3 -B qa/clean_install.py in einem temporären
 
 ## Lokale Vergleichsmessungen
 
-qa/tests/performance85.py liefert unter Linux gemessene Medianwerte über fünf Wiederholungen. Die Metadatenprobe nutzt 3.000 Zugriffe auf dasselbe flache JSON mit 8.000 Zeichen Text. Der Dateinamentest wiederholt dieselbe Suche 24-mal in einem Verzeichnis mit 6.002 Einträgen. Der Rendertest prüft 4.000-mal dasselbe bereits angezeigte Bild. Der Spitzenwert von tracemalloc bezieht sich nur auf einen weiteren warmen Aufruf. Er enthält weder die bereits gefüllten Caches noch den Gesamtspeicher der GUI. Die begrenzten Caches belegen zusätzlichen Speicher, um wiederholte Arbeit zu vermeiden. Die Werte sind keine USB-, Netzwerk- oder Hardwaremessungen.
+qa/tests/performance85.py liefert unter Linux gemessene Medianwerte über sechs Wiederholungen. Die Metadatenprobe nutzt 3.000 Zugriffe auf dasselbe flache JSON mit 8.000 Zeichen Text. Der Dateinamentest wiederholt dieselbe Suche 24-mal in einem Verzeichnis mit 6.002 Einträgen. Der Rendertest prüft 4.000-mal dasselbe bereits angezeigte Bild. Der Spitzenwert von tracemalloc bezieht sich nur auf einen weiteren warmen Aufruf. Er enthält weder die bereits gefüllten Caches noch den Gesamtspeicher der GUI. Die begrenzten Caches belegen zusätzlichen Speicher, um wiederholte Arbeit zu vermeiden. Die Werte sind keine USB-, Netzwerk- oder Hardwaremessungen.
 
 Die Tests prüfen die Widgets, Timer, Dateizugriffe und die drei Online-Updatewege. Die GitHub-Antworten einschließlich des CDN wurden simuliert. Die FULL-Archive für 8.4, 8.5 und 8.6 in qa dienen als unveränderte Testgrundlage. Die Installationspakete für 8.7 liegen in packages.
 
@@ -67,3 +67,7 @@ Die Vorprüfung für 8.7 meldet bei ungültigen Restdateien den betroffenen Pfad
 Bei abweichender Pfadliste und abgeschlossenem Vorgang prüft 8.7 die Manifest-Prüfsumme gegen das Ticket und behandelt den Inhalt ausschließlich als Archiv. Die Meldung „Archive only“ im schreibfreien check kündigt diesen Fall an. Erst install kopiert das referenzierte backup-* und state.json nach .speedy_xtraEvent-updates/reinstall-*/historical/ und prüft die Kopie per SHA-256. Die Originaldateien im backup-* bleiben erhalten. Die Kopierprüfung bestätigt keine Installierbarkeit der alten Daten.
 
 rollback und recover verwenden die separat gesicherten, bekannten Komponenten. Das historische Ticket bleibt inaktiv (last=null). Bei laufendem Update, unsicheren Dateien oder Prüffehlern anhalten und das Protokoll prüfen. Keine Sicherungen manuell entfernen. Der Test mit backup-ku6mikkz verwendet nachgebildete Daten.
+
+qa/smart90.py prüft die neuen Funktionen mit simulierten Plattformdiensten. Auf D: TMPDIR auf einen separaten Ordner außerhalb der Quelle setzen. Bei langsamen Datenträgern erhöht SXE_POLL_LIMIT=12000 die maximale Wartezeit der Testschleife. Die Standardgrenze bleibt 500. Der Receiver verwendet diese Variable nicht.
+
+Die zusätzlichen Tests qa/center90.py und qa/design90.py prüfen die Fernbedienung mit simulierten Widgets und echten JPEG-Daten sowie die Schriftgrößen, Akzentfarben und Transparenz. Bei Laufwerken ohne POSIX-Rechte sind die vom Installer erwarteten Linux-Modi in der isolierten Testumgebung nachzubilden. Bei der Erzeugung eines Release-Pakets prüft qa/release.py die identische Neuinstallation einmal und jedes Update mit eigener Installations- und Rollback-Prüfung in getrennten temporären Verzeichnissen.

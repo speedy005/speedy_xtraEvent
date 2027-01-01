@@ -3,7 +3,7 @@ from pathlib import Path
 import tempfile,subprocess,zipfile,os
 from unittest.mock import patch
 
-def verify(folder,old,full,delta):
+def verify(folder,old,full,delta,fresh=True):
     script=folder/'installer.sh'
     subprocess.run(['sh','-n',str(script)],check=True)
     env={'__name__':'installer_tests'}
@@ -33,22 +33,23 @@ def verify(folder,old,full,delta):
         root.mkdir(parents=True)
         env.update(ROOT=root,HERE=folder)
         run=env['execute']
-        corrupt(full,'install')
-        run('check')
-        assert not list(root.iterdir())
-        real=os.link
-        def fail(src,dst):
-            if len(list((root/'Components').rglob('*.py')))>3:raise IOError('injected')
-            real(src,dst)
-        with patch.object(os,'link',fail):
-            try:run('install',True)
-            except IOError as e:assert str(e)=='injected',e
-            else:raise AssertionError('No failure')
-        assert not any(p.is_file() for p in root.rglob('*'))
-        run('install',True);compare(target)
-        run('check');run('rollback',True)
-        assert not any(p.is_file() for p in root.rglob('*'))
-        print('FULL: SHA-256 rejection, write failure recovery, install and undo OK')
+        if fresh:
+            corrupt(full,'install')
+            run('check')
+            assert not list(root.iterdir())
+            real=os.link
+            def fail(src,dst):
+                if len(list((root/'Components').rglob('*.py')))>3:raise IOError('injected')
+                real(src,dst)
+            with patch.object(os,'link',fail):
+                try:run('install',True)
+                except IOError as e:assert str(e)=='injected',e
+                else:raise AssertionError('No failure')
+            assert not any(p.is_file() for p in root.rglob('*'))
+            run('install',True);compare(target)
+            run('check');run('rollback',True)
+            assert not any(p.is_file() for p in root.rglob('*'))
+            print('FULL: SHA-256 rejection, write failure recovery, install and undo OK')
         with zipfile.ZipFile(old) as z:z.extractall(tmp)
         before=contents(old)
         for n in (env['P']+'default.json',env['P']+'bqts'):

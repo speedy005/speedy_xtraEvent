@@ -26,7 +26,7 @@ def layout(choices, message=False):
         y = start + i * 54
         widget('number%d' % i, 24, y, 60, 48, 20, accent, background)
         widget('row%d' % i, 84, y, 804, 48, 20, '#ffffff', background)
-    return ''.join(xml) + '</screen>'
+    return compat.designer(''.join(xml) + '</screen>')
 
 
 class SpeedyXtraChoice(Screen):
@@ -37,7 +37,7 @@ class SpeedyXtraChoice(Screen):
         self.rows = tuple(list)
         self.index = index
         self.skin = layout(len(self.rows), bool(body))
-        self['heading'] = Label(title or 'speedy_xtraEvent   /   8.9')
+        self['heading'] = Label(title or 'speedy_xtraEvent   /   9.0')
         if body:
             self['body'] = ScrollLabel(body)
         for i, row in enumerate(self.rows):
@@ -136,7 +136,7 @@ def restart_layout():
         y = 186 + 60 * i
         label('number%d' % i, 28, y, 72, 52, 22, accent)
         label('row%d' % i, 100, y, 712, 52, 22, '#ffffff')
-    return ''.join(xml) + '</screen>'
+    return compat.designer(''.join(xml) + '</screen>')
 
 
 class SpeedyRestart(SpeedyXtraChoice):
@@ -155,3 +155,343 @@ class SpeedyRestart(SpeedyXtraChoice):
 
     def cancel(self):
         self.close(False)
+
+
+def smart_layout():
+    background, accent, selected = compat.palette()
+    def pair(x, y):
+        return '%d,%d' % (compat.px(x), compat.px(y))
+    xml = ['<screen name="SmartArtwork" flags="wfNoBorder" position="center,center" size="%s" backgroundColor="%s">' % (pair(1140, 620), background)]
+    def label(key, x, y, width, color):
+        xml.append('<widget name="%s" position="%s" size="%s" font="Regular;%d" halign="center" valign="center" foregroundColor="%s" transparent="1"/>' %
+                   (key, pair(x,y), pair(width,58), compat.px(21), color))
+    label('event',20,8,1100,accent)
+    for i, key in enumerate(SmartCenter.types):
+        x = 20 + i*370
+        xml.append('<widget name="%s" position="%s" size="%s" alphatest="blend"/>' % (key,pair(x,76),pair(360,332)))
+        label(key+'Text',x,414,360,'#ffffff')
+    label('status',20,474,1100,accent)
+    for i, color in enumerate(('#ff6666','#81efbc','#ffd166','#53d9ff')):
+        label('key%d'%i, 10+i*280,546,280,color)
+    return compat.designer(''.join(xml)+'</screen>')
+
+
+def settings_snapshot(restore):
+    import json, os
+    from .speedy_xtraEventMain import _SETTINGS, _smart, save_settings
+    from .speedy_xtraTitleHelper import correction
+    if not compat.storage_ready():
+        raise OSError('storage')
+    path = compat.checked(os.path.join(compat.cache(), 'settings-9.0.json'))
+    fields = {k:getattr(_smart,k) for k in _SETTINGS if not k.endswith('API')}
+    old = {k:v.value for k,v in fields.items()}
+    if not restore:
+        compat.save_json(path, old)
+        return
+    with open(path, encoding='utf8') as stream:
+        values = json.loads(stream.read(2097153))
+    if not isinstance(values,dict) or values.keys()!=old.keys():
+        raise ValueError('settings')
+    for key, value in values.items():
+        if isinstance(old[key],tuple) and isinstance(value,list):
+            values[key] = value = tuple(value)
+        if type(value) is not type(old[key]) or (isinstance(value,str) and any(c in value for c in '\r\n\0')):
+            raise ValueError(key)
+        if key in ('loc','EMCloc') and value != old[key] and (not os.path.isabs(value) or not os.path.isdir(value)):
+            raise ValueError(key)
+        if key == 'timerClock' and (len(value)!=2 or not (0<=value[0]<24 and 0<=value[1]<60)):
+            raise ValueError(key)
+    data = json.loads(values['smart90'] or '{}')
+    if not isinstance(data,dict) or set(data)-{'titles','groups','channels','stars'}:
+        raise ValueError('settings')
+    for item in data.get('titles',{}).values():
+        correction(item)
+    modes = list(data.get('channels',{}).values())
+    for item in data.get('groups',{}).values():
+        if not isinstance(item['members'],list):
+            raise ValueError('members')
+        modes.append(item['mode'])
+    if any(m not in ('all','off','5','20') for m in modes) or not isinstance(data.get('stars',[]),list) or not all(isinstance(s,str) for s in data.get('stars',[])):
+        raise ValueError('settings')
+    try:
+        for key, value in values.items():
+            fields[key].value = value
+            if fields[key].value != value:
+                raise ValueError(key)
+        save_settings()
+    except Exception:
+        for key,value in old.items():
+            fields[key].value = value
+        save_settings()
+        raise
+
+
+class SmartCenter(Screen):
+    types = ('poster','banner','backdrop')
+
+    def __init__(self, session, labels):
+        from Components.Pixmap import Pixmap
+        from enigma import eEPGCache
+        Screen.__init__(self, session)
+        self.skin = smart_layout()
+        self.t, self.labels = labels['smart'], labels
+        self.busy = False
+        self.index = self.pos = 0
+        self.options = []
+        self.pending = None
+        ref = session.nav.getCurrentlyPlayingServiceReference()
+        self.ref = ref.toString() if ref else ''
+        self.events = (eEPGCache.getInstance().lookupEvent(['IBDCTSERNX',(self.ref,1,-1,-1)]) or [])[:100] if ref else []
+        self.events = [e for e in self.events if e[4]]
+        for k in self.types:
+            self[k], self[k+'Text'] = Pixmap(), Label('')
+        self['event'], self['status'] = Label(''), Label('')
+        for i,k in enumerate(('exit','save','star','map')):
+            self['key%d'%i] = Label(labels['exit'] if not i else self.t[k])
+        self['actions'] = ActionMap(['OkCancelActions','ColorActions','DirectionActions','MenuActions'], {
+            'cancel':self.leave,'red':self.leave,'menu':self.menu,'ok':self.next_picture,
+            'green':self.save,'yellow':self.star,'blue':self.mapping,
+            'left':lambda:self.move(-1,0),'right':lambda:self.move(1,0),
+            'up':lambda:self.move(0,-1),'down':lambda:self.move(0,1)}, -1)
+        self.onLayoutFinish.append(self.refresh)
+        self.onClose.append(lambda:compat.cancel_task(self))
+
+    def leave(self):
+        if not self.busy or getattr(self,'previewing',False):
+            self.pending = None
+            self.close()
+
+    def run(self, work, done, network=False):
+        if self.busy:
+            return
+        self.busy = True
+        self['status'].setText(self.labels['working'])
+        def finish(result):
+            self.busy = self.previewing = False
+            if result is None:
+                self['status'].setText(self.t['error'])
+            else:
+                done(result)
+        compat.defer(self,work,finish,network)
+
+    def move(self, dx, dy):
+        if self.busy or not self.events:
+            return
+        self.index = (self.index+dx)%3
+        self.pos = (self.pos+dy)%len(self.events)
+        self.refresh()
+
+    def refresh(self, message=''):
+        import os
+        from .speedy_xtraTitleHelper import clean_search_title, epg_ids, epg_year
+        self.pending, self.options, self.paths, self.states = None, [], {}, {}
+        if not self.events or not compat.storage_ready():
+            self['status'].setText(self.t['error'])
+            return
+        row = self.events[self.pos]
+        self.title = clean_search_title(row[4]) or row[4]
+        desc = ' '.join(str(v or '') for v in row[5:7])
+        self.year, self.ids = epg_year(row[4], desc), epg_ids(desc)
+        self['event'].setText(row[4]+'   '+self.year)
+        self.kind = self.types[self.index]
+        for kind in self.types:
+            path = os.path.join(compat.cache(),kind,compat.cache_title(self.title)+'.jpg')
+            self.paths[kind] = compat.existing_image(path,True) or path
+        self.path = self.paths[self.kind]
+        def scan():
+            return {k: (compat.picture_state(path),compat.signature(path)) for k,path in self.paths.items()}
+        def display(states):
+            self.states = states
+            for kind,(state,_) in states.items():
+                self.show_picture(kind,self.paths[kind] if state=='ok' else None)
+                tag = ('▶ ' if kind==self.kind else '')+('★ ' if compat.protected(self.paths[kind]) else '')
+                self[kind+'Text'].setText(tag+kind.title()+('' if state=='ok' else ' · '+self.t[state]))
+            self['status'].setText(message or self.t['hint'])
+        self.run(scan,display)
+
+    def show_picture(self,kind,path):
+        from enigma import loadJPG, eSize, ePoint
+        widget = self[kind]
+        widget.hide()
+        pix = loadJPG(path) if path else None
+        if pix is not None:
+            size = pix.size()
+            w,h = size.width(),size.height()
+            scale = min(compat.px(360)/max(1,w),compat.px(332)/max(1,h))
+            w,h = max(1,int(w*scale)),max(1,int(h*scale))
+            widget.instance.setScale(1)
+            widget.instance.resize(eSize(w,h))
+            widget.instance.move(ePoint(compat.px(200+370*self.types.index(kind))-w//2,compat.px(242)-h//2))
+            widget.instance.setPixmap(pix)
+            widget.show()
+
+    def ready(self):
+        return not self.busy and bool(self.paths) and bool(self.states) and compat.storage_ready()
+
+    def next_picture(self):
+        import os, tempfile, requests
+        from .speedy_xtraTitleHelper import ArtworkSearch, artwork_sources, save_artwork, artwork_scale, artwork_identity
+        if not self.ready():
+            return
+        def fetch():
+            if not self.options:
+                cfg = compat.config.plugins.speedy_xtraEvent
+                ids = self.ids or artwork_identity(compat.cache(),compat.cache_title(self.title))
+                search = ArtworkSearch(requests.get,cfg,self.title,self.year,ids)
+                self.options = [(s,u,artwork_scale(search,s,self.kind)) for s,u in search.candidates(self.kind,artwork_sources(cfg,self.kind))]
+            for attempt in range(min(len(self.options), 5)):
+                source,url,scale = self.options.pop(0)
+                scratch = tempfile.TemporaryDirectory(dir=compat.cache())
+                path = os.path.join(scratch.name,'preview.jpg')
+                if save_artwork(requests.get,url,path,scale):
+                    return scratch,path,source
+                scratch.cleanup()
+            return False
+        def preview(result):
+            if result:
+                self.pending = result
+                self.show_picture(self.kind,result[1])
+                self['status'].setText(result[2]+'   ·   '+self.t['hint'])
+            else:
+                self['status'].setText(self.t['missing'])
+        self.previewing = True
+        self.run(fetch,preview,True)
+
+    def save(self):
+        if not self.ready() or compat.protected(self.path):
+            return
+        if not self.pending:
+            self.next_picture()
+            return
+        def apply():
+            from .speedy_xtraTitleHelper import record_art
+            saved = compat.replace_picture(self.path,self.pending[1],self.states[self.kind][1])
+            if saved:
+                record_art(self.pending[2],'saved')
+            return saved
+        self.run(apply,lambda ok:self.refresh('✓' if ok else self.t['error']))
+
+    def star(self):
+        import os
+        if self.ready():
+            data = compat.smart_options()
+            stars = data.setdefault('stars',[])
+            key = self.kind+'/'+os.path.basename(self.path)
+            if key in stars:
+                stars.remove(key)
+            elif self.states[self.kind][0]=='ok':
+                stars.append(key)
+            self.persist(data)
+
+    def persist(self,data):
+        try:
+            compat.smart_save(data)
+            self.refresh('✓')
+        except Exception:
+            self['status'].setText(self.t['error'])
+
+    def mapping(self):
+        from Screens.VirtualKeyBoard import VirtualKeyBoard
+        from .speedy_xtraTitleHelper import correction
+        if not self.ready():
+            return
+        data = compat.smart_options()
+        titles = data.setdefault('titles',{})
+        def change(value):
+            if value is None:
+                return
+            if value.strip():
+                try:
+                    correction(value)
+                except ValueError:
+                    self['status'].setText(self.t['error'])
+                    return
+                titles[self.title] = value
+            else:
+                titles.pop(self.title,None)
+            self.persist(data)
+        self.session.openWithCallback(change,VirtualKeyBoard,title=self.t['map']+' | 2024 | tv:123',text=titles.get(self.title,self.title))
+
+    def repair(self):
+        import os, tempfile, requests
+        from .speedy_xtraTitleHelper import ArtworkSearch, artwork_sources, download_artwork
+        if not self.ready():
+            return
+        def work():
+            cfg = compat.config.plugins.speedy_xtraEvent
+            search = ArtworkSearch(requests.get,cfg,self.title,self.year,self.ids)
+            count = 0
+            with tempfile.TemporaryDirectory(dir=compat.cache()) as folder:
+                for kind,(state,before) in self.states.items():
+                    path = self.paths[kind]
+                    if state!='ok' and not compat.protected(path):
+                        tmp = os.path.join(folder,kind+'.jpg')
+                        if download_artwork(search,kind,tmp,artwork_sources(cfg,kind)):
+                            count += int(compat.replace_picture(path,tmp,before))
+            return count
+        self.run(work,lambda n:self.refresh(self.t['repair']+'  '+str(n)),True)
+
+    def menu(self):
+        if self.busy:
+            return
+        actions = [('repair',self.repair),('storage',self.storage),('report',self.report),
+                   ('channel',lambda:self.profile(False)),('group',lambda:self.profile(True)),
+                   ('backup',lambda:self.snapshot(False)),('restore',lambda:self.snapshot(True))]
+        self.session.openWithCallback(lambda row:row and row[1](),ChoiceBox,title=self.t['center'],list=[(self.t[k],fn) for k,fn in actions])
+
+    def report(self):
+        from .speedy_xtraTitleHelper import art_report
+        self.session.open(MessageBox,'\n'.join(art_report()) or '—')
+
+    def profile(self,group):
+        from enigma import eServiceCenter
+        from Screens.InfoBar import InfoBar
+        if not self.ref:
+            return
+        data = compat.smart_options()
+        table = data.setdefault('groups' if group else 'channels',{})
+        try:
+            if group:
+                root = InfoBar.instance.servicelist.getRoot()
+                members = eServiceCenter.getInstance().list(root).getContent('S',True)
+                key = compat.service_key(root.toString())
+                if not members:
+                    raise ValueError()
+            else:
+                key = compat.service_key(self.ref)
+        except Exception:
+            self['status'].setText(self.t['error'])
+            return
+        def change(row):
+            if row:
+                if row[1]=='reset':
+                    table.pop(key,None)
+                else:
+                    table[key] = dict(mode=row[1],members=[compat.service_key(r) for r in members]) if group else row[1]
+                self.persist(data)
+        self.session.openWithCallback(change,ChoiceBox,title=self.t['group' if group else 'channel'],
+            list=[('↺','reset'),(self.labels['off'],'off'),('5','5'),('20','20'),('∞','all')])
+
+    def confirm(self,text,work):
+        def start(ok):
+            if ok:
+                self.run(work,lambda result:self.refresh('✓ '+str(result)))
+        self.session.openWithCallback(start,MessageBox,text,MessageBox.TYPE_YESNO,default=False)
+
+    def storage(self):
+        root = compat.cache()
+        def show(result):
+            total,free,size,plan = result
+            message = self.t['storage']+'  %.1f MiB   /   %s %.1f MiB\n%s  %d  (%.1f MiB)' % (total/1048576,self.t['free'],free/1048576,self.t['delete'],len(plan),size/1048576)
+            self.confirm(message,lambda:compat.remove_unused(root,plan))
+        self.run(lambda:compat.storage_plan(root),show)
+
+    def snapshot(self,restore):
+        def apply(ok):
+            if ok:
+                try:
+                    settings_snapshot(restore)
+                    self.refresh('✓')
+                except Exception:
+                    self['status'].setText(self.t['error'])
+        self.session.openWithCallback(apply,MessageBox,self.t['restore' if restore else 'backup']+'?',MessageBox.TYPE_YESNO,default=False)

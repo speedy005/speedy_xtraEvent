@@ -84,6 +84,7 @@ with tempfile.TemporaryDirectory() as tmp:
  print('GUI restart marker, timer off/Clock/Period, no EPG retry, one-shot consumption, normal reschedule OK')
 # Execute the actual background constructor and EPG path. Never hit a provider.
 sys.modules['NavigationInstance']=NS(instance=Mock())
+sys.modules['NavigationInstance'].instance.getCurrentlyPlayingServiceReference.return_value.toString.return_value='1:0:1:100:0:0:0:0:0:0:'
 cfg.plugins.speedy_xtraEvent.searchMOD.value='14'
 cfg.plugins.speedy_xtraEvent.searchNUMBER.value=10
 lock=threading.Lock()

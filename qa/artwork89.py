@@ -203,7 +203,7 @@ print("elCinema original-title and release-year match OK")
 # All installed languages must describe the same release.
 translations = configparser.ConfigParser(interpolation=None)
 translations.read(p/"speedy_xtraEvent.languages",encoding="utf-8")
-notes = json.loads((p/"changelog.json").read_bytes())["8.9"]
+notes = json.loads((p/"changelog.json").read_bytes())["9.0"]
 assert len(notes)==11 and set(translations.sections())==set(notes)==set(json.loads((p/"update.json").read_bytes()))
 assert all(translations[code]["29"]==message for code,message in notes.items())
 print("11 release summaries, help and update dictionaries aligned")

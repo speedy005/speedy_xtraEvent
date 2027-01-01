@@ -132,6 +132,8 @@ def remove_tree(path):
 
 
 def remove_file(path):
+    if protected(path):
+        return
     os.remove(checked(path))
     if path.lower().endswith(_ART_EXT):
         images_changed()
@@ -145,7 +147,12 @@ def clear_images():
                  'infoselcinemastars', 'noinfos'):
         child = os.path.join(cache(), name)
         if os.path.isdir(child):
-            remove_tree(child)
+            if any(k.startswith(name + '/') for k in smart_options().get('stars', [])):
+                for entry in os.scandir(child):
+                    if entry.is_file(follow_symlinks=False):
+                        remove_file(entry.path)
+            else:
+                remove_tree(child)
 
 
 def online():
@@ -201,7 +208,7 @@ def layout(module, kind):
     suffix = {'skin_2': '_2', 'neon': '_neon', 'cinema': '_cinema'}.get(family, '')
     xml = module.screen_xml('%s_%d%s' % (kind, tier(), suffix))
     if not design:
-        return xml
+        return designer(xml)
     colors = {
         'skin_2': ('#222342', '#b9b0ff', '#514c92', '#323258'),
         'neon': ('#0c1b35', '#47fff1', '#155777', '#123453'),
@@ -224,7 +231,7 @@ def layout(module, kind):
         '<eLabel position="%d,%d" size="%d,%d" backgroundColor="%s" zPosition="%d" />'
         % (px(x), px(y), px(w), px(h), color, z)
         for x, y, w, h, color, z in bars)
-    return xml.replace('</screen>', decoration + '</screen>')
+    return designer(xml.replace('</screen>', decoration + '</screen>'))
 
 
 class _PreviewJob(object):
@@ -749,7 +756,7 @@ def read_image(path, ignore_case=False, previous=None):
                 except OSError:
                     pass
             if tmp is not None:
-                shutil.copyfileobj(stream, tmp, 65536)
+                warm_picture(stream, tmp, key)
                 if tmp.tell() != st.st_size:
                     tmp.close()
                     return None
@@ -1461,6 +1468,8 @@ def _clean_artwork(root, folders, broken, automatic=False):
         for folder, path in _artwork(os.path.normpath(root), threading.Event(), folders):
             if not path or folder.split(os.sep, 1)[0] not in folders:
                 continue
+            if protected(path):
+                continue
             if automatic and (folder not in folders or not path.endswith('.jpg')):
                 continue
             before = os.lstat(path)
@@ -1509,3 +1518,199 @@ def request_cleanup(owner, root, folders=_ART_DIRS, broken=False):
 
 class _CleanupTask(object):
     pass
+
+
+# Smart Artwork 9.0. Configuration is kept outside the managed update files.
+def smart_options():
+    raw = getattr(getattr(config.plugins.speedy_xtraEvent, 'smart90', None), 'value', '')
+    if not isinstance(raw, str) or not raw:
+        return {}
+    data = json.loads(raw)
+    if not isinstance(data, dict):
+        raise ValueError('smart90')
+    return data
+
+
+def smart_save(data):
+    from Components.config import configfile
+    item = config.plugins.speedy_xtraEvent.smart90
+    old = item.value
+    try:
+        item.value = json.dumps(data, ensure_ascii=True, separators=(',', ':'))
+        item.save()
+        configfile.save()
+    except Exception:
+        item.value = old
+        item.save()
+        raise
+
+
+def service_key(ref):
+    import hashlib
+    return hashlib.sha256(ref.strip().encode('utf-8')).hexdigest()
+
+
+def profile(ref):
+    options = smart_options()
+    key = service_key(ref)
+    if key in options.get('channels', {}):
+        return options['channels'][key]
+    for group in options.get('groups', {}).values():
+        if key in group['members']:
+            return group['mode']
+    return 'all'
+
+
+def protected(path):
+    if not path:
+        return False
+    return os.path.basename(os.path.dirname(path)) + '/' + os.path.basename(path) in smart_options().get('stars', [])
+
+
+def signature(path):
+    try:
+        info = os.lstat(checked(path))
+    except FileNotFoundError:
+        return None
+    if not stat.S_ISREG(info.st_mode) or info.st_nlink != 1:
+        raise ValueError('unsafe image')
+    return _signature(info)
+
+
+def replace_picture(path, candidate, before):
+    # A slow download must never replace a newer image or a new favourite.
+    from PIL import Image
+    if not storage_ready() or protected(path) or signature(path) != before:
+        return False
+    with Image.open(checked(candidate)) as im:
+        im.load()
+        if im.format != 'JPEG':
+            return False
+    if before is None:
+        with open(candidate, 'rb') as src, open(checked(path), 'xb') as dst:
+            try:
+                shutil.copyfileobj(src, dst)
+                dst.flush()
+            except OSError:
+                os.unlink(path)
+                raise
+    else:
+        if signature(path) != before or protected(path):
+            return False
+        os.replace(candidate, path)
+    images_changed()
+    return True
+
+
+def picture_state(path):
+    from PIL import Image
+    try:
+        if signature(path) is None:
+            return 'missing'
+        with Image.open(path) as im:
+            im.verify()
+        with Image.open(path) as im:
+            im.load()
+        return 'ok'
+    except (OSError, ValueError, SyntaxError, Image.DecompressionBombError) as error:
+        if isinstance(error, OSError) and error.errno:
+            raise
+        return 'broken'
+
+
+# Keep at most eight MiB of compressed image data. Each reader owns its fd.
+_picture_bytes = OrderedDict()
+_picture_size = 0
+_seen_images = OrderedDict()
+
+
+def warm_picture(stream, tmp, key):
+    global _picture_size
+    with _cache_lock:
+        data = _picture_bytes.get(key)
+        if data is not None:
+            _picture_bytes.move_to_end(key)
+    _remember(_seen_images, key[0], time.time(), 8192)
+    if data is None and key[2] <= 1024 * 1024:
+        data = stream.read(key[2])
+        if len(data) == key[2]:
+            with _cache_lock:
+                if key not in _picture_bytes:
+                    _picture_bytes[key] = data
+                    _picture_size += len(data)
+                    while _picture_size > 8 * 1024**2 or len(_picture_bytes) > 128:
+                        _picture_size -= len(_picture_bytes.popitem(last=False)[1])
+    if data is not None:
+        tmp.write(data)
+    else:
+        shutil.copyfileobj(stream, tmp, 65536)
+
+
+def storage_plan(root, days=30):
+    if not storage_ready(root):
+        raise OSError('storage')
+    total, size, eligible = 0, 0, []
+    cutoff = time.time() - days * 86400
+    stars = set(smart_options().get('stars', []))
+    for folder, path in _artwork(os.path.normpath(root), threading.Event(), _ART_DIRS):
+        if not path:
+            continue
+        st = os.lstat(path)
+        total += st.st_size
+        # Only direct artwork files, never recordings, casts or user folders.
+        if folder not in ('poster', 'banner', 'backdrop', 'logo') or st.st_nlink != 1:
+            continue
+        if folder + '/' + os.path.basename(path) in stars:
+            continue
+        with _cache_lock:
+            last = _seen_images.get(path, 0)
+        if max(st.st_atime, st.st_mtime, st.st_ctime, last) < cutoff:
+            eligible.append((path, _signature(st)))
+            size += st.st_size
+    return total, shutil.disk_usage(root).free, size, eligible
+
+
+def remove_unused(root, plan):
+    if not storage_ready(root):
+        raise OSError('storage')
+    removed = 0
+    for path, old in plan:
+        if os.path.dirname(os.path.dirname(path)) != os.path.normpath(root):
+            continue
+        try:
+            if protected(path) or signature(path) != old:
+                continue
+            with _cache_lock:
+                last = _seen_images.get(path, 0)
+            if max(os.stat(path).st_atime, last) >= time.time() - 30 * 86400:
+                continue
+            remove_file(path)
+            removed += 1
+        except (OSError, ValueError):
+            continue
+    images_changed()
+    return removed
+
+
+def designer(xml):
+    import re
+    selected = config.plugins.speedy_xtraEvent
+    def option(key, choices):
+        value = getattr(getattr(selected, key, None), 'value', '')
+        return value if isinstance(value, str) and value in choices else ''
+    accent = option('smartAccent', ('#53d9ff', '#ffd166', '#ff96aa', '#81efbc', '#ffffff'))
+    scale = option('smartFont', ('90', '95', '105', '110'))
+    alpha = option('smartAlpha', ('20', '40', '60'))
+    if accent:
+        xml = xml.replace(palette()[1], accent)
+    if scale:
+        def resize(match):
+            size = int(match[1])
+            return 'font="Regular;%d"' % max(10, round(size * int(scale) / 100))
+        xml = re.sub(r'font="Regular;(\d+)"', resize, xml)
+    if alpha:
+        # A full-screen opaque bitmap would mask the alpha channel.
+        xml = re.sub(r'<ePixmap [^>]*zPosition="-2"[^>]*/>', '', xml)
+        xml = re.sub(r'backgroundColor="#(?:[0-9a-fA-F]{2})?([0-9a-fA-F]{6})"',
+                     lambda m: 'backgroundColor="#' + alpha + m[1] + '"', xml)
+    return xml

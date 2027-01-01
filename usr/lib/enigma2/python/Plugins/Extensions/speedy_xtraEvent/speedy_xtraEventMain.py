@@ -270,6 +270,12 @@ epgcache = eEPGCache.getInstance()
 logout(data="speedy_xtra 14")
 #config.plugins.speedy_xtraEvent.searchType.value(default ='multi')
 config.plugins.speedy_xtraEvent = ConfigSubsection()
+_smart = config.plugins.speedy_xtraEvent
+_smart.smart90 = ConfigText(default="", fixed_size=False)
+_smart.smartNight = ConfigYesNo(default=False)
+_smart.smartAccent = ConfigSelection(default="auto", choices=["auto","#53d9ff","#ffd166","#ff96aa","#81efbc","#ffffff"])
+_smart.smartFont = ConfigSelection(default="100", choices=["90","95","100","105","110"])
+_smart.smartAlpha = ConfigSelection(default="auto", choices=["auto","20","40","60"])
 config.plugins.speedy_xtraEvent.onoff = ConfigYesNo(default = True)
 config.plugins.speedy_xtraEvent.skinSelect = ConfigSelection(default = "skin_1", choices = [
     ("skin_1", "Original 1"), ("skin_2", "Original 2"),
@@ -468,6 +474,7 @@ else:
 
 # Include controls hidden by a provider, layout or timer selection.
 _SETTINGS = """
+    smart90 smartNight smartAccent smartFont smartAlpha
     onoff skinSelect skinSelectColor loc searchMOD searchNUMBER timerMod timerHour
     timerClock deletFiles logFiles logoFiles castsFiles searchMANUELnmbr searchMANUELyear
     imgNmbr searchModManuel EMCloc apis tmdbAPI tvdbAPI omdbAPI fanartAPI searchMANUEL_EMC
@@ -634,6 +641,8 @@ class speedy_xtraEvent(Screen, ConfigListScreen):
                 list.append(getConfigListEntry(lng.get(lang, '5'), config.plugins.speedy_xtraEvent.skinSelect, _(lng.get(lang, '19'))))
                 if config.plugins.speedy_xtraEvent.skinSelect.value == 'skin_1':
                     list.append(getConfigListEntry("{}".format(lng.get(lang, '69')), config.plugins.speedy_xtraEvent.skinSelectColor, _(lng.get(lang, '19'))))
+                for key in ('Accent', 'Font', 'Alpha', 'Night'):
+                    list.append(getConfigListEntry(_labels['smart'][key], getattr(_smart, 'smart'+key), ''))
                 list.append(getConfigListEntry(lng.get(lang, '6'), config.plugins.speedy_xtraEvent.opt_Images, _(lng.get(lang, '7'))))
                 if config.plugins.speedy_xtraEvent.opt_Images.value:
                     list.append(getConfigListEntry(lng.get(lang, '7'), config.plugins.speedy_xtraEvent.cnfgSel, _(lng.get(lang, '21'))))
@@ -773,6 +782,8 @@ class speedy_xtraEvent(Screen, ConfigListScreen):
         if config.plugins.speedy_xtraEvent.onoff.value:
             list = [(_(lng.get(lang, '50')), self.brokenImageRemove), (_(lng.get(lang, '73')), self.removeImagesAll),\
             (_(lng.get(lang, "75")), self.update), (_(lng.get(lang, '35')), self.exit)]
+            from .dialogs import SmartCenter
+            list.insert(0, (_labels['smart']['center'], lambda: self.session.open(SmartCenter, _labels)))
             stats = self._art_stats
             if stats.pages[1][0]:
                 list.insert(0, (stats.text['art_total' if stats.detail else 'art_details'], stats.toggle))
@@ -907,7 +918,7 @@ class speedy_xtraEvent(Screen, ConfigListScreen):
                 for j in lstdr:
                     try:
                         filepath = "".join([filepath, "/", j])
-                        if os.path.isfile(filepath):
+                        if os.path.isfile(filepath) and not _sxe.protected(filepath):
                             im = Image.open(filepath)
                             im.save(filepath, optimize=True, quality=80)
                     except:
@@ -1531,7 +1542,7 @@ class speedy_xtraEventManualSearch(Screen, ConfigListScreen):
                 logout(data=str(self.path))
                 logout(data=str(target))
 
-                if os.path.exists(target):
+                if os.path.exists(target) and not _sxe.protected(target):
                     logout(data="------------------ def append 12")
 
                     if config.plugins.speedy_xtraEvent.PB.value == "backdrops":

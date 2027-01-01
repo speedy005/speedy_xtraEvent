@@ -679,10 +679,64 @@ def artwork_identity(root, title):
     return ids
 
 
+import threading as _threads
+_active_targets = set()
+_stats_lock = _threads.Lock()
+_provider_stats = {}
+
+
+def record_art(provider, metric, error=None):
+    with _stats_lock:
+        row = _provider_stats.setdefault(provider, dict(requests=0, hits=0, saved=0, errors=0, last=''))
+        row[metric] += 1
+        if error:
+            status = getattr(getattr(error, 'response', None), 'status_code', '')
+            row['last'] = type(error).__name__ + ' ' + str(status)
+            helper_log('Artwork ' + provider + ' ' + row['last'])
+
+
+def art_report():
+    with _stats_lock:
+        return ['%s   %.0f%%   ↓ %d   ! %d  %s' % (k, 100*v['hits']/max(1,v['requests']), v['saved'], v['errors'], v['last'])
+                for k,v in sorted(_provider_stats.items())]
+
+
+def smart_title(title):
+    result = re.sub(r'^(?:Wdh\.?|Wiederholung)\s*:\s*', '', title, flags=re.I)
+    result = re.sub(r'(?i)(?:\s+|\s*[-:–(]\s*)(?:S\d{1,3}\s*E\d{1,4}|\d{1,2}x\d{1,3}|(?:Staffel|Folge|Episode|Season)\s+\d+|\d+\.\s*Staffel)\b.*$', '', result)
+    result = re.sub(r'(?i)(?:\s*[\[(]|\s+)(?:Wdh\.?|Wh\.?|Wiederholung|HD|UHD|OmU|OV|UT)[\]) ]*$', '', result)
+    return result.strip() or title
+
+
+def correction(value):
+    parts = [x.strip() for x in value.split('|')]
+    if len(parts)>3 or not parts[0] or len(value)>256:
+        raise ValueError(value)
+    title, year, ident = (parts+['',''])[:3]
+    if year and not re.fullmatch(r'(?:18|19|20)\d\d', year):
+        raise ValueError(year)
+    ids = {}
+    if re.fullmatch(r'(movie|tv):[1-9]\d*', ident):
+        media, number = ident.split(':')
+        ids = dict(media_type=media, tmdb_id=number)
+    elif re.fullmatch(r'tt\d+', ident):
+        ids = dict(imdb_id=ident)
+    elif ident:
+        raise ValueError(ident)
+    return title, year, ids
+
+
 class ArtworkSearch:
     """One EPG event. Provider aliases never become filesystem keys."""
     def __init__(self, get, cfg, title, year, ids=None, kind="multi"):
         self.get, self.cfg = get, cfg
+        options = _sxe.smart_options()
+        mapping = options.get('titles', {}).get(title) if isinstance(options, dict) else None
+        if mapping:
+            title, year, ids = correction(mapping)
+            kind = ids.get('media_type', 'multi')
+        else:
+            title = smart_title(title)
         self.title, self.year = title, artwork_year(year)
         self.names = [title]
         self.ids = {}
@@ -719,7 +773,8 @@ class ArtworkSearch:
                 else:
                     data = response.json()
                 self.cache[key] = data
-            except Exception:
+            except Exception as error:
+                record_art(url.split('/')[2], 'errors', error)
                 self.cache[key] = None
         return self.cache[key]
 
@@ -742,6 +797,9 @@ class ArtworkSearch:
                     for row in found.get(k + "_results", [])]
         else:
             result = self.tmdb("search/" + self.kind, query=self.title)
+            if result.get("results") == []:
+                result = self.fetch("https://api.themoviedb.org/3/search/" + self.kind,
+                                    api_key=self.value("tmdbAPI"), language="en-US", query=self.title) or {}
             rows = result.get("results", [])
             if result.get("total_pages", 1) > 1 and self.year:
                 kinds = ("movie", "tv") if self.kind == "multi" else (self.kind,)
@@ -854,10 +912,15 @@ class ArtworkSearch:
         choices = []
         for source in sources:
             try:
+                record_art(source, 'requests')
+                previous_count = len(choices)
                 for language, url in self.provider(category, source):
                     if url and url.startswith("https://") and language in ("de", "en", None, "", "00"):
                         choices.append(({"de": 0, "en": 1}.get(language, 2), source, url))
+                if len(choices) > previous_count:
+                    record_art(source, 'hits')
             except Exception as error:
+                record_art(source, 'errors', error)
                 helper_log("Artwork %s: %s" % (source, type(error).__name__))
         seen = set()
         ordered = []
@@ -871,7 +934,9 @@ class ArtworkSearch:
         if source == "tmdb":
             size = self.value("TMDB" + category + "size", "original")
             base = "https://image.tmdb.org/t/p/" + size
-            for image in self.images.get(category + "s", []):
+            def quality(image):
+                return (int(image.get('width') or 0), float(image.get('vote_average') or 0))
+            for image in sorted(self.images.get(category + "s", []), key=quality, reverse=True):
                 yield image.get("iso_639_1"), base + image["file_path"]
             path = self.hit.get(category + "_path")
             if path:
@@ -952,6 +1017,23 @@ class ArtworkSearch:
 
 
 def save_artwork(get, url, target, divisor=1):
+    key = os.path.realpath(target)
+    with _stats_lock:
+        if key in _active_targets or _sxe.protected(target) is True:
+            return False
+        _active_targets.add(key)
+    try:
+        try:
+            return _save_picture(get, url, target, divisor)
+        except Exception as error:
+            record_art('HTTP', 'errors', error)
+            return False
+    finally:
+        with _stats_lock:
+            _active_targets.discard(key)
+
+
+def _save_picture(get, url, target, divisor=1):
     """Validate before exclusive creation. Works on receivers without hard links."""
     from io import BytesIO
     from PIL import Image
@@ -990,7 +1072,8 @@ def save_artwork(get, url, target, divisor=1):
                 os.unlink(target)
                 raise
         return True
-    except (OSError, ValueError, SyntaxError, Image.DecompressionBombError):
+    except (OSError, ValueError, SyntaxError, Image.DecompressionBombError) as error:
+        record_art('HTTP', 'errors', error)
         return False
 
 
@@ -1033,6 +1116,7 @@ def download_artwork(search, category, target, sources):
     try:
         for source, url in options:
             if save_artwork(search.get, url, target, artwork_scale(search, source, category)):
+                record_art(source, "saved")
                 return source
     except (OSError, ValueError, TypeError) as error:
         helper_log("Artwork download " + type(error).__name__)
