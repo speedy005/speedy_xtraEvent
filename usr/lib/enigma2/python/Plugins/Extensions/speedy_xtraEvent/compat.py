@@ -163,13 +163,30 @@ def px(value):
     return int(round(value * tier() / 720.0))
 
 
+def theme():
+    # Keep the 8.7 updater's fixed path list. Each design shares the
+    # geometry and artwork of one tested layout family.
+    return {
+        'fjord': ('neon', '#102c40', '#8edfff', '#21547b', '#193c52'),
+        'jade': ('cinema', '#092f29', '#82f6c1', '#166049', '#154338'),
+        'ruby': ('skin_2', '#381527', '#ffabc5', '#822e52', '#54223a'),
+        'solar': ('neon', '#342817', '#ffcf54', '#775115', '#493a21'),
+        'iris': ('cinema', '#291942', '#dfaaff', '#643e87', '#412a60'),
+        'graphite': ('skin_2', '#202326', '#f4f6fa', '#48505b', '#32373b'),
+    }.get(config.plugins.speedy_xtraEvent.skinSelect.value)
+
+
 def placeholder():
     style = config.plugins.speedy_xtraEvent.skinSelect.value
+    if theme():
+        style = theme()[0]
     name = {'skin_2': 'studio', 'neon': 'neon', 'cinema': 'cinema'}.get(style, 'atlas')
     return resource('pic/%s-art.png' % name)
 
 
 def palette():
+    if theme():
+        return theme()[1:4]
     return {
         'skin_2': ('#222342', '#b9b0ff', '#514c92'),
         'neon': ('#0c1b35', '#47fff1', '#155777'),
@@ -178,13 +195,36 @@ def palette():
 
 
 def layout(module, kind):
-    style = {'skin_2': '_2', 'neon': '_neon', 'cinema': '_cinema'}.get(
-        config.plugins.speedy_xtraEvent.skinSelect.value, '')
-    key = '%s_%d%s' % (kind, tier(), style)
-    from .online_update import installed
-    # Keep the bundled fallback title in sync without changing user skins.
-    return module.screen_xml(key).replace(
-        'title="speedy_xtraEvent 7.8"', 'title="speedy_xtraEvent %s"' % installed(), 1)
+    style = config.plugins.speedy_xtraEvent.skinSelect.value
+    design = theme()
+    family = design[0] if design else style
+    suffix = {'skin_2': '_2', 'neon': '_neon', 'cinema': '_cinema'}.get(family, '')
+    xml = module.screen_xml('%s_%d%s' % (kind, tier(), suffix))
+    if not design:
+        return xml
+    colors = {
+        'skin_2': ('#222342', '#b9b0ff', '#514c92', '#323258'),
+        'neon': ('#0c1b35', '#47fff1', '#155777', '#123453'),
+        'cinema': ('#261e23', '#ffd187', '#824329', '#402e31'),
+    }
+    for old, new in zip(colors[family], design[1:]):
+        xml = xml.replace(old, new)
+    # Decorative bands stay inside the outer margin, clear of controls.
+    motifs = {
+        'fjord': [(24, 10, 1232, 3), (24, 16, 380, 2)],
+        'jade': [(12, 24, 4, 672), (1264, 24, 4, 672)],
+        'ruby': [(24, 10, 360, 6), (896, 10, 360, 6)],
+        'solar': [(420 + 40*i, 9, 28, 6) for i in range(11)],
+        'iris': [(x, y, 150, 4) for x in (18, 1112) for y in (10, 706)],
+        'graphite': [(32, 12, 1216, 2), (32, 706, 1216, 2)],
+    }
+    bars = [(18, 19, 1244, 64, design[1], -1)]
+    bars.extend(box + (design[2], 1) for box in motifs[style])
+    decoration = ''.join(
+        '<eLabel position="%d,%d" size="%d,%d" backgroundColor="%s" zPosition="%d" />'
+        % (px(x), px(y), px(w), px(h), color, z)
+        for x, y, w, h, color, z in bars)
+    return xml.replace('</screen>', decoration + '</screen>')
 
 
 class _PreviewJob(object):

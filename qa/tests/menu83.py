@@ -33,7 +33,7 @@ with tempfile.TemporaryDirectory() as tmp:
  Main=methods('speedy_xtraEvent',('exit',),env)
  env['_sxe_skins']=MagicMock();env['_sxe'].reload_module=MagicMock()
  b=B();b.session=MagicMock()
- for style in ('skin_1','skin_2','neon','cinema'):
+ for style in ('skin_1','skin_2','neon','cinema','fjord','jade','ruby','solar','iris','graphite'):
   cfg.plugins.speedy_xtraEvent.skinSelect.value=style
   for width in (1280,1920,2560):
    m['px'].__globals__['getDesktop']=lambda i:NS(size=lambda:NS(width=lambda:width))
@@ -70,4 +70,4 @@ with tempfile.TemporaryDirectory() as tmp:
  schedule.timer.fire()
  assert not schedule.once and not schedule.timer.active
  pg['download'].speedy_xtraEventDownloads.assert_called_once_with(None)
-print('132 download menus with real handlers, GUI restart request/cancellation, plugin exit during delayed start, one background start OK')
+print('330 download menus with real handlers, GUI restart request/cancellation, plugin exit during delayed start, one background start OK')

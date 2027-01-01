@@ -14,9 +14,9 @@ G=dict(G)
 tree=ast.parse((root/'update_ui.py').read_text())
 tree.body=[node for node in tree.body if isinstance(node,(ast.ClassDef,ast.FunctionDef))]
 G.update(SpeedyRestart=screen,sys=sys,Queue=Queue,Empty=Empty,re=re,engine=NS(
- number=lambda v:tuple(map(int,v.split('.'))),installed=lambda:'8.7'))
+ number=lambda v:tuple(map(int,v.split('.'))),installed=lambda:'8.8'))
 exec(compile(tree,'update_ui.py','exec'),G)
-def outcome(labels,action='install',result='8.7',error=None):
+def outcome(labels,action='install',result='8.8',error=None):
  obj=G['SpeedyUpdate'].__new__(G['SpeedyUpdate'])
  Window.__init__(obj)
  for name in ('status','go','back','notes','versions'):obj[name]=Label('')
@@ -26,20 +26,20 @@ def outcome(labels,action='install',result='8.7',error=None):
  obj.closed=obj.done=obj.pending=False
  obj.t=labels
  obj.completed_version=None
- obj.current='8.6'
- obj.release={'version':'8.7'}
+ obj.current='8.7'
+ obj.release={'version':'8.8'}
  obj.poll()
  return obj
 total=0
 for width in (1280,1920,2560):
  m['px'].__globals__['getDesktop']=lambda i:NS(size=lambda:NS(width=lambda:width))
- for style in ('skin_1','skin_2','neon','cinema'):
+ for style in ('skin_1','skin_2','neon','cinema','fjord','jade','ruby','solar','iris','graphite'):
   cfg.plugins.speedy_xtraEvent.skinSelect.value=style
   bg,accent,sel=m['palette']()
   for lang,t in json.loads((root/'update.json').read_text()).items():
    obj=outcome(t)
    cb,cls,labels,old,new=obj.session.openWithCallback.call_args.args
-   assert cls is screen and old=='8.6' and new=='8.7'
+   assert cls is screen and old=='8.7' and new=='8.8'
    assert obj['status'].text==t['update_success'] and obj.pending
    d=cls(None,labels,old,new)
    tree=ET.fromstring(d.skin)
@@ -84,9 +84,9 @@ for width in (1280,1920,2560):
     failed=outcome(t,result=None,error=err)
     assert failed['status'].text==t[err] and not failed.completed_version
     assert not failed.session.open.called and not failed.session.openWithCallback.called
-   for action,value in [('rollbackAsk','8.5'),('install','8.6')]:
+   for action,value in [('rollbackAsk','8.5'),('install','8.7')]:
     failed=outcome(t,action,value)
     assert not failed.session.openWithCallback.called and not failed.session.open.called
    total+=1
-assert total==132
+assert total==330
 print(total,'restart dialogs: versions, text fit, focus, No, reopen, Yes once, error and rollback suppression OK')

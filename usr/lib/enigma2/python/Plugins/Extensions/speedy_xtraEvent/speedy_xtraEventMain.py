@@ -273,7 +273,13 @@ config.plugins.speedy_xtraEvent = ConfigSubsection()
 config.plugins.speedy_xtraEvent.onoff = ConfigYesNo(default = True)
 config.plugins.speedy_xtraEvent.skinSelect = ConfigSelection(default = "skin_1", choices = [
     ("skin_1", "Original 1"), ("skin_2", "Original 2"),
-    ("neon", "Neon Future"), ("cinema", "Cinema Premium")])
+    ("neon", "Neon Future"), ("cinema", "Cinema Premium"),
+    ("fjord", "Fjord"),
+    ("jade", "Jade"),
+    ("ruby", "Ruby"),
+    ("solar", "Solar"),
+    ("iris", "Iris"),
+    ("graphite", "Graphite")])
 config.plugins.speedy_xtraEvent.skinSelectColor = ConfigSelection(default = "#3478c1", choices = [
     ("#3478c1", _labels["colors"][0]),
     ("#4682B4", _labels["colors"][1]),

@@ -43,7 +43,7 @@ def run(branch,tree):
  import runpy; sys.modules['testrelease.online_update']=types.ModuleType('online_update')
  sys.modules['testrelease.online_update'].installed=runpy.run_path(str(root/'online_update.py'))['installed']
  compat={'__package__':'testrelease','threading':threading,'OrderedDict':collections.OrderedDict,'config':cfg,'getDesktop':lambda i:NS(size=lambda:NS(width=lambda:width))}
- functions(root/'compat.py',['palette','placeholder','layout','tier','px','async_messages','send_ui','bind_timer','_connect','_disconnect','stop_timers','cancel_task'],compat)
+ functions(root/'compat.py',['theme','palette','placeholder','layout','tier','px','async_messages','send_ui','bind_timer','_connect','_disconnect','stop_timers','cancel_task'],compat)
  compat['placeholder'].__globals__['resource']=lambda f:str(root/f)
  sys.modules["Components.config"]=NS(config=cfg)
  sys.modules["Components.Label"]=NS(Label=MagicMock())
@@ -73,12 +73,12 @@ def run(branch,tree):
   skins={'_config':cfg,'_compat':helper}
   functions(root/'skins'/('speedy_xtraSkins'+trans+'.py'),['_read','screen_xml'],skins)
   for width in (1280,1920,2560):
-   for style in ('skin_1','skin_2','neon','cinema'):
+   for style in ('skin_1','skin_2','neon','cinema','fjord','jade','ruby','solar','iris','graphite'):
     cfg.plugins.speedy_xtraEvent.skinSelect.value=style
     for name,(C,env) in classes.items():
      env['_sxe_skins']=NS(**skins)
      obj=C(MagicMock());assert ET.fromstring(obj.skin).tag=='screen'
-     if tree!='orig79':assert ET.fromstring(obj.skin).get('title')=='speedy_xtraEvent 8.7'
+     if tree!='orig79':assert ET.fromstring(obj.skin).get('title')=='speedy_xtraEvent 8.8'
      receive = name in ('speedy_xtraEventManualSearch','speedy_xtraEventDownloads')
      obj.events.clear()
      try:obj.createGUIScreen(None,None)
@@ -111,17 +111,17 @@ def run(branch,tree):
       [f() for f in obj.onClose]
       assert timer.stopped and not timer.callback and obj._speedy_mail is None
      tested+=1
- assert tested==96 and bad==(36 if tree=='orig79' else 0)
+ assert tested==240 and bad==(36 if tree=='orig79' else 0)
  import runpy,json,queue
  engine=NS(**runpy.run_path(str(root/'online_update.py')))
- assert engine.installed()==('7.9' if tree=='orig79' else '8.7')
+ assert engine.installed()==('7.9' if tree=='orig79' else '8.8')
  assert len(engine._local())==179
  ui={'compat':helper,'getDesktop':compat['getDesktop'],'engine':engine,'eTimer':Timer,'sys':sys,'json':json,'Queue':queue.Queue,'Screen':E,'Label':MagicMock(),'ScrollLabel':MagicMock(),'ActionMap':MagicMock()}
  functions(root/'update_ui.py',['layout','text','__init__'],ui)
  UI=type('SpeedyUpdate',(E,),{'__init__':ui['__init__'],'check':method('check')})
  up=0
  for width in (1280,1920,2560):
-  for style in ('skin_1','skin_2','neon','cinema'):
+  for style in ('skin_1','skin_2','neon','cinema','fjord','jade','ruby','solar','iris','graphite'):
    cfg.plugins.speedy_xtraEvent.skinSelect.value=style
    for language in json.loads((root/'update.json').read_text()):
     item=UI(MagicMock(),language);ET.fromstring(item.skin);item.createGUIScreen(None,None);assert item.events==['check'];up+=1

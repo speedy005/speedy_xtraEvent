@@ -167,5 +167,18 @@
     "pl": "Po udanej aktualizacji online wyświetlane są poprzednia i nowa wersja. Interfejs można uruchomić ponownie teraz lub później.",
     "el": "Μετά την επιτυχή διαδικτυακή ενημέρωση εμφανίζονται η παλιά και η νέα έκδοση. Μπορείτε να επανεκκινήσετε τη διεπαφή τώρα ή αργότερα.",
     "ar": "بعد نجاح التحديث عبر الإنترنت، يظهر الإصداران السابق والجديد. يمكنك إعادة تشغيل الواجهة الآن أو لاحقًا."
+  },
+  "8.8": {
+    "de": "Sechs neue Skins, insgesamt zehn. Die bisherigen Einstellungen bleiben erhalten.",
+    "en": "Six new skins bring the total to ten. Existing settings are preserved.",
+    "fr": "Six nouveaux thèmes, dix au total. Vos réglages sont conservés.",
+    "es": "Seis diseños nuevos, diez en total. Se conservan los ajustes.",
+    "it": "Sei nuovi temi, dieci in totale. Le impostazioni vengono mantenute.",
+    "pt": "Seis novos temas, dez no total. As definições são mantidas.",
+    "tr": "Altı yeni temayla toplam on tema. Ayarlar korunur.",
+    "ru": "Добавлено шесть тем, теперь их десять. Настройки сохраняются.",
+    "pl": "Sześć nowych motywów, razem dziesięć. Ustawienia zostają zachowane.",
+    "el": "Έξι νέα θέματα, δέκα συνολικά. Οι ρυθμίσεις διατηρούνται.",
+    "ar": "أضيفت ست سمات ليصبح المجموع عشرًا. تُحفظ الإعدادات الحالية."
   }
 }

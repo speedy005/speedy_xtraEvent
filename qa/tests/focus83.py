@@ -7,7 +7,7 @@ G['ActionMap']=lambda contexts,actions,priority:actions
 total=0
 for width in (1280,1920,2560):
  m['px'].__globals__['getDesktop']=lambda i:NS(size=lambda:NS(width=lambda:width))
- for style in ('skin_1','skin_2','neon','cinema'):
+ for style in ('skin_1','skin_2','neon','cinema','fjord','jade','ruby','solar','iris','graphite'):
   cfg.plugins.speedy_xtraEvent.skinSelect.value=style
   bg,accent,sel=m['palette']()
   for lang,t in json.loads((root/'update.json').read_text()).items():

@@ -2,22 +2,38 @@
 
 <div align="center">
 
-[![Version 8.7](https://img.shields.io/badge/version-8.7-147d79?style=for-the-badge)][release]
+[![Version 8.8](https://img.shields.io/badge/version-8.8-147d79?style=for-the-badge)][release]
 [![GitHub downloads](https://img.shields.io/github/downloads/speedy005/speedy_xtraEvent/total?style=for-the-badge&color=3265ad)](https://github.com/speedy005/speedy_xtraEvent/releases)
 [![License notice](https://img.shields.io/badge/license-see_NOTICE-865727?style=for-the-badge)](usr/lib/enigma2/python/Plugins/Extensions/speedy_xtraEvent/NOTICE.txt)
 
-# speedy_xtraEvent 8.7
+# speedy_xtraEvent 8.8
 
 **Programme artwork and event information for Enigma2**  
 **Programmbilder und Sendungsinformationen für Enigma2**
 
 [English](#english) · [Deutsch](#deutsch) · [Skins](#skins) · [Installation](#installation) · [Online-Update](#online-update) · [Changelog](CHANGELOG.md)
 
-[**FULL ZIP**][full]　·　[**UPDATE ZIP · 8.4 / 8.5 / 8.6 → 8.7**][update]　·　[**SHA-256**][sums]
+[**FULL ZIP**][full]　·　[**UPDATE ZIP · 8.4 / 8.5 / 8.6 / 8.7 → 8.8**][update]　·　[**SHA-256**][sums]
 
 </div>
 
 ## Skins
+
+**8.8 · Lokaler Teststand / Local test build** · [Planung](PLANUNG.md)
+
+Sechs neue Designs ergänzen die vier bisherigen Skins. Unter **Skin** auswählen, speichern und das Plugin erneut öffnen. Die Vorschaubilder unten zeigen die vier bisherigen Designs.
+
+Six new designs join the original four. Choose a skin, save and reopen the plugin. The previews below show the original designs.
+
+| Skin | Farbgebung und Akzente | Layout |
+|---|---|---|
+| Fjord | Eisblau mit doppelter Kopflinie | Neon Future |
+| Solar | Gold mit segmentierter Leiste | Neon Future |
+| Jade | Grün mit seitlichen Linien | Cinema Premium |
+| Iris | Violett mit Eckmarkierungen | Cinema Premium |
+| Ruby | Rubinrot mit geteiltem Balken | Original 2 |
+| Graphite | Anthrazit mit schmalem Rahmen | Original 2 |
+
 
 | Original 1 | Original 2 |
 |:---:|:---:|
@@ -86,7 +102,7 @@ Der Downloader verwendet HTTP-Verbindungen innerhalb eines Auftrags erneut und l
 
 ### Deutsch
 
-Lade die sieben Dateien aus [Release v8.7][release] oder dem Ordner [packages](packages) zusammen auf einen eingehängten USB-Datenträger. Die [installer.sh](installer.sh) im Repository ist identisch mit der Release-Datei. Verwende immer den zur ZIP-Version gehörenden Installer. Die Archive bleiben gepackt.
+Lade die sieben Dateien aus dem Ordner [packages](packages) zusammen auf einen eingehängten USB-Datenträger. Die [installer.sh](installer.sh) im Repository ist identisch mit der Release-Datei. Verwende immer den zur ZIP-Version gehörenden Installer. Die Archive bleiben gepackt.
 
 **Voraussetzungen** openATV mit Enigma2, Python 3 ab 3.9 einschließlich der Basismodule für ZIP, SHA-256 und Dateizugriffe sowie eine interaktive SSH-Sitzung als root. Sichere die Einstellungen und warte das Ende von Aufnahmen und Downloads ab. Vergleiche die Prüfsumme des Installers mit einer vertrauenswürdigen Kopie. Wechsle auf dem Receiver in den Ordner mit den Dateien, hier beispielsweise `/media/usb/sxe-install`.
 
@@ -95,7 +111,7 @@ cd /media/usb/sxe-install
 sha256sum -c SHA256SUMS.txt && sh installer.sh check
 ```
 
-Fehlt das Plugin, dürfen die 19 Renderer, zwei Converter und `Tools/speedy_xtraTool.py` ganz oder teilweise vorhanden sein. Der Installer akzeptiert je Pfad nur die SHA-256-Werte der geprüften FULL-Stände 8.4 bis 8.7. Er meldet die Anzahl gefundener und zu ersetzender Dateien. Unbekannte Inhalte oder eine offene Updater-Transaktion stoppen die Installation. Nichts manuell löschen.
+Fehlt das Plugin, dürfen die 19 Renderer, zwei Converter und `Tools/speedy_xtraTool.py` ganz oder teilweise vorhanden sein. Der Installer akzeptiert je Pfad nur die SHA-256-Werte der geprüften FULL-Stände 8.4 bis 8.8. Er meldet die Anzahl gefundener und zu ersetzender Dateien. Unbekannte Inhalte oder eine offene Updater-Transaktion stoppen die Installation. Nichts manuell löschen.
 
 Bei der Installation werden die erkannten Dateien und ein vorhandener abgeschlossener Updater-Status unter `/usr/lib/enigma2/python/.speedy_xtraEvent-updates/reinstall-…` gesichert und geprüft. Alte Backup-Ordner bleiben erhalten. Nur abweichende Komponenten werden ersetzt. Bei abweichender Dateiliste archiviert der Installer die historische Sicherung samt Status unter `historical/`. Der Befehl `sh installer.sh rollback` stellt die geprüften Restdateien wieder her. Das historische Archiv bleibt inaktiv. Bei einer nachträglichen Änderung betroffener Dateien stoppt die Rücksicherung.
 
@@ -105,7 +121,7 @@ Die Vorprüfung zeigt fehlende Abhängigkeiten an. Bei Prüfsummen- oder Version
 sh installer.sh install
 ```
 
-Für das **Update von 8.4, 8.5 oder 8.6** gilt stattdessen folgender Befehl.
+Für das **Update von 8.4, 8.5, 8.6 oder 8.7** gilt stattdessen folgender Befehl.
 
 ```sh
 sh installer.sh update
@@ -117,7 +133,7 @@ Einstellungen, API-Schlüssel, eigene Bouquets und Bilder bleiben beim Update er
 
 ### English
 
-Copy all seven files from [release v8.7][release] or the [packages directory](packages) to a mounted USB drive. The [root installer](installer.sh) matches the release asset. Use the installer supplied with your ZIP version. Leave both archives intact.
+Copy all seven files from the [packages directory](packages) to a mounted USB drive. The [root installer](installer.sh) matches the release asset. Use the installer supplied with your ZIP version. Leave both archives intact.
 
 **Requirements** openATV with Enigma2, Python 3.9 or later including the basic ZIP, SHA-256 and filesystem modules, and an interactive root SSH session. Back up your settings and wait for recordings and downloads to finish. Check the installer digest against a trusted copy. On your receiver, change to the directory containing the files and run the checks.
 
@@ -126,7 +142,7 @@ cd /media/usb/sxe-install
 sha256sum -c SHA256SUMS.txt && sh installer.sh check
 ```
 
-If the plugin is missing, some or all of the 19 renderers, two converters and `Tools/speedy_xtraTool.py` may remain. Each path must match a verified 8.4–8.7 FULL checksum. Unknown content or an unfinished updater transaction blocks installation. Do not delete the old files. Installation backs up and verifies recognized files and the inactive updater state under `/usr/lib/enigma2/python/.speedy_xtraEvent-updates/reinstall-…`. It only replaces differing components. If the managed file list differs, the installer archives the historical backup and its state under `historical/`. Rollback restores verified components, leaves that archive inactive and stops on conflicting changes.
+If the plugin is missing, some or all of the 19 renderers, two converters and `Tools/speedy_xtraTool.py` may remain. Each path must match a verified 8.4–8.8 FULL checksum. Unknown content or an unfinished updater transaction blocks installation. Do not delete the old files. Installation backs up and verifies recognized files and the inactive updater state under `/usr/lib/enigma2/python/.speedy_xtraEvent-updates/reinstall-…`. It only replaces differing components. If the managed file list differs, the installer archives the historical backup and its state under `historical/`. Rollback restores verified components, leaves that archive inactive and stops on conflicting changes.
 
 The check reports missing dependencies. Stop on any checksum or version error. For a **fresh installation without speedy_xtraEvent** use the following command.
 
@@ -134,7 +150,7 @@ The check reports missing dependencies. Stop on any checksum or version error. F
 sh installer.sh install
 ```
 
-For an **upgrade from 8.4, 8.5 or 8.6**, use this command instead.
+For an **upgrade from 8.4, 8.5, 8.6 or 8.7**, use this command instead.
 
 ```sh
 sh installer.sh update
@@ -150,9 +166,9 @@ Updates preserve settings, API keys, custom bouquets and artwork. The updater ba
 
 **EN** The 8.7 update screen offers a GUI restart only after successful installation. It displays both versions and defaults to No. Green or OK reopens the question. The running 8.6 screen still uses its manual restart notice. The [optional extension](tools/README.md) provides the new prompt during this transition.
 
-**DE** Unter **Menü → Aktualisieren** die angebotene Version prüfen und mit Grün bestätigen. Das gemeinsame UPDATE-ZIP unterstützt die freigegebenen 8.4-, 8.5- und 8.6-Dateistände. Die gelbe Taste öffnet die Rücksicherung. Nach einem Online-Update oder Rollback die GUI neu starten. Wer noch 8.2 oder 8.3 verwendet, benötigt zuerst die separate Migration auf 8.4.
+**DE** Unter **Menü → Aktualisieren** die angebotene Version prüfen und mit Grün bestätigen. Das gemeinsame UPDATE-ZIP unterstützt die freigegebenen 8.4-, 8.5-, 8.6- und 8.7-Dateistände. Die gelbe Taste öffnet die Rücksicherung. Nach einem Online-Update oder Rollback die GUI neu starten. Wer noch 8.2 oder 8.3 verwendet, benötigt zuerst die separate Migration auf 8.4.
 
-**EN** Open **Menu → Update**, review the offered version and confirm with Green. The same UPDATE ZIP supports the 8.4, 8.5 and 8.6 baselines. Yellow opens rollback. Restart the GUI after an online update or rollback. Versions 8.2 and 8.3 require the separate migration to 8.4 first.
+**EN** Open **Menu → Update**, review the offered version and confirm with Green. The same UPDATE ZIP supports the 8.4, 8.5, 8.6 and 8.7 baselines. Yellow opens rollback. Restart the GUI after an online update or rollback. Versions 8.2 and 8.3 require the separate migration to 8.4 first.
 
 ---
 
@@ -160,8 +176,8 @@ Updates preserve settings, API keys, custom bouquets and artwork. The updater ba
 Based on / Auf Basis von xtraEvent v7.1 by digiteng, kitte888 and mnasr.  
 [Copyright and distribution notice · Urheber- und Weitergabehinweise](usr/lib/enigma2/python/Plugins/Extensions/speedy_xtraEvent/NOTICE.txt)
 
-[full]: https://github.com/speedy005/speedy_xtraEvent/releases/download/v8.7/speedy_xtraEvent-8.7-FULL.zip
-[update]: https://github.com/speedy005/speedy_xtraEvent/releases/download/v8.7/speedy_xtraEvent-8.7-Update.zip
-[sums]: https://github.com/speedy005/speedy_xtraEvent/releases/download/v8.7/SHA256SUMS.txt
+[full]: packages/speedy_xtraEvent-8.8-FULL.zip
+[update]: packages/speedy_xtraEvent-8.8-Update.zip
+[sums]: packages/SHA256SUMS.txt
 
-[release]: https://github.com/speedy005/speedy_xtraEvent/releases/tag/v8.7
+[release]: RELEASE-NOTES.md

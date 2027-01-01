@@ -232,7 +232,7 @@ Title = "Title"
   <eLabel name="background" position="20,10" size="1880,770" cornerRadius="20" transparent="0" backgroundGradient="0-backgroundskin_gradient_1,0-backgroundskin_gradient_2,0-backgroundskin_gradient_3,horizontal" zPosition="-1" />
   <eLabel name="background" position="150,90" size="1600,470" zPosition="0" cornerRadius="20" backgroundColor="0-background-info" foregroundColor="0-background-fields" backgroundGradient="7-display_gradient_1,7-display_gradient_2,7-display_gradient_3,vertical" />
   <eLabel name="background" position="40,575" size="1840,190" zPosition="0" cornerRadius="20" backgroundColor="0-background-info" foregroundColor="0-background-fields" backgroundGradient="7-display_gradient_1,7-display_gradient_2,7-display_gradient_3,vertical" />
-  <widget render="Kitte888RunningText" backgroundColor="background" foregroundColor="foreground" transparent="1" font="Regular; 30" options="movetype=running,startpoint=0,direction=top,steptime=100,startdelay=2000,wrap,always=0" position="250,590" size="1400,160" source="session.Event_Now" zPosition="10">
+  <widget render="Label" backgroundColor="background" foregroundColor="foreground" transparent="1" font="Regular; 30" position="250,590" size="1400,160" source="session.Event_Now" zPosition="10">
     <convert type="EventName">ExtendedDescription</convert>
   </widget>
   <!-- Poster -->

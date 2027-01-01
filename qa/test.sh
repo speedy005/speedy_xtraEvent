@@ -1,3 +1,4 @@
 set -eu
+python3 -B qa/audit88.py
 cd "$(dirname "$0")/tests"
 for t in check82 widths83 regression83 live82 signal82 receiver83 io83 volume83 dialogs83 menu83 focus83 totals83 preview85 download85 screens83 restart87; do python3 -B "$t.py"; done

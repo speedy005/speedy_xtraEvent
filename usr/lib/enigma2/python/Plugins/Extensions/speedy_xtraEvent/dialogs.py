@@ -37,7 +37,7 @@ class SpeedyXtraChoice(Screen):
         self.rows = tuple(list)
         self.index = index
         self.skin = layout(len(self.rows), bool(body))
-        self['heading'] = Label(title or 'speedy_xtraEvent   /   8.7')
+        self['heading'] = Label(title or 'speedy_xtraEvent   /   8.8')
         if body:
             self['body'] = ScrollLabel(body)
         for i, row in enumerate(self.rows):

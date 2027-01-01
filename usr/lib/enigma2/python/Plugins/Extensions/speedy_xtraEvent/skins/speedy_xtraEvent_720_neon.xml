@@ -1,4 +1,4 @@
-<screen name="speedy_xtraEvent" position="0,0" size="1280,720" title="speedy_xtraEvent 8.7" flags="wfNoBorder" backgroundColor="#00060b20" transparent="0">
+<screen name="speedy_xtraEvent" position="0,0" size="1280,720" title="speedy_xtraEvent 8.8" flags="wfNoBorder" backgroundColor="#00060b20" transparent="0">
   <ePixmap position="0,0" size="1280,720" zPosition="-2" pixmap="{2}/pic/neon.png" scale="1" alphatest="blend" />
   <widget source="Title" transparent="1" zPosition="2" foregroundColor="#ffffff" backgroundColor="#0c1b35" halign="left" valign="center" render="Label" position="105,28" size="742,48" font="Regular;29" />
   <widget name="testver" position="852,32" size="110,40" font="Regular;21" halign="right" valign="center" transparent="1" foregroundColor="#47fff1" noWrap="1" zPosition="2" backgroundColor="#0c1b35" />

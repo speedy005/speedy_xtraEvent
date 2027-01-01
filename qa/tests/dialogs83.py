@@ -15,7 +15,7 @@ exec(compile(tree,'dialogs.py','exec'),G)
 count=0
 for width in (1280,1920,2560):
  m['px'].__globals__['getDesktop']=lambda i:NS(size=lambda:NS(width=lambda:width))
- for style in ('skin_1','skin_2','neon','cinema'):
+ for style in ('skin_1','skin_2','neon','cinema','fjord','jade','ruby','solar','iris','graphite'):
   cfg.plugins.speedy_xtraEvent.skinSelect.value=style
   for lang,t in json.loads((root/'update.json').read_text()).items():
    sys.modules['test.speedy_xtraEventMain']=NS(lang=lang)

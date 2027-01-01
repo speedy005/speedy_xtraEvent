@@ -1,3 +1,18 @@
+# 8.8 · Offline-Prüfung
+
+Im Quellordner unter Linux mit Python 3, Requests, Pango und ImageMagick ausführen. Für Installationstests ein temporäres Dateisystem mit POSIX-Rechten verwenden.
+
+```sh
+python3 -B qa/build.py --check
+python3 -B qa/clean_install.py
+python3 -B qa/upgrade.py
+bash qa/test.sh
+```
+
+audit88.py prüft die Ressourcen und alle 240 dynamischen Varianten. screens83.py lädt die Screens mit simulierten Enigma2-Komponenten. Die bisherigen Textbreitentests arbeiten mit den 96 gemeinsamen Vorlagen und DejaVu Sans als Ersatz für Regular.
+
+## Historische Prüfung
+
 # 8.7 · Testprotokoll und Paketbau
 
 Die Neuinstallation wird mit python3 -B qa/clean_install.py in einem temporären Verzeichnis ohne vorherige Plugin-Dateien getestet. Das Skript simuliert Gerätepfade, Paketquellen und GUI. Für die Hardwareprüfung einen leeren Testslot mit openATV verwenden und die Installationsanleitung in README.md befolgen.
