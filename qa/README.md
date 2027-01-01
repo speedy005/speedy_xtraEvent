@@ -1,4 +1,4 @@
-# 9.1 · Offline-Prüfung
+# 9.2 · Offline-Prüfung
 
 Im Quellordner unter Linux mit Python 3, Requests, Pango und ImageMagick ausführen. Für Installationstests ein temporäres Dateisystem mit POSIX-Rechten verwenden.
 
@@ -11,11 +11,11 @@ bash qa/test.sh
 
 audit88.py prüft die Ressourcen und alle 240 dynamischen Varianten. screens83.py lädt die Screens mit simulierten Enigma2-Komponenten. Die bisherigen Textbreitentests arbeiten mit den 96 gemeinsamen Vorlagen und DejaVu Sans als Ersatz für Regular.
 
-## Prüfung von 9.1
+## Prüfung von 9.2
  
-`qa/components89.py` lädt alle 19 Renderer und beide Converter mit simulierten Enigma2-Schnittstellen. `python3 -B qa/verify89.py packages` prüft die sieben Release-Dateien, Installer-Metadaten, die vollständige Dateiliste und die exakte Vereinigung der Änderungen aller sieben Basen. Statt `packages` kann der bereitgestellte Ordner `Releases/9.1` angegeben werden.
+`qa/components89.py` lädt alle 19 Renderer und beide Converter mit simulierten Enigma2-Schnittstellen. `python3 -B qa/verify89.py packages` prüft die sieben Release-Dateien, Installer-Metadaten, die vollständige Dateiliste und die exakte Vereinigung der Änderungen aller acht Basen. Statt `packages` kann der bereitgestellte Ordner `Releases/9.2` angegeben werden.
 
-Die sieben unveränderten FULL-Archive in qa sind die Grundlagen für 8.4 bis 9.0. Nach Quelländerungen zuerst `python3 -B qa/version.py` und `python3 -B qa/build.py` ausführen. Die obigen Tests prüfen die Pakete. `python3 -B qa/future_test.py` simuliert zusätzlich den nächsten Versionswechsel und einen veralteten Installer.
+Die acht unveränderten FULL-Archive in qa sind die Grundlagen für 8.4 bis 9.1. Nach Quelländerungen zuerst `python3 -B qa/version.py` und `python3 -B qa/build.py` ausführen. Die obigen Tests prüfen die Pakete. `python3 -B qa/future_test.py` simuliert zusätzlich den nächsten Versionswechsel und einen veralteten Installer.
 
 `qa/artwork89.py` verwendet lokale Antworten für TMDB, Fanart.tv, TVDB, TVMaze, TVMovie, IMDb, Bing, Google und elCinema. Fehlt Pillow, prüft ImageMagick die Bilddaten über einen Testadapter. Der Receiver benötigt weiterhin Pillow. Die automatische Altersbereinigung betrifft nur Metadaten.
 
@@ -56,7 +56,7 @@ Der vorbereitete GitHub-Workflow testet Pull Requests auf master und manuell ges
 
 ## Neustartdialog
 
-Mit `bash qa/test.sh` werden unter anderem die 132 Kombinationen aus Sprache, Skin und Auflösung geprüft. `python3 -B qa/transition87.py` prüft den gesonderten Übergang mit dem echten 8.6-Updater, der optionalen Oberfläche und simulierten Netzwerk- und Enigma2-Schnittstellen. Die unveränderte Oberfläche aus 8.6 enthält die neue Abfrage noch nicht. Die Installation auf einem echten Receiver und der echte GUI-Neustart stehen aus.
+Mit `bash qa/test.sh` werden unter anderem mit `qa/sizes92.py` die Größenauswahl und Bildverarbeitung für 330 Kombinationen aus Sprache, Skin und Auflösung geprüft. `python3 -B qa/transition87.py` prüft den gesonderten Übergang mit dem echten 8.6-Updater, der optionalen Oberfläche und simulierten Netzwerk- und Enigma2-Schnittstellen. Die unveränderte Oberfläche aus 8.6 enthält die neue Abfrage noch nicht. Die Installation auf einem echten Receiver und der echte GUI-Neustart stehen aus.
 
 Zusätzlicher Test mit python3 -B qa/clean_install.py für openATV 8.1.0 im temporären Verzeichnis. Geprüft werden 22 Restdateien aus 8.4, 8.5 und 8.6, ein echtes abgeschlossenes Backup-Ticket mit pending=false, veränderte Dateien, Links, korrupte Sicherungen, Prozessabbruch, recover und rollback. Der Test simuliert die Receiver-Umgebung.
 

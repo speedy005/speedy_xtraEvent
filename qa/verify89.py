@@ -1,4 +1,4 @@
-"""Read-only comparison of a staged 9.1 release, sources and every supported FULL."""
+"""Read-only comparison of a staged 9.2 release, sources and every supported FULL."""
 from pathlib import Path
 import ast, hashlib, json, sys, zipfile
 
@@ -14,8 +14,8 @@ def verify(directory):
     assert __debug__
     source = Path(__file__).resolve().parents[1]
     pkg = source/"packages"
-    version = "9.1"
-    names = ["installer.sh", "speedy_xtraEvent-9.1-FULL.zip", "speedy_xtraEvent-9.1-Update.zip"]
+    version = "9.2"
+    names = ["installer.sh", "speedy_xtraEvent-9.2-FULL.zip", "speedy_xtraEvent-9.2-Update.zip"]
     expected = names + [name+".sha256" for name in names]
     assert sorted(p.name for p in directory.iterdir()) == sorted(expected+["SHA256SUMS.txt"])
     assets = {}
@@ -38,7 +38,7 @@ def verify(directory):
     assert full==current
     plugin="usr/lib/enigma2/python/Plugins/Extensions/speedy_xtraEvent/"
     assert full[plugin+"managed.sha256"]==fields["TARGET"]
-    assert fields["ACCEPT"].keys()==set("8.4 8.5 8.6 8.7 8.8 8.9 9.0".split())
+    assert fields["ACCEPT"].keys()==set("8.4 8.5 8.6 8.7 8.8 8.9 9.0 9.1".split())
     changes=set()
     bases={}
     for v,h in fields["ACCEPT"].items():

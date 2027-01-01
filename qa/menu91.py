@@ -107,13 +107,19 @@ with tempfile.TemporaryDirectory() as folder:
     path=Path(folder)/'settings-9.0.json'
     cfg.posterOutput.value='275x385'
     cfg.bannerOutput.value='920x220'
+    sizes={}
+    for key in ('posterOutput','bannerOutput','TMDBpostersize','TVDBpostersize','imdb_Poster_size','FANART_Poster_Resize','TVDB_Banner_Size','FANART_Banner_Size'):
+        sizes[key]='920x220' if 'banner' in key.lower() else '275x385'
+        getattr(cfg,key).value=sizes[key]
     cfg.timerClock.value=[3,15]
     cfg.showMainMenu.value=True
     env['settings_snapshot'](False)
     data=json.loads(path.read_text())
     assert data['showMainMenu'] and 'tmdbAPI' not in data
     cfg.showMainMenu.value=False
+    for key in sizes:getattr(cfg,key).value=''
     env['settings_snapshot'](True)
+    assert all(getattr(cfg,key).value==val for key,val in sizes.items())
     assert cfg.showMainMenu.value is True
     del data['showMainMenu'],data['posterOutput'],data['bannerOutput']
     path.write_text(json.dumps(data))
@@ -126,7 +132,7 @@ with tempfile.TemporaryDirectory() as folder:
     try:env['settings_snapshot'](True)
     except ValueError:pass
     else:raise AssertionError('unsafe type')
-with zipfile.ZipFile('qa/speedy_xtraEvent-9.0-FULL.zip') as archive:
+with zipfile.ZipFile('qa/speedy_xtraEvent-9.1-FULL.zip') as archive:
     for key in ('plugin.py','online_update.py'):
         assert archive.read((p/key).as_posix())==(p/key).read_bytes()
-print('Missing menu API fallback, 11 settings labels, 9.0 and 9.1 snapshots, invalid data and protected files OK')
+print('Missing menu API fallback, 11 settings labels, old and 9.2 snapshots, invalid data and protected files OK')

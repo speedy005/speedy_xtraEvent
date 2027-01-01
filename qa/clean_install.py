@@ -82,7 +82,7 @@ with tempfile.TemporaryDirectory() as work:
     store=root/'.speedy_xtraEvent-updates'
     state=store/'state.json'
     target=load(full)
-    versions={v:load(Path('qa/speedy_xtraEvent-'+v+'-FULL.zip')) for v in ('8.4','8.5','8.6','8.7','8.8','8.9','9.0')}
+    versions={v:load(Path('qa/speedy_xtraEvent-'+v+'-FULL.zip')) for v in ('8.4','8.5','8.6','8.7','8.8','8.9','9.0','9.1')}
     external=sorted(n for n in target if not n.startswith(PLUGIN))
     assert len(external)==22 and 'Tools/speedy_xtraTool.py' in external
     tool=root/'Tools/speedy_xtraTool.py'
@@ -117,7 +117,7 @@ with tempfile.TemporaryDirectory() as work:
     state.write_bytes(prior)
     archives={f.relative_to(root).as_posix():f.read_bytes() for f in store.rglob('*')
               if f.is_file() and f!=state}
-    for v in ('9.0','8.9','8.8','8.7','8.6','8.5','8.4'):
+    for v in ('9.1','9.0','8.9','8.8','8.7','8.6','8.5','8.4'):
         shared={n:versions[v][n] for n in external}
         put(shared)
         diff=sum(shared[n]!=target[n] for n in external)
@@ -128,7 +128,7 @@ with tempfile.TemporaryDirectory() as work:
         cmd('check')
         assert all((root/n).read_bytes()==b for n,b in target.items())
         assert json.loads(state.read_bytes())=={'last':None}
-        marker=root/'.speedy-fresh-9.1.json'
+        marker=root/'.speedy-fresh-9.2.json'
         record=json.loads(marker.read_bytes())
         assert len(record['saved'])==23
         folder=store/record['folder']

@@ -1,19 +1,19 @@
 # speedy_xtraEvent
 
-## 9.1 · Hauptmenü / Main menu
+## 9.2 · Bildgrößen / Image sizes
 
-- **de** Optionaler Eintrag im Enigma2-Hauptmenü. Fette Uhr mit Sekunden, Bildgrößen, robustere Downloads und Diagnose.
-- **en** Optional entry in the Enigma2 main menu. Bold clock with seconds, image sizes, safer downloads and diagnostics.
-- **tr** Enigma2 ana menüsünde isteğe bağlı giriş. Saniyeli kalın saat, resim boyutları, güvenli indirme ve tanılama.
-- **ru** Пункт в главном меню Enigma2 можно включить или скрыть. Жирный шрифт часов с секундами, размеры изображений, загрузка и диагностика.
-- **ar** خيار لإظهار الإضافة في قائمة Enigma2 الرئيسية. ساعة بخط عريض مع الثواني وأحجام الصور وتنزيل أكثر أمانًا وتشخيص.
-- **fr** Entrée facultative dans le menu principal d’Enigma2. Horloge en gras avec secondes, tailles des images, téléchargements et diagnostic.
-- **es** Entrada opcional en el menú principal de Enigma2. Reloj en negrita con segundos, tamaños de imagen, descargas y diagnóstico.
-- **it** Voce facoltativa nel menu principale di Enigma2. Orologio in grassetto con secondi, dimensioni immagini, download e diagnostica.
-- **pt** Entrada opcional no menu principal do Enigma2. Relógio em negrito com segundos, tamanhos de imagem, transferências e diagnóstico.
-- **pl** Opcjonalna pozycja w menu głównym Enigma2. Pogrubiony zegar z sekundami, rozmiary obrazów, pobieranie i diagnostyka.
-- **el** Προαιρετική καταχώριση στο κύριο μενού του Enigma2. Έντονο ρολόι με δευτερόλεπτα, μεγέθη εικόνων, λήψεις και διάγνωση.
+- **de** Banner 920 × 220 und Poster 275 × 385 sind auch in den Größenlisten der Anbieter und der manuellen Suche wählbar.
+- **en** Choose 920 × 220 banners and 275 × 385 posters in provider settings and manual search.
+- **tr** Sağlayıcı ayarlarında ve manuel aramada 920 × 220 afiş ve 275 × 385 poster seçilebilir.
+- **ru** В настройках источников и ручном поиске доступны баннеры 920 × 220 и постеры 275 × 385.
+- **ar** يمكن اختيار لافتات 920 × 220 وملصقات 275 × 385 في إعدادات المزوّد والبحث اليدوي.
+- **fr** Choisissez des bannières 920 × 220 et des affiches 275 × 385 dans les réglages des fournisseurs et la recherche manuelle.
+- **es** Elige banners de 920 × 220 y carteles de 275 × 385 en los ajustes de proveedores y la búsqueda manual.
+- **it** Scegli banner 920 × 220 e poster 275 × 385 nelle impostazioni dei fornitori e nella ricerca manuale.
+- **pt** Escolha banners de 920 × 220 e cartazes de 275 × 385 nas definições dos fornecedores e na pesquisa manual.
+- **pl** W ustawieniach dostawców i wyszukiwaniu ręcznym można wybrać banery 920 × 220 i plakaty 275 × 385.
+- **el** Επιλέξτε μπάνερ 920 × 220 και αφίσες 275 × 385 στις ρυθμίσεις παρόχων και στη χειροκίνητη αναζήτηση.
 
-**DE** Das Plugin-Menü bleibt immer verfügbar. Die neue Option ist standardmäßig ausgeschaltet und wird bei Updates übernommen. FULL für die Neuinstallation, kumulatives Update von 8.4 bis einschließlich 9.0. Nach dem Update die Benutzeroberfläche neu starten.
+**DE** In den Einstellungen unter Banner oder Poster die Größe mit ← und → wählen und speichern. Die globale Auswahl „Anbietergröße“ verwendet die jeweilige Anbietereinstellung. Eine feste globale Größe gilt für alle Quellen. Die bisherigen Formate bleiben erhalten. FULL für Neuinstallationen, kumulatives Update von 8.4 bis 9.1.
 
-**EN** Plugin menu access remains available. The new option defaults to No and persists across updates. Use FULL for a fresh installation or Update for versions 8.4 through 9.0. Restart the GUI after updating.
+**EN** Use ← and → under Banner or Poster and save. Choose “Provider size” to use each provider’s setting. A fixed global size applies to all sources. Existing sizes remain available. Use FULL for a new installation or the cumulative update from 8.4 through 9.1.

@@ -821,10 +821,22 @@ def artwork_get(get):
     return get
 
 
-def output_size(cfg, category):
-    size = {'poster':(275,385), 'banner':(920,220)}.get(category)
-    if size and getattr(getattr(cfg,category+'Output',None),'value',None)=='%dx%d'%size:
-        return size
+def output_size(cfg, category, source=""):
+    """Provider options affect that source only. The global size applies to all."""
+    size = {"poster":(275,385), "banner":(920,220)}.get(category)
+    if not size:
+        return None
+    controls = {
+        "poster": {"tmdb":"TMDBpostersize", "tvdb":"TVDBpostersize",
+                   "fanart":"FANART_Poster_Resize", "imdb":"imdb_Poster_size",
+                   "imdb(poster)":"imdb_Poster_size"},
+        "banner": {"tvdb":"TVDB_Banner_Size", "fanart":"FANART_Banner_Size"}
+    }
+    option = controls[category].get(source)
+    for name in (category+"Output", option):
+        if name and getattr(getattr(cfg,name,None),"value",None) == "%dx%d"%size:
+            return size
+    return None
 
 
 def fit_artwork(image,size):
@@ -1046,7 +1058,7 @@ class ArtworkSearch:
     def provider(self, category, source):
         if source == "tmdb":
             size = self.value("TMDB" + category + "size", "original")
-            if output_size(self.cfg,category) and size in ("w92","w154","w185"):
+            if output_size(self.cfg,category,source) and size in ("w92","w154","w185","275x385"):
                 size = "w342"
             base = "https://image.tmdb.org/t/p/" + size
             def quality(image):
@@ -1079,7 +1091,7 @@ class ArtworkSearch:
                 for image in data.iter("Banner"):
                     if image.findtext("BannerType") == kind:
                         path = image.findtext("BannerPath")
-                        if not output_size(self.cfg,category) and self.value("TVDB" + category + "size") == "thumbnail":
+                        if not output_size(self.cfg,category,source) and self.value("TVDB" + category + "size") == "thumbnail":
                             path = image.findtext("ThumbnailPath") or path
                         if path and image.findtext("Language") in ("de", "en", "", None):
                             found = True
@@ -1221,7 +1233,7 @@ def artwork_sources(cfg, category):
 
 
 def artwork_scale(search, source, category):
-    size = output_size(search.cfg,category)
+    size = output_size(search.cfg,category,source)
     if size:
         return size
     if category == "banner":

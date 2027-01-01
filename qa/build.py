@@ -16,6 +16,7 @@ def main():
     require(any(p.name=='speedy_xtraEvent-8.8-FULL.zip' and hashlib.sha256(p.read_bytes()).hexdigest()=='2479a698f558b7ed5fea948a056b4a3f08231442e9da087c8b6a165ad2a9eda6' for p in bases),'Original 8.8 baseline required')
     require(any(p.name=='speedy_xtraEvent-8.9-FULL.zip' and hashlib.sha256(p.read_bytes()).hexdigest()=='7a4098ee2f90d0c64c54c731a86f29d76a1ef823154a07740b9581f3401ef64e' for p in bases),'Original 8.9 baseline required')
     require(any(p.name=='speedy_xtraEvent-9.0-FULL.zip' and hashlib.sha256(p.read_bytes()).hexdigest()=='85eacd0d17a636cf9896013bcb85be2b0a4338be021ef62a83d9a61d403e00e3' for p in bases),'Original 9.0 baseline required')
+    require(any(p.name=='speedy_xtraEvent-9.1-FULL.zip' and hashlib.sha256(p.read_bytes()).hexdigest()=='9fafe7e6788a7b10298046a9b216deabc08cf91c5947529306151453251085b3' for p in bases),'Original 9.1 baseline required')
     source={p.as_posix()[len(BASE):]:p.read_bytes() for p in Path('usr').rglob('*') if p.is_file()}
     v=source[PLUGIN+'version'].decode('ascii').strip()
     require(v and all(i.isdigit() for i in v.split('.')), 'Invalid version')

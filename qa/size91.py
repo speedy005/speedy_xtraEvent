@@ -17,7 +17,7 @@ except ImportError:
             self.size=tuple(map(int,subprocess.check_output(['identify','-format','%w %h','-'],input=data).split()))
             self.width,self.height=self.size
         @classmethod
-        def open(cls,b):return cls(b.read())
+        def open(cls,b):return cls(b.read() if hasattr(b,"read") else Path(b).read_bytes())
         @classmethod
         def new(cls,mode,size,color):
             return cls(subprocess.check_output(['convert','-size','%dx%d'%size,'xc:'+color,'png:-']))

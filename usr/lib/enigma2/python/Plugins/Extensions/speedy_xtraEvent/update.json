@@ -139,7 +139,8 @@
     "main_menu": "Show in the Enigma2 main menu",
     "main_menu_help": "The plugin remains available in the plugin menu.",
     "provider_size": "Provider size",
-    "skipped": "Skipped"
+    "skipped": "Skipped",
+    "banner_sources": "Banner · TVDB / FANART / Bing / Google"
   },
   "de": {
     "installed": "Installiert",
@@ -281,7 +282,8 @@
     "main_menu": "Im Enigma2-Hauptmenü anzeigen",
     "main_menu_help": "Der Zugang über das Plugin-Menü bleibt immer erhalten.",
     "provider_size": "Anbietergröße",
-    "skipped": "Übersprungen"
+    "skipped": "Übersprungen",
+    "banner_sources": "Banner · TVDB / FANART / Bing / Google"
   },
   "tr": {
     "installed": "Kurulu",
@@ -423,7 +425,8 @@
     "main_menu": "Enigma2 ana menüsünde göster",
     "main_menu_help": "Eklentiye eklentiler menüsünden her zaman erişilebilir.",
     "provider_size": "Sağlayıcı boyutu",
-    "skipped": "Atlandı"
+    "skipped": "Atlandı",
+    "banner_sources": "Afiş şeridi · TVDB / FANART / Bing / Google"
   },
   "ru": {
     "installed": "Установлено",
@@ -565,7 +568,8 @@
     "main_menu": "Показывать в главном меню Enigma2",
     "main_menu_help": "Плагин всегда доступен в меню плагинов.",
     "provider_size": "Размер поставщика",
-    "skipped": "Пропущено"
+    "skipped": "Пропущено",
+    "banner_sources": "Баннер · TVDB / FANART / Bing / Google"
   },
   "ar": {
     "installed": "المثبت",
@@ -707,7 +711,8 @@
     "main_menu": "إظهار في قائمة Enigma2 الرئيسية",
     "main_menu_help": "تظل الإضافة متاحة دائمًا في قائمة الإضافات.",
     "provider_size": "حجم المزوّد",
-    "skipped": "تم التخطي"
+    "skipped": "تم التخطي",
+    "banner_sources": "لافتة · TVDB / FANART / Bing / Google"
   },
   "fr": {
     "installed": "Installé",
@@ -849,7 +854,8 @@
     "main_menu": "Afficher dans le menu principal d’Enigma2",
     "main_menu_help": "Le module reste accessible dans le menu des extensions.",
     "provider_size": "Taille du fournisseur",
-    "skipped": "Ignorés"
+    "skipped": "Ignorés",
+    "banner_sources": "Bannière · TVDB / FANART / Bing / Google"
   },
   "es": {
     "installed": "Instalada",
@@ -991,7 +997,8 @@
     "main_menu": "Mostrar en el menú principal de Enigma2",
     "main_menu_help": "El complemento sigue disponible en el menú de complementos.",
     "provider_size": "Tamaño del proveedor",
-    "skipped": "Omitidos"
+    "skipped": "Omitidos",
+    "banner_sources": "Banner · TVDB / FANART / Bing / Google"
   },
   "it": {
     "installed": "Installata",
@@ -1133,7 +1140,8 @@
     "main_menu": "Mostra nel menu principale di Enigma2",
     "main_menu_help": "Il plugin resta sempre accessibile dal menu dei plugin.",
     "provider_size": "Dimensioni del fornitore",
-    "skipped": "Ignorati"
+    "skipped": "Ignorati",
+    "banner_sources": "Banner · TVDB / FANART / Bing / Google"
   },
   "pt": {
     "installed": "Instalada",
@@ -1275,7 +1283,8 @@
     "main_menu": "Mostrar no menu principal do Enigma2",
     "main_menu_help": "O acesso pelo menu de extensões permanece disponível.",
     "provider_size": "Tamanho do fornecedor",
-    "skipped": "Ignorados"
+    "skipped": "Ignorados",
+    "banner_sources": "Faixa · TVDB / FANART / Bing / Google"
   },
   "pl": {
     "installed": "Zainstalowano",
@@ -1417,7 +1426,8 @@
     "main_menu": "Pokaż w menu głównym Enigma2",
     "main_menu_help": "Wtyczka jest zawsze dostępna w menu wtyczek.",
     "provider_size": "Rozmiar dostawcy",
-    "skipped": "Pominięto"
+    "skipped": "Pominięto",
+    "banner_sources": "Baner · TVDB / FANART / Bing / Google"
   },
   "el": {
     "installed": "Εγκατεστημένη",
@@ -1559,6 +1569,7 @@
     "main_menu": "Εμφάνιση στο κύριο μενού του Enigma2",
     "main_menu_help": "Το πρόσθετο παραμένει διαθέσιμο στο μενού προσθέτων.",
     "provider_size": "Μέγεθος παρόχου",
-    "skipped": "Παραλείφθηκαν"
+    "skipped": "Παραλείφθηκαν",
+    "banner_sources": "Μπάνερ · TVDB / FANART / Bing / Google"
   }
 }

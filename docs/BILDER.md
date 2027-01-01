@@ -1,4 +1,13 @@
-# Bilder und Diagnose in 9.1
+# Bilder und Diagnose in 9.2
+
+Mit ← und → die Größe wählen und die Einstellungen speichern. In der manuellen Suche zuerst Bildart und Quelle einstellen. Für Banner eignen sich TVDB, Fanart, Bing und Google. Manuell übernommene Banner werden im Bannerordner unter dem Sendungstitel gespeichert.
+
+| Bildart | Ausgabe | Eigene Größenauswahl |
+|---|---|---|
+| Banner | 920 × 220 px | TVDB, Fanart |
+| Poster | 275 × 385 px | TMDB, TVDB, Fanart, IMDb (manuelle Suche) |
+
+Die Einstellung „Anbietergröße“ erlaubt unterschiedliche Größen je Quelle. Ein festes Format in der allgemeinen Zeile „(px)“ gilt für alle Quellen, die Suche im Web und die Bildoptimierung. Bei Bing und Google ändert die manuelle Größenwahl diese allgemeine Einstellung. Die Optimierung kann die Herkunft bestehender Dateien nicht erkennen.
 
 Unter Poster und Banner bleibt die Anbietergröße voreingestellt. Optional lassen sich 275 × 385 Pixel für Poster und 920 × 220 Pixel für Banner speichern. Bei abweichendem Seitenverhältnis entstehen schwarze Ränder. Der Download überspringt vorhandene Dateien. Die ausdrücklich gestartete Bildoptimierung bearbeitet auch vorhandene JPEG-Dateien der ausgewählten Kategorie. Favoriten sind geschützt.
 

@@ -408,10 +408,12 @@ config.plugins.speedy_xtraEvent.TMDBpostersize = ConfigSelection(default="w185",
     ("w342", "342x513"),
     ("w500", "500x750"),
     ("w780", "780x1170"),
-    ("original", "ORIGINAL")])
+    ("original", "ORIGINAL"),
+    ("275x385", "275 × 385 px")])
 config.plugins.speedy_xtraEvent.TVDBpostersize = ConfigSelection(default="thumbnail", choices = [
     ("thumbnail", "340x500"),
-    ("fileName", "original(680x1000)")])
+    ("fileName", "original(680x1000)"),
+    ("275x385", "275 × 385 px")])
 config.plugins.speedy_xtraEvent.TMDBbackdropsize = ConfigSelection(default="w300", choices = [
     ("w300", "300x170"),
     ("w780", "780x440"),
@@ -432,16 +434,19 @@ config.plugins.speedy_xtraEvent.FANART_Poster_Resize = ConfigSelection(default="
     ("5", "200x285"),
     ("3", "333x475"),
     ("2", "500x713"),
-    ("1", "1000x1426")])
+    ("1", "1000x1426"),
+    ("275x385", "275 × 385 px")])
 config.plugins.speedy_xtraEvent.FANART_Backdrop_Resize = ConfigSelection(default="2", choices = [
     ("2", "original/2"),
     ("1", "original")])
 config.plugins.speedy_xtraEvent.imdb_Poster_size = ConfigSelection(default="185", choices = [
     ("185", "185x278"),
     ("344", "344x510"),
-    ("500", "500x750")])
+    ("500", "500x750"),
+    ("275x385", "275 × 385 px")])
 config.plugins.speedy_xtraEvent.PB = ConfigSelection(default="posters", choices = [
     ("posters", _labels['columns'][0]),
+    ("banners", _labels['columns'][2]),
     ("backdrops", _labels['columns'][1]),
     ("logos", _labels['columns'][4])])
 config.plugins.speedy_xtraEvent.srcs = ConfigSelection(default="TMDB", choices = [
@@ -461,13 +466,14 @@ config.plugins.speedy_xtraEvent.FanartSearchType = ConfigSelection(default="tv",
 config.plugins.speedy_xtraEvent.TVDB_Banner_Size = ConfigSelection(default="1", choices = [
     ("1", "758x140"),
     ("2", "379x70"),
-    ("4", "190x35")])
+    ("4", "190x35"),
+    ("920x220", "920 × 220 px")])
 config.plugins.speedy_xtraEvent.FANART_Banner_Size = ConfigSelection(default="1", choices = [
     ("1", "1000x185"),
     ("2", "500x92"),
     ("4", "250x46"),
-    ("8", "125x23")
-    ])
+    ("8", "125x23"),
+    ("920x220", "920 × 220 px")])
 logout(data="speedy_xtra configs end and logfile off or on, false off, true on")
 logout(data=str(config.plugins.speedy_xtraEvent.logFiles.value))
 if config.plugins.speedy_xtraEvent.logFiles.value == True:
@@ -1235,27 +1241,28 @@ class speedy_xtraEventManualSearch(Screen, ConfigListScreen):
         list.append(getConfigListEntry(_(lng.get(lang, '10')), config.plugins.speedy_xtraEvent.searchLang))
         list.append(getConfigListEntry(_(lng.get(lang, '61')), config.plugins.speedy_xtraEvent.PB))
         list.append(getConfigListEntry(_(lng.get(lang, '62')), config.plugins.speedy_xtraEvent.srcs))
-        if config.plugins.speedy_xtraEvent.srcs.value == "TMDB":
-            list.append(getConfigListEntry(_(lng.get(lang, '63')), config.plugins.speedy_xtraEvent.searchType))
-            if config.plugins.speedy_xtraEvent.PB.value == "posters":
-                list.append(getConfigListEntry(_("\t{}".format(lng.get(lang, '49'))), config.plugins.speedy_xtraEvent.TMDBpostersize))
-            elif config.plugins.speedy_xtraEvent.PB.value == "backdrops":
-                list.append(getConfigListEntry(_("\t{}".format(lng.get(lang, '49'))), config.plugins.speedy_xtraEvent.TMDBbackdropsize))
-            elif config.plugins.speedy_xtraEvent.PB.value == "logos":
-                list.append(getConfigListEntry(_("\t{}".format(lng.get(lang, '49'))), config.plugins.speedy_xtraEvent.TMDBlogosize))
-        if config.plugins.speedy_xtraEvent.srcs.value == "TVDB":
-            if config.plugins.speedy_xtraEvent.PB.value == "posters":
-                list.append(getConfigListEntry(_("\t{}".format(lng.get(lang, '49'))), config.plugins.speedy_xtraEvent.TVDBpostersize))
-            else:
-                list.append(getConfigListEntry(_("\t{}".format(lng.get(lang, '49'))), config.plugins.speedy_xtraEvent.TVDBbackdropsize))
-        if config.plugins.speedy_xtraEvent.srcs.value == "FANART":
-            list.append(getConfigListEntry(lng.get(lang, '63'), config.plugins.speedy_xtraEvent.FanartSearchType))
-            if config.plugins.speedy_xtraEvent.PB.value == "posters":
-                list.append(getConfigListEntry(_("\t{}".format(lng.get(lang, '49'))), config.plugins.speedy_xtraEvent.FANART_Poster_Resize))
-            else:
-                list.append(getConfigListEntry(_("\t{}".format(lng.get(lang, '49'))), config.plugins.speedy_xtraEvent.FANART_Backdrop_Resize))
-        if config.plugins.speedy_xtraEvent.srcs.value == "IMDB(poster)":
-            list.append(getConfigListEntry(_("\t{}".format(lng.get(lang, '49'))), config.plugins.speedy_xtraEvent.imdb_Poster_size))
+        cfg = config.plugins.speedy_xtraEvent
+        source = cfg.srcs.value
+        kind = cfg.PB.value
+        if source == "TMDB" and kind != "banners":
+            list.append(getConfigListEntry(lng.get(lang, '63'), cfg.searchType))
+        if source == "FANART":
+            list.append(getConfigListEntry(lng.get(lang, '63'), cfg.FanartSearchType))
+        sizes = {
+            "posters": {"TMDB":cfg.TMDBpostersize, "TVDB":cfg.TVDBpostersize,
+                        "FANART":cfg.FANART_Poster_Resize, "IMDB(poster)":cfg.imdb_Poster_size,
+                        "Bing":cfg.posterOutput, "Google":cfg.posterOutput},
+            "banners": {"TVDB":cfg.TVDB_Banner_Size, "FANART":cfg.FANART_Banner_Size,
+                        "Bing":cfg.bannerOutput, "Google":cfg.bannerOutput},
+            "backdrops": {"TMDB":cfg.TMDBbackdropsize, "TVDB":cfg.TVDBbackdropsize,
+                          "FANART":cfg.FANART_Backdrop_Resize},
+            "logos": {"TMDB":cfg.TMDBlogosize}
+        }
+        size = sizes.get(kind, {}).get(source)
+        if size is not None:
+            list.append(getConfigListEntry(lng.get(lang, '49'), size))
+        elif kind == "banners":
+            list.append(getConfigListEntry(self._words['banner_sources']))
         list.append(getConfigListEntry(""))
         list.append(getConfigListEntry(_(lng.get(lang, '58')), config.plugins.speedy_xtraEvent.imgNmbr))
         list.append(getConfigListEntry(""))
@@ -1402,6 +1409,9 @@ class speedy_xtraEventManualSearch(Screen, ConfigListScreen):
                 kind = "movie" if cfg.FanartSearchType.value == "movies" else "tv"
             if source == "tvdb":
                 kind = "tv"
+            if category == "banner" and source not in ("tvdb","fanart","bing","google"):
+                self.safeSetStatus(self._words["banner_sources"])
+                return
             if category == "logo" and source != "tmdb":
                 self.safeSetStatus(self._words["logo_only"])
                 return
@@ -1443,7 +1453,7 @@ class speedy_xtraEventManualSearch(Screen, ConfigListScreen):
             try:
                 page = provider_request(requests.get,url, headers={"User-Agent": "Mozilla/5.0", "Accept-Language": "de,en;q=0.8"}, timeout=(5, 10))
                 for image in re.findall(r'src="(https://m.media-amazon.com/images/[^"]+)"', page.text):
-                    size = 342 if output_size(config.plugins.speedy_xtraEvent,"poster") else config.plugins.speedy_xtraEvent.imdb_Poster_size.value
+                    size = 342 if output_size(config.plugins.speedy_xtraEvent,"poster","imdb") else config.plugins.speedy_xtraEvent.imdb_Poster_size.value
                     yield "imdb", image.split("._V1_")[0] + "._V1_UX{}_AL_.jpg".format(size) if "._V1_" in image else image
                     break
             except requests.RequestException:
@@ -1457,7 +1467,7 @@ class speedy_xtraEventManualSearch(Screen, ConfigListScreen):
             self.iNmbr = config.plugins.speedy_xtraEvent.imgNmbr.value
             kind = config.plugins.speedy_xtraEvent.PB.value
             number = self.iNmbr
-            if kind != "logos" and config.plugins.speedy_xtraEvent.srcs.value == "IMDB(poster)":
+            if kind == "posters" and config.plugins.speedy_xtraEvent.srcs.value == "IMDB(poster)":
                 kind, number = "poster", 1
             suffix = "-{}-{}.{}".format(kind, number, "png" if kind == "logos" else "jpg")
             self.path = _sxe.lookup_file(os.path.join(pathLoc, "mSearch"), self.manual_file_title(), suffix)
@@ -1541,6 +1551,9 @@ class speedy_xtraEventManualSearch(Screen, ConfigListScreen):
                 else:
                     target = "{}EMC/{}-poster.jpg".format(pathLoc, _sxe.cache_title(target_title))
 
+            elif config.plugins.speedy_xtraEvent.PB.value == "banners":
+                target = os.path.join(pathLoc, "banner", _sxe.cache_title(target_title) + ".jpg")
+
             elif config.plugins.speedy_xtraEvent.PB.value == "backdrops":
                 logout(data="------------------ def append backdrop")
                 if config.plugins.speedy_xtraEvent.searchModManuel.value == lng.get(lang, '16'):
@@ -1589,9 +1602,14 @@ class speedy_xtraEventManualSearch(Screen, ConfigListScreen):
 
                     elif config.plugins.speedy_xtraEvent.PB.value == "posters":
                         logout(data="------------------ def append 16 resize poster")
-                        im1 = Image.open(target)
-                        im1 = fit_artwork(im1,output_size(_smart,"poster") or (185,272))
-                        im1.save(target)
+                        size = output_size(_smart,"poster",_smart.srcs.value.lower()) or (185,272)
+                        with Image.open(target) as im1:
+                            if im1.size != size:
+                                fitted = fit_artwork(im1,size)
+                            else:
+                                fitted = None
+                        if fitted is not None:
+                            fitted.save(target,quality=92)
 
                     elif config.plugins.speedy_xtraEvent.PB.value == "logos":
                         logout(data="------------------ def append logo saved")
