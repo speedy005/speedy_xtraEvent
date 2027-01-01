@@ -106,5 +106,5 @@ obj.save()
 for i in range(100):
  if not lock.locked():break
  time.sleep(.005)
-assert obj.launched and received==[(['Title'],['2020'],True)] and not lock.locked()
+assert obj.launched and received==[(['Title (2020)'],['2020'],True)] and not lock.locked()
 print('Real headless constructor, EPG, title deduplication, thread and completion OK')

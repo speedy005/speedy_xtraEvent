@@ -95,7 +95,7 @@ class speedy_xtraParental(_sxe.RenderJobs, Renderer):
                     logout(data="event")
                     logout(data=str(evnt))
                     evnt = safe_str(evnt).replace('\xc2\x86', '').replace('\xc2\x87', '')
-                    evntNm = clean_search_title(evnt)
+                    evntNm = evnt if _sxe.usable_title(evnt) else ""
                     logout(data="evntNm")
                     logout(data=str(evntNm))
                     def map_rating_to_fsk(value):

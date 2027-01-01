@@ -28,7 +28,7 @@ with tempfile.TemporaryDirectory() as tmp:
   r=requests.Response();r.status_code=code;r._content=data;r._content_consumed=True;r.headers['Content-Length']=str(size)
   try:job._save_transfer(path,r)
   except IOError:assert path.read_bytes()==b'old'
-  else:assert size==200000 and path.read_bytes()==data
+  else:assert path.read_bytes()==b"old"
   assert list(Path(tmp).iterdir())==[path]
  job._cache_path=tmp
  cfg=NS(value=False)
@@ -39,5 +39,7 @@ with tempfile.TemporaryDirectory() as tmp:
  old=folder/'old';old.touch();os.utime(old,(1,1))
  (folder/'new').touch();(folder/'link').symlink_to(old)
  job._expire_files('poster');assert not log
- cfg.value=True;job._expire_files('poster');assert log==[str(old)]
+ cfg.value=True;job._expire_files('poster');assert not log
+ folder.rename(Path(tmp)/'infos')
+ job._expire_files('infos');assert log==[str(Path(tmp)/'infos/old')]
 print('Session reuse, cookie reset, HTTP errors, empty/truncated responses, streaming, cleanup age and symlinks OK')

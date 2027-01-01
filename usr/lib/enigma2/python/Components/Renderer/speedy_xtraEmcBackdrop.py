@@ -68,7 +68,7 @@ class speedy_xtraEmcBackdrop(_sxe.RenderJobs, Renderer):
                         pstrNm = "{}speedy_xtraEvent/EMC/{}-backdrop.jpg".format(pathLoc, movieNm.strip())
                         logout(data=str(pstrNm))
 
-                        self._images([pstrNm, _sxe.resource("pic/noMovie.jpg")], loadJPG, 2)
+                        self._images(_sxe.cache_paths(os.path.join(pathLoc,"speedy_xtraEvent","EMC"),movieNm.strip(),"-backdrop.jpg",clean_movie_filename(raw_name,legacy=True))+[_sxe.resource("pic/noMovie.jpg")], loadJPG, 2)
                     else:
                         self.instance.hide()
                 except Exception as err:

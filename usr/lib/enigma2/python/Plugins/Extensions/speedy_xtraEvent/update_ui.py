@@ -34,7 +34,7 @@ def layout(width):
         screen += widget(name, 30 + 318*i, 506, 304, 52, 23,
                          'halign="center" valign="center" foregroundColor="#ffffff" backgroundColor="#%s"' % color)
     bg, accent, selection = compat.palette()
-    return compat.clock_style((screen + '</screen>').replace('#101e30', bg).replace('#69ffcf', accent).replace('#90ddff', accent))
+    return compat.designer((screen + '</screen>').replace('#101e30', bg).replace('#69ffcf', accent).replace('#90ddff', accent))
 
 
 def text(s):
@@ -147,6 +147,7 @@ class SpeedyUpdate(Screen):
 
     def run(self, action, fn, *args):
         self.busy = True
+        compat.message_style(self,False)
         self['status'].setText(text(self.t['working']))
         self['go'].setText('')
         self['back'].setText('')
@@ -217,6 +218,7 @@ class SpeedyUpdate(Screen):
         if not self.done:
             self['go'].setText(text(self.t['update' if self.release else 'check']))
             self['back'].setText(text(self.t['rollback']))
+        compat.message_style(self,bool(error))
         self['status'].setText(text(self.t.get(status, self.t['invalid'])))
         if self.completed_version:
             self.ask_restart()

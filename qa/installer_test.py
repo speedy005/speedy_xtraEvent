@@ -67,7 +67,7 @@ def verify(folder,old,full,delta,fresh=True):
     from contextlib import redirect_stdout
     actions=[]
     def record(*args):actions.append(args)
-    with patch.dict(env,execute=record,platform_check=lambda:None,space=lambda:None,missing=lambda:[],running=Mock(side_effect=[True,False,False])),patch.object(sys,'argv',['-',str(script),'update']),patch.object(os,'geteuid',return_value=0),patch.object(os,'open',return_value=101),patch('fcntl.flock'),patch('time.sleep'),patch('subprocess.check_call',side_effect=record):
+    with patch.dict(env,execute=record,system_manager=lambda:False,platform_check=lambda:None,space=lambda:None,missing=lambda:[],running=Mock(side_effect=[True,False,False])),patch.object(sys,'argv',['-',str(script),'update']),patch.object(os,'geteuid',return_value=0),patch.object(os,'open',return_value=101),patch('fcntl.flock'),patch('time.sleep'),patch('subprocess.check_call',side_effect=record):
         with patch('builtins.open',return_value=io.StringIO('NO\n')):
             try:env['main']()
             except RuntimeError as err:assert str(err)=='Cancelled'
@@ -76,6 +76,10 @@ def verify(folder,old,full,delta,fresh=True):
         actions.clear()
         with patch('builtins.open',return_value=io.StringIO('JA\n')):env['main']()
         assert actions==[('update',),(['init','4'],),('update',True),(['init','3'],)]
+        with patch.dict(env,system_manager=lambda:True,running=Mock(side_effect=[True,False,False])),patch('subprocess.run',return_value=Mock(returncode=0)),patch('builtins.open',return_value=io.StringIO('YES\n')):
+            actions.clear()
+            env['main']()
+            assert actions==[('update',),(['systemctl','stop','enigma2.service'],),('update',True),(['systemctl','start','enigma2.service'],)]
     print('GUI confirmation rejected/accepted and restart sequence OK (mocked)')
     # Exercise the configured-feed dependency path and refusals without
     # invoking a package manager on the build host.

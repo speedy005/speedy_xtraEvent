@@ -138,29 +138,9 @@ class speedy_xtraNextEventsPoster(_sxe.RenderJobs, Renderer):
                 if events and -len(events) <= self.nxEvnt < len(events):
                     logout(data="showPicture")
                     evnt = events[self.nxEvnt][0]
-                    logout(data=str(evnt))
-
-                    # hier live: entfernen
-                    Name = evnt.replace('\xc2\x86', '').replace('\xc2\x87', '').replace("live: ", "").replace("LIVE ", "")
-                    evnt = Name.replace("live: ", "").replace("LIVE ", "").replace("LIVE: ", "").replace("live ", "")
-                    logout(data="name live rausnehmen")
-                    logout(data=evnt)
-
-                    # hier versuch name nur vor dem :
-                    #name1 = evnt.split(": ", 1)
-                    #Name = name1[0]
-                    #logout(data="name   : abtrennen ")
-                    #logout(data=Name)
-
-                    evnt = Name
-                    # -------------------------------
-
-                    evntNm = REGEX.sub('', evnt).strip()
-                    logout(data=str(evntNm))
-                    pstrNm = "{}speedy_xtraEvent/poster/{}{}.jpg".format(pathLoc, self.nxEvntUsed, evntNm)
-                    #pstrNm = "{}speedy_xtraEvent/{}/{}.jpg".format(pathLoc, self.nxEvntUsed, evntNm)
-                    logout(data=str(pstrNm))
-                    self._images([pstrNm, os.path.join(os.path.dirname(pstrNm), _sxe.cache_title(clean_search_title(evnt)) + os.path.splitext(pstrNm)[1])], loadJPG, ignore_case=True)
+                    if not _sxe.usable_title(evnt):return
+                    evntNm = REGEX.sub('',evnt).strip()
+                    self._images(_sxe.cache_paths(os.path.join(pathLoc,"speedy_xtraEvent",'poster'),evnt,'.jpg',evntNm,clean_search_title(evnt)), loadJPG, ignore_case=True)
                 else:
                     self.instance.hide()
             else:

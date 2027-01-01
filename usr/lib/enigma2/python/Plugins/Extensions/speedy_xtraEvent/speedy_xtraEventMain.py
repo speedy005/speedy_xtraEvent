@@ -86,7 +86,7 @@ def safe_str(value):
         return ""
 
 
-def clean_movie_filename(name):
+def clean_movie_filename(name, legacy=False):
     """
     Clean movie filename and keep only the real movie title + optional year.
 
@@ -117,7 +117,10 @@ def clean_movie_filename(name):
         name = re.sub(r'\s{2,}', ' ', name).strip()
 
         # Remove bracket groups that are mostly release tags
-        name = re.sub(r'\[[^\]]+\]', ' ', name)
+        if legacy:
+            name = re.sub(r'\[[^\]]+\]', ' ', name)
+        else:
+            name = name.replace('[',' ').replace(']',' ')
         name = re.sub(r'\{[^\}]+\}', ' ', name)
         name = re.sub(r'\([^\)]*(YTS|PSA|RARBG|Rapta|NeoNoir|GalaxyRG|BONE)[^\)]*\)', ' ', name, flags=re.IGNORECASE)
 
@@ -154,12 +157,12 @@ def clean_movie_filename(name):
             name = re.sub(p, ' ', name, flags=re.IGNORECASE)
 
         # Remove leftover release-group style tails
-        name = re.sub(r'\b\w+-\w+\b$', ' ', name)
+        if legacy:name = re.sub(r'\b\w+-\w+\b$', ' ', name)
         name = re.sub(r'\b[A-Za-z0-9]+\.(MX|BZ)\b', ' ', name, flags=re.IGNORECASE)
 
         # Normalize brackets and dashes
         name = name.replace('(', ' ').replace(')', ' ')
-        name = re.sub(r'\s*-\s*', ' - ', name)
+        if legacy:name = re.sub(r'\s*-\s*', ' - ', name)
         name = re.sub(r'\s{2,}', ' ', name).strip()
 
         # Preserve decimal titles like 2.0
@@ -176,11 +179,12 @@ def clean_movie_filename(name):
         # Remove duplicate year occurrences from body, then append once
         if keep_year:
             body = re.sub(r'\b(19\d{2}|20\d{2})\b', ' ', name)
-            body = re.sub(r'\s*-\s*', ' ', body)
+            if legacy:body = re.sub(r'\s*-\s*', ' ', body)
+            body=body.rstrip(' -')
             body = re.sub(r'\s{2,}', ' ', body).strip()
             name = "{} {}".format(body, keep_year).strip()
         else:
-            name = re.sub(r'\s*-\s*', ' ', name)
+            if legacy:name = re.sub(r'\s*-\s*', ' ', name)
             name = re.sub(r'\s{2,}', ' ', name).strip()
 
         # Final cleanup
@@ -274,6 +278,7 @@ _smart = config.plugins.speedy_xtraEvent
 _smart.showMainMenu = ConfigYesNo(default=False)
 _smart.posterOutput = ConfigSelection(default='provider', choices=[('provider',_labels['provider_size']),('275x385','275 × 385 px')])
 _smart.bannerOutput = ConfigSelection(default='provider', choices=[('provider',_labels['provider_size']),('920x220','920 × 220 px')])
+_smart.styles93 = ConfigText(default="", fixed_size=False)
 _smart.smart90 = ConfigText(default="", fixed_size=False)
 _smart.smartNight = ConfigYesNo(default=False)
 _smart.smartAccent = ConfigSelection(default="auto", choices=["auto","#53d9ff","#ffd166","#ff96aa","#81efbc","#ffffff"])
@@ -483,7 +488,7 @@ else:
 
 # Include controls hidden by a provider, layout or timer selection.
 _SETTINGS = """
-    showMainMenu posterOutput bannerOutput smart90 smartNight smartAccent smartFont smartAlpha
+    showMainMenu posterOutput bannerOutput smart90 styles93 smartNight smartAccent smartFont smartAlpha
     onoff skinSelect skinSelectColor loc searchMOD searchNUMBER timerMod timerHour
     timerClock deletFiles logFiles logoFiles castsFiles searchMANUELnmbr searchMANUELyear
     imgNmbr searchModManuel EMCloc apis tmdbAPI tvdbAPI omdbAPI fanartAPI searchMANUEL_EMC
@@ -607,6 +612,9 @@ class speedy_xtraEvent(Screen, ConfigListScreen):
 
     def keyOK(self):
         logout(data="key ok")
+        if self['config'].getCurrent()[1] is _smart.smartFont:
+            from .dialogs import TextDesigner
+            return self.session.open(TextDesigner,lang)
         if self['config'].getCurrent()[1] is config.plugins.speedy_xtraEvent.loc:
 
             self.session.openWithCallback(self.pathSelected, LocationBox, text=_('Default Folder'), currDir=config.plugins.speedy_xtraEvent.loc.getValue(), minFree=100)
@@ -652,7 +660,7 @@ class speedy_xtraEvent(Screen, ConfigListScreen):
                 if config.plugins.speedy_xtraEvent.skinSelect.value == 'skin_1':
                     list.append(getConfigListEntry("{}".format(lng.get(lang, '69')), config.plugins.speedy_xtraEvent.skinSelectColor, _(lng.get(lang, '19'))))
                 for key in ('Accent', 'Font', 'Alpha', 'Night'):
-                    list.append(getConfigListEntry(_labels['smart'][key], getattr(_smart, 'smart'+key), ''))
+                    list.append(getConfigListEntry((_labels['designer'][0]+'  [OK]') if key=='Font' else _labels['smart'][key], getattr(_smart, 'smart'+key), ''))
                 list.append(getConfigListEntry(lng.get(lang, '6'), config.plugins.speedy_xtraEvent.opt_Images, _(lng.get(lang, '7'))))
                 if config.plugins.speedy_xtraEvent.opt_Images.value:
                     list.append(getConfigListEntry(lng.get(lang, '7'), config.plugins.speedy_xtraEvent.cnfgSel, _(lng.get(lang, '21'))))
@@ -1157,6 +1165,7 @@ class speedy_xtraEventManualSearch(Screen, ConfigListScreen):
             with open(file_path, 'a') as file:
                 for movie in movieList:
                     movie_name = clean_movie_filename(movie)
+                    if not _sxe.usable_title(movie_name):continue
                     logout(data="raw movie filename={}".format(movie))
                     logout(data="cleaned movie title={}".format(movie_name))
 
@@ -1170,21 +1179,22 @@ class speedy_xtraEventManualSearch(Screen, ConfigListScreen):
                         continue
                     seen_titles.add(movie_name)
 
-                    poster_path = os.path.join(pathSpeedyCache, "EMC", "{}-poster.jpg".format(_sxe.cache_title(movie_name)))
-                    backdrop_path = os.path.join(pathSpeedyCache, "EMC", "{}-backdrop.jpg".format(_sxe.cache_title(movie_name)))
-                    info_path = os.path.join(pathSpeedyCache, "EMC", "{}-info.json".format(_sxe.cache_title(movie_name)))
+                    legacy_name = clean_movie_filename(movie,legacy=True)
+                    poster_path = _sxe.cache_path(os.path.join(pathSpeedyCache,"EMC"),movie_name,"-poster.jpg",legacy_name,reserve=True)
+                    backdrop_path = _sxe.cache_path(os.path.join(pathSpeedyCache,"EMC"),movie_name,"-backdrop.jpg",legacy_name,reserve=True)
+                    info_path = _sxe.cache_path(os.path.join(pathSpeedyCache,"EMC"),movie_name,"-info.json",legacy_name,reserve=True)
 
                     poster_src_path = _sxe.lookup_file(os.path.join(pathSpeedyCache, "poster"), movie_name, ".jpg")
                     backdrop_src_path = _sxe.lookup_file(os.path.join(pathSpeedyCache, "backdrop"), movie_name, ".jpg")
                     info_src_path = _sxe.lookup_file(os.path.join(pathSpeedyCache, "infos"), movie_name, ".json")
 
-                    if not os.path.exists(poster_path):
+                    if not os.path.lexists(poster_path):
                         if os.path.exists(poster_src_path):
-                            shutil.copy(poster_src_path, poster_path)
+                            _sxe.copy_new(poster_src_path, poster_path)
                             if os.path.exists(backdrop_src_path) and not os.path.lexists(backdrop_path):
-                                shutil.copy(backdrop_src_path, backdrop_path)
+                                _sxe.copy_new(backdrop_src_path, backdrop_path)
                             if os.path.exists(info_src_path) and not os.path.lexists(info_path):
-                                shutil.copy(info_src_path, info_path)
+                                _sxe.copy_new(info_src_path, info_path)
                         else:
                             file.write(movie_name + '\n')
 
@@ -1354,7 +1364,7 @@ class speedy_xtraEventManualSearch(Screen, ConfigListScreen):
                     raw_title = config.plugins.speedy_xtraEvent.searchMANUEL.value
                 else:
                     raw_title = config.plugins.speedy_xtraEvent.searchMANUEL_EMC.value
-                    raw_title = raw_title.split('-')[-1].split(".")[0].strip()
+                    raw_title = clean_movie_filename(raw_title) or raw_title.strip()
             else:
                 config.plugins.speedy_xtraEvent.searchMANUEL = ConfigText(default="{}".format(self.evnt), visible_width=100, fixed_size=False)
                 config.plugins.speedy_xtraEvent.searchMANUEL_EMC = ConfigText(default="{}".format(self.evnt), visible_width=100, fixed_size=False)
@@ -1363,7 +1373,7 @@ class speedy_xtraEventManualSearch(Screen, ConfigListScreen):
                     raw_title = config.plugins.speedy_xtraEvent.searchMANUEL.value
                 else:
                     raw_title = config.plugins.speedy_xtraEvent.searchMANUEL_EMC.value
-                    raw_title = raw_title.split('-')[-1].split(".")[0].strip()
+                    raw_title = clean_movie_filename(raw_title) or raw_title.strip()
 
             self.raw_title = safe_str(raw_title)
             self.title = clean_search_title(self.raw_title)
@@ -1384,18 +1394,17 @@ class speedy_xtraEventManualSearch(Screen, ConfigListScreen):
         logout(data="------------------ def mnlSrch")
         try:
             self.title = self.get_manual_search_title()
-            fs = os.listdir("{}mSearch/".format(pathLoc))
-            logout(data="def mnlSrch fs")
-            logout(data=str(fs))
+            import tempfile
+            if not _sxe.usable_title(self.manual_file_title()):return
+            parent = _sxe.checked(os.path.join(pathLoc,"mSearch"))
+            scratch = tempfile.TemporaryDirectory(prefix=".search-",dir=parent)
+            self._manual_scratch = scratch
+            self.path = ""
+            start_new_thread(self.manual_artwork,(scratch,))
+        except (OSError,ValueError,RuntimeError):
+            self.safeSetStatus(self._words["messages"][2])
 
-            for f in fs:
-                _sxe.remove_file("{}mSearch/{}".format(pathLoc, f))
-        except:
-            logout(data="def mnlSrch return")
-            return
-        start_new_thread(self.manual_artwork, ())
-
-    def manual_artwork(self):
+    def manual_artwork(self, scratch=None):
         self.safeSetStatus(self._words["messages"][0])
         self.safeSetProgress(0)
         try:
@@ -1416,7 +1425,9 @@ class speedy_xtraEventManualSearch(Screen, ConfigListScreen):
                 self.safeSetStatus(self._words["logo_only"])
                 return
             year = cfg.searchMANUELyear.value or epg_year(self.manual_file_title())
-            ids = artwork_identity(pathLoc, _sxe.cache_title(title))
+            names = _sxe.cache_names(self.manual_file_title(),title,root=pathLoc,reserve=True)
+            if not names:return
+            ids = next((v for v in (artwork_identity(pathLoc,k) for k in names) if v),{})
             search = ArtworkSearch(requests.get, cfg, title, year, ids, kind)
             if source in ("bing", "google"):
                 choices = list(search.web(category, (source,)))
@@ -1427,9 +1438,9 @@ class speedy_xtraEventManualSearch(Screen, ConfigListScreen):
                 choices = search.candidates(category, (source,))
             downloaded = 0
             for provider, url in choices:
-                name = "{}-{}-{}.{}".format(_sxe.cache_title(self.manual_file_title()), label,
+                name = "{}-{}-{}.{}".format(names[0], label,
                                              downloaded + 1, "png" if category == "logo" else "jpg")
-                path = os.path.join(pathLoc, "mSearch", name)
+                path = os.path.join(scratch.name if scratch else os.path.join(pathLoc,"mSearch"),name)
                 if save_artwork(requests.get, url, _sxe.checked(path), artwork_scale(search, provider, category)):
                     downloaded += 1
                     self.prgrs(downloaded, len(choices))
@@ -1470,7 +1481,9 @@ class speedy_xtraEventManualSearch(Screen, ConfigListScreen):
             if kind == "posters" and config.plugins.speedy_xtraEvent.srcs.value == "IMDB(poster)":
                 kind, number = "poster", 1
             suffix = "-{}-{}.{}".format(kind, number, "png" if kind == "logos" else "jpg")
-            self.path = _sxe.lookup_file(os.path.join(pathLoc, "mSearch"), self.manual_file_title(), suffix)
+            scratch=getattr(self,"_manual_scratch",None)
+            directory=scratch.name if scratch else os.path.join(pathLoc,"mSearch")
+            self.path = _sxe.checked(_sxe.cache_path(directory,self.manual_file_title(),suffix,root=pathLoc))
             _sxe.preview(self, config.plugins.speedy_xtraEvent.PB.value, self.path, True)
 
         except Exception as err:
@@ -1490,7 +1503,7 @@ class speedy_xtraEventManualSearch(Screen, ConfigListScreen):
 
             target_title = self.manual_file_title()
             if config.plugins.speedy_xtraEvent.searchModManuel.value == lng.get(lang, '16'):
-                target_title = clean_title or target_title
+                target_title = target_title or clean_title
 
             # EMC/manual movie mode:
             # find the best matching movie title from EMCloc instead of using searchMANUELnmbr index
@@ -1499,7 +1512,6 @@ class speedy_xtraEventManualSearch(Screen, ConfigListScreen):
                     movie_dir = config.plugins.speedy_xtraEvent.EMCloc.value
                     logout(data="append emc movie dir={}".format(str(movie_dir)))
 
-                    search_base = safe_str(clean_title).lower().strip()
                     best_match = ""
 
                     if movie_dir and os.path.isdir(movie_dir):
@@ -1514,31 +1526,17 @@ class speedy_xtraEventManualSearch(Screen, ConfigListScreen):
 
                         logout(data="append emc cleaned movie candidates={}".format(str(cleaned_movies)))
 
-                        # 1) exact case-insensitive match
-                        for candidate in cleaned_movies:
-                            if safe_str(candidate).lower() == search_base:
-                                best_match = candidate
-                                break
-
-                        # 2) startswith match: "Crime 101" -> "Crime 101 2026"
-                        if not best_match:
-                            for candidate in cleaned_movies:
-                                cand_lc = safe_str(candidate).lower()
-                                if cand_lc.startswith(search_base + " ") or cand_lc.startswith(search_base + "-"):
-                                    best_match = candidate
-                                    break
-
-                        # 3) fallback substring match
-                        if not best_match:
-                            for candidate in cleaned_movies:
-                                cand_lc = safe_str(candidate).lower()
-                                if search_base in cand_lc:
-                                    best_match = candidate
-                                    break
-
-                        if best_match:
-                            target_title = best_match
-
+                        # A partial match must never select a different part or remake.
+                        wanted = _sxe.cache_title(target_title).casefold()
+                        matches = [v for v in cleaned_movies if _sxe.usable_title(v)
+                                   and _sxe.cache_title(v).casefold()==wanted]
+                        if not matches:
+                            matches = [v for v in cleaned_movies if _sxe.usable_title(v)
+                                       and re.fullmatch(re.escape(wanted)+r" (?:19|20)[0-9]{2}",_sxe.cache_title(v).casefold())]
+                        if len(matches)>1:
+                            self.safeSetStatus(self._words["no_result"])
+                            return
+                        if matches:target_title=matches[0]
                     logout(data="append emc target title={}".format(str(target_title)))
 
                 except Exception as err:
@@ -1568,6 +1566,8 @@ class speedy_xtraEventManualSearch(Screen, ConfigListScreen):
             else:
                 return
 
+            target = _sxe.cache_path(os.path.dirname(target),target_title,
+                        os.path.basename(target)[len(_sxe.cache_title(target_title)):],clean_title,reserve=True)
             import shutil
             logout(data="------------------ def append 10")
 

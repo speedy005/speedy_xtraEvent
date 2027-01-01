@@ -121,7 +121,7 @@ class speedy_xtraNextEvents(_sxe.RenderJobs, Renderer):
                     pstrNm = "{}speedy_xtraEvent/{}/{}.jpg".format(pathLoc, self.nxEvntUsed, evntNm)
                     logout(data=str(pstrNm))
 
-                    self._images([pstrNm], loadJPG, ignore_case=False)
+                    self._images(_sxe.cache_paths(os.path.join(pathLoc,"speedy_xtraEvent",self.nxEvntUsed),evnt,os.path.splitext(pstrNm)[1],evntNm,clean_search_title(evnt)), loadJPG, ignore_case=False)
                 else:
                     self.instance.hide()
             else:

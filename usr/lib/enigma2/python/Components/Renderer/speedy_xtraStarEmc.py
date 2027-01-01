@@ -95,7 +95,7 @@ class speedy_xtraStarEmc(_sxe.RenderJobs, VariableValue, Renderer):
             self._clear_view()
             return
         title = REGEX.sub('', event.getEventName()).strip()
-        path = "{}speedy_xtraEvent/EMC/{}-info.json".format(pathLoc, title)
+        path = _sxe.cache_path(os.path.join(pathLoc,"speedy_xtraEvent","EMC"),event.getEventName(),"-info.json",title)
         self._request(lambda: _sxe.json_data(path), self._rating)
 
     def _rating(self, data):

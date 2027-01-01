@@ -109,7 +109,7 @@ class speedy_xtraStar(_sxe.RenderJobs, VariableValue, Renderer):
             logout(data="event")
             logout(data=str(evnt))
             evnt = safe_str(evnt).replace('\xc2\x86', '').replace('\xc2\x87', '')
-            evntNm = clean_search_title(evnt)
+            evntNm = evnt if _sxe.usable_title(evnt) else ""
 
             if not evntNm:
                 self.star.hide()

@@ -96,6 +96,118 @@ def event_title(value):
 
 
 def cache_title(value):
+    """A single printable UTF-8 component. Keep letters, accents, numbers and hyphens."""
+    import unicodedata, hashlib
+    if not isinstance(value,(str,bytes)):raise ValueError('Missing title')
+    raw=unicodedata.normalize('NFC',event_title(value))
+    if '://' in raw or any(0xd800<=ord(c)<=0xdfff for c in raw):raise ValueError('Unsafe title')
+    chars=[]
+    for c in raw:
+        if c in '()[]{}:/\\?!\u0022\u0027„“”«»‹›‘’':continue
+        chars.append(c if c=='-' or unicodedata.category(c)[0] in 'LNM' else ' ')
+    stem=' '.join(''.join(chars).split())
+    if not any(c.isalnum() for c in stem):raise ValueError('Missing title')
+    if len(stem.encode())>200:
+        stem=stem.encode()[:180].decode('utf8','ignore').rstrip()+'-'+hashlib.sha256(raw.encode()).hexdigest()[:16]
+    return stem
+
+
+def usable_title(value):
+    try:
+        cache_title(value)
+        return True
+    except (ValueError,TypeError):
+        return False
+
+
+def cache_names(value,*aliases,root=None,year='',ids=None,reserve=False):
+    """First choice for new files, then safe legacy components for reading only."""
+    import hashlib,unicodedata,re,fcntl,tempfile
+    if not usable_title(value):return ()
+    raw=unicodedata.normalize('NFC',' '.join(event_title(value).split()))
+    stem=cache_title(raw)
+    def digest(s):return hashlib.sha256(s.encode()).hexdigest()
+    def safe(name):
+        return isinstance(name,str) and name not in ('','.','..') and len(name.encode())<=220 and not any(c in name for c in ('/','\\','\0'))
+    signature=digest(raw.casefold())
+    year=str(year or '')
+    year=year if re.fullmatch(r'(18|19|20)[0-9]{2}',year) else ''
+    known={k:str(v) for k,v in (ids or {}).items() if k in ('tmdb_id','imdb_id','tvdb_id') and v and re.fullmatch(r'(tt)?[0-9]{1,16}',str(v))}
+    if (ids or {}).get('media_type') in ('movie','tv'):known['media_type']=ids['media_type']
+    folder=os.path.join(root or cache(),'.sxe-names')
+    token=digest(stem.casefold())
+    path=os.path.join(folder,token+'.json')
+    def resolve():
+        rows=[]
+        if os.path.lexists(path):
+            if os.path.islink(path) or not os.path.isfile(path) or os.path.getsize(path)>65536:raise ValueError('Unsafe title index')
+            with open(path,encoding='utf8') as stream:rows=json.load(stream)
+            if not isinstance(rows,list) or not all(isinstance(r,dict) and safe(r.get('key')) and isinstance(r.get('ids'),dict) for r in rows):
+                raise ValueError('Invalid title index')
+        matches=[r for r in rows if r.get('title')==signature and (not year or not r.get('year') or year==r['year'])
+                 and all(r['ids'].get(k,v)==v for k,v in known.items())]
+        if len(matches)>1:
+            exact=[r for r in matches if any(k!='media_type' and r['ids'].get(k)==v for k,v in known.items())]
+            if len(exact)!=1:return ()
+            matches=exact
+        dirty=False
+        if matches:
+            row=matches[0]
+            key=row['key']
+            if reserve and (year and not row.get('year') or known.keys()-row['ids'].keys()):
+                row['year']=year or row.get('year','')
+                row['ids'].update(known)
+                dirty=True
+        else:
+            key=stem
+            if rows:
+                suffix=digest(signature+year+json.dumps(known,sort_keys=True))[:12]
+                key=stem+' - '+suffix
+            if reserve:
+                rows.append(dict(title=signature,year=year,ids=known,key=key))
+                dirty=True
+        if dirty:
+            with tempfile.NamedTemporaryFile('w',dir=folder,delete=False) as out:
+                json.dump(rows,out)
+            try:os.replace(out.name,path)
+            finally:
+                if os.path.exists(out.name):os.unlink(out.name)
+        if key!=stem:return (key,)
+        names=[key]
+        part=re.search(r'(?:^|\s)([0-9]{1,3}|[IVXLCDM]{1,9})$',raw)
+        for alias in (value,raw)+aliases:
+            if not alias:continue
+            try:name=legacy_cache_title(alias)
+            except (TypeError,ValueError,AttributeError):continue
+            if part and name.split()[-1].upper()!=part[1]:continue
+            if safe(name) and name not in names:names.append(name)
+        if part and part[1].isalpha():
+            prior=raw[:part.start(1)]+part[1].capitalize()
+            if safe(prior) and prior not in names:names.append(prior)
+        return tuple(names)
+    if os.path.islink(folder):raise ValueError('Unsafe title directory')
+    if not reserve:return resolve()
+    os.makedirs(folder,exist_ok=True)
+    fd=os.open(folder,os.O_RDONLY|os.O_DIRECTORY|os.O_NOFOLLOW)
+    try:
+        fcntl.flock(fd,fcntl.LOCK_EX)
+        return resolve()
+    finally:os.close(fd)
+
+
+def cache_paths(directory,value,suffix,*aliases,**options):
+    if any(c in suffix for c in ('/','\\','\0')):raise ValueError('Unsafe suffix')
+    options.setdefault('root',os.path.dirname(os.path.normpath(directory)))
+    return [os.path.join(directory,n+suffix) for n in cache_names(value,*aliases,**options)]
+
+
+def cache_path(directory,value,suffix,*aliases,**options):
+    paths=cache_paths(directory,value,suffix,*aliases,**options)
+    if not paths:raise ValueError('Empty or ambiguous title')
+    return next((f for f in paths if not os.path.islink(f) and os.path.exists(f)),paths[0])
+
+
+def legacy_cache_title(value):
     """Keep existing cache names, mapping unsafe or oversized titles to one component."""
     title = event_title(value)
     if not title or title in ('.', '..'):
@@ -112,7 +224,7 @@ def lookup_file(directory, value, suffix):
     """Use the same filename for manual downloads, preview and movie lookup."""
     if any(c in suffix for c in ('/', '\\', '\0')):
         raise ValueError('Unsafe cache suffix')
-    path = os.path.join(directory, cache_title(value) + suffix)
+    path = cache_path(directory,value,suffix)
     if os.path.islink(directory) or os.path.islink(path):
         raise ValueError('Unsafe cache link')
     return checked(path)
@@ -125,6 +237,12 @@ def checked(path):
             or not any(target.startswith(root + '/') for root in roots)):
         raise ValueError('Refusing to delete outside speedy_xtraEvent cache')
     return path
+
+
+def copy_new(source,target):
+    # Exclusive creation also guards against a competing transfer or a broken link.
+    with open(checked(source),'rb') as src, open(checked(target),'xb') as dst:
+        shutil.copyfileobj(src,dst)
 
 
 def remove_tree(path):
@@ -811,14 +929,11 @@ def store_image(response, path):
             check.verify()
         with Image.open(io.BytesIO(data)) as check:
             check.load()
-        fd, scratch = tempfile.mkstemp(dir=os.path.dirname(path), prefix='.sxe-')
         try:
-            with os.fdopen(fd, 'wb') as stream:
-                stream.write(data)
-            os.rename(scratch, path)
-        finally:
-            if os.path.exists(scratch):
-                os.unlink(scratch)
+            with open(path,'xb') as target:
+                target.write(data)
+        except FileExistsError:
+            return False
         return True
     finally:
         response.close()
@@ -1766,7 +1881,7 @@ def clock_style(xml):
     return re.sub(r'<widget source="global.CurrentTime"[^>]*>', stroke, xml)
 
 
-def designer(xml):
+def designer(xml,overrides=None):
     import re
     selected = config.plugins.speedy_xtraEvent
     def option(key, choices):
@@ -1787,7 +1902,7 @@ def designer(xml):
         xml = re.sub(r'<ePixmap [^>]*zPosition="-2"[^>]*/>', '', xml)
         xml = re.sub(r'backgroundColor="#(?:[0-9a-fA-F]{2})?([0-9a-fA-F]{6})"',
                      lambda m: 'backgroundColor="#' + alpha + m[1] + '"', xml)
-    return clock_style(xml)
+    return clock_style(style_widgets(xml,overrides))
 
 _download_state = threading.local()
 _trace_lock = threading.Lock()
@@ -1856,3 +1971,185 @@ def download_trace(status, provider='', category='', index=None, total=0, title=
                         os.fsync(out.fileno())
     except Exception:
         diagnose('download trace unavailable')
+
+# Keep the plugin's managed file list stable for cumulative updates.
+TEXT_GROUPS = ('film','heading','clock','version','download','progress','elapsed','counter',
+               'caption','number','menu','red','green','yellow','blue','status','error')
+STYLE_KEYS = ('color','size','family','weight')
+STYLE_OPTIONS = (('', '#ffffff','#101820','#e6ebf2','#a3acbb','#53d9ff','#448aff','#81efbc','#ffd166',
+                  '#ff9248','#ff5969','#ff96aa','#dfaaff','#00ffff','#00ff00','#ffff00','#ff0000'),
+                 ('','75','80','85','90','95','100','105','110','115','120'),
+                 ('','Regular','DejaVuSans','Roboto','OpenSans','LiberationSans','DejaVuSansMono'),
+                 ('','normal','bold'))
+STYLE_SKINS = ('*','skin_1','skin_2','neon','cinema','fjord','jade','ruby','solar','iris','graphite')
+
+
+def style_data(raw):
+    if not raw or not isinstance(raw,str):
+        return {}
+    if len(raw)>48000:
+        raise ValueError('styles')
+    data=json.loads(raw)
+    if not isinstance(data,dict):
+        raise ValueError('styles')
+    for skin,groups in data.items():
+        if skin not in STYLE_SKINS or not isinstance(groups,dict):
+            raise ValueError('skin')
+        for group,values in groups.items():
+            if group not in TEXT_GROUPS or not isinstance(values,dict):
+                raise ValueError('group')
+            for k,v in values.items():
+                if k not in STYLE_KEYS or v not in STYLE_OPTIONS[STYLE_KEYS.index(k)]:
+                    raise ValueError('property')
+    return data
+
+
+def current_styles():
+    try:
+        return style_data(getattr(getattr(config.plugins.speedy_xtraEvent,'styles93',None),'value',''))
+    except (ValueError,TypeError,RecursionError):
+        return {}
+
+
+def text_style(group,data=None,skin=None):
+    if data is None:data=current_styles()
+    if skin is None:skin=config.plugins.speedy_xtraEvent.skinSelect.value
+    values=dict(data.get('*',{}).get(group,{}))
+    values.update(data.get(skin,{}).get(group,{}))
+    return values
+
+
+_faces={}
+def typeface(family,bold):
+    key=(family,bold)
+    if key in _faces:return _faces[key]
+    if family=='Regular' and not bold:return 'Regular'
+    try:
+        from enigma import addFont
+        from Tools.Directories import resolveFilename,SCOPE_FONTS
+        families=('DejaVuSans','Roboto','OpenSans','LiberationSans') if family=='Regular' else (family,)
+        for f in families:
+            for ending in (('-Bold.ttf',) if bold else ('.ttf','-Regular.ttf')):
+                path=resolveFilename(SCOPE_FONTS,f+ending)
+                if os.path.isfile(path):
+                    name='Sxe'+f+('Bold' if bold else 'Normal')
+                    addFont(path,name,100,False,0)
+                    _faces[key]=name
+                    return name
+    except Exception:
+        pass
+    _faces[key]=None
+    return None
+
+
+def text_group(name,downloads=False):
+    if name=='Title':return 'film' if downloads else 'heading'
+    if name in ('session.CurrentService','event'):return 'film'
+    if name in ('heading','art_title'):return 'heading'
+    if name=='global.CurrentTime':return 'clock'
+    if name in ('testver','versions'):return 'version'
+    if name in ('progress','percent'):return 'progress'
+    if name=='status2':return 'elapsed'
+    if name in ('processed','downloadcount','art_page'):return 'counter'
+    if name.startswith(('column','art_name')) or name.endswith('Text'):return 'caption'
+    if name.startswith('art_count') or name=='art_total' or name in ('infoposter','infobanner','infobackdrop','infoinfos','infologo','infocasts'):return 'number'
+    if name in ('info','info2') and downloads:return 'download'
+    if name in ('info','body','status','statussearchold','inventory_note','help','success','question'):return 'status'
+    if name in ('exit','go','back'):return ('red','green','yellow')[('exit','go','back').index(name)]
+    for i,k in enumerate(('red','green','yellow','blue')):
+        if name in ('key_'+k,'key%d'%i):return k
+    return 'menu'
+
+
+def styled_font(values,base,height,limit=None):
+    family=values.get('family','Regular')
+    bold=values.get('weight','normal')=='bold'
+    face=typeface(family,bold)
+    size=round(base*int(values.get('size',100))/100)
+    size=min(size,int(height*.74),limit or size)
+    return face or 'Regular',max(8,size),bold and not face
+
+
+def style_widgets(xml,overrides=None):
+    import re
+    data=current_styles()
+    if not data:return xml
+    downloads='speedy_xtraEventDownloads' in xml
+    def apply(m):
+        tag=m[0]
+        attrs=dict(re.findall(r'(\w+)="([^"]*)"',tag))
+        name=attrs.get('name',attrs.get('source',''))
+        group=(overrides or {}).get(name,text_group(name,downloads))
+        v=text_style(group,data)
+        if not v or ('font' not in attrs and name not in ('progress','list')):return tag
+        def put(key,value):
+            nonlocal tag
+            pair=key+'="'+value+'"'
+            if key in attrs:
+                tag=tag.replace(key+'="'+attrs[key]+'"',pair)
+            else:
+                tag=tag.replace('<widget ','<widget '+pair+' ',1)
+        if 'color' in v:
+            put('foregroundColor',v['color'])
+            if 'foregroundColorSelected' in attrs:put('foregroundColorSelected',v['color'])
+        if 'font' in attrs and any(k in v for k in ('weight','family','size')):
+            face,base=attrs['font'].split(';')
+            width,height=map(int,attrs['size'].split(','))
+            height=int(attrs.get('itemHeight',height))
+            if group=='clock':v.setdefault('weight','bold')
+            # Reserve enough room for wide digits and translated labels.
+            cap={'clock':5.7,'counter':12,'elapsed':6.2,'progress':4.5,'number':6.7}.get(group)
+            limit=int((width-4)/cap) if cap else None
+            if group in ('menu','red','green','yellow','blue','caption','status','heading','version') and (attrs.get('noWrap')=='1' or name=='config' or name.startswith(('key','row','column'))):
+                limit=round(int(base)*(.80 if v.get('family')=='DejaVuSansMono' else .91 if v.get('weight')=='bold' else 1))
+            face,size,stroke=styled_font(v,int(base),height,limit)
+            for attr in ('font','valueFont'):
+                if attr in attrs:put(attr,'%s;%d'%(face,size))
+            if stroke and name!='config':
+                put('borderWidth',str(px(1)))
+                put('borderColor',v.get('color',attrs.get('foregroundColor','#ffffff')))
+        return tag
+    return re.sub(r'<widget [^>]+>',apply,xml)
+
+
+def message_style(screen,error):
+    """Change a shared status label on the GUI thread only."""
+    if not current_styles():return
+    import re
+    try:
+        from enigma import gFont
+        from skin import parseColor
+        widget=screen['status'].instance
+        if not widget:return
+        tag=re.search(r'<widget [^>]*name="status"[^>]*>',screen.skin)[0]
+        attrs=dict(re.findall(r'(\w+)="([^"]*)"',tag))
+        face,size=attrs['font'].split(';')
+        v=text_style('error') if error else {}
+        if v:
+            face,size,_=styled_font(v,px(23 if 'SpeedyXtraUpdate' in screen.skin else 21),int(attrs['size'].split(',')[1]))
+        widget.setFont(gFont(face,int(size)))
+        widget.setForegroundColor(parseColor(v.get('color',attrs['foregroundColor'])))
+    except (AttributeError,ImportError,KeyError,TypeError,ValueError):
+        pass
+
+
+def fit_caption(screen,key):
+    """Measure live labels with the receiver font, retaining the original maximum."""
+    import re
+    try:
+        from enigma import gFont
+        if key=='Title':
+            label=next(r.instance for r in screen.renderer if getattr(r,'source',None) is screen['Title'] and getattr(r,'instance',None))
+        else:
+            label=screen[key].instance
+        if not label or not hasattr(label,'calculateSize'):return
+        tag=re.search(r'<widget [^>]*(?:source|name)="'+key+r'"[^>]*>',screen.skin)[0]
+        attrs=dict(re.findall(r'(\w+)="([^"]*)"',tag))
+        face,size=attrs['font'].split(';')
+        width,height=map(int,attrs['size'].split(','))
+        for point in range(int(size),max(7,px(10)-1),-1):
+            label.setFont(gFont(face,point))
+            extent=label.calculateSize()
+            if extent.width()+px(2)<=width and extent.height()<=height:break
+    except (AttributeError,ImportError,TypeError,IndexError,KeyError,ValueError,StopIteration):
+        return

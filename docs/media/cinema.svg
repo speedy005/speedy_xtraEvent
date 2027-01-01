@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 348" width="1200" height="348" role="img" aria-labelledby="name">
+<title id="name">speedy_xtraEvent • Enigma2</title>
+<defs>
+ <radialGradient id="night" cx=".8" cy=".4" r=".72"><stop stop-color="#56333f"/><stop offset=".48" stop-color="#17223a"/><stop offset="1" stop-color="#080f1c"/></radialGradient>
+ <linearGradient id="light" x2="0" y2="1"><stop stop-color="#fff5c3"/><stop offset=".55" stop-color="#ffbc66"/><stop offset="1" stop-color="#e06057"/></linearGradient>
+ <pattern id="stars" width="193" height="101" patternUnits="userSpaceOnUse"><circle cx="23" cy="17" r="1" fill="#fbf8de"/><circle cx="143" cy="66" r="1.5" fill="#ffc588"/><circle cx="74" cy="58" r="1" fill="white"/></pattern>
+ <clipPath id="frame"><rect width="1200" height="348" rx="18"/></clipPath>
+</defs>
+<g clip-path="url(#frame)">
+<rect width="1200" height="348" fill="url(#night)"/>
+<rect width="1200" height="348" fill="url(#stars)" opacity=".55"/>
+<path d="M651 0H1200V326L880 289Z" fill="#eb9378" opacity=".045"/>
+<circle cx="991" cy="163" r="127" fill="none" stroke="#f8b96c" opacity=".32"/>
+<circle cx="991" cy="163" r="108" fill="url(#light)"/>
+<path d="M626 290L830 162 915 210 1031 153 1087 171 1200 99V348H626" fill="#a05055"/>
+<path d="M581 324L813 195 868 231 944 182 1034 236 1145 147 1200 188V348H581" fill="#442840"/>
+<path d="M312 348L697 256 779 273 861 228 998 292 1200 189V348" fill="#151d31"/>
+<path d="M0 316L247 294 436 316 706 298 780 320 889 284 1067 304 1200 255V348H0" fill="#080f1c"/>
+<g fill="#070e19"><path d="M977 278l8-46h15l8 46zm16-72-9-17 2-17h11l2 17z"/><rect x="944" y="146" width="93" height="87" rx="9"/><path d="M1035 170l39-18v76l-39-22z"/><circle cx="963" cy="121" r="30"/><circle cx="1020" cy="121" r="25"/></g>
+<g fill="#ffca78"><circle cx="963" cy="121" r="16"/><circle cx="1020" cy="121" r="13"/><path d="M980 169v38l31-19z"/></g>
+<g font-family="DejaVu Sans,sans-serif"><path stroke="#ffbf70" stroke-width="5" d="M65 76h55"/>
+<text x="140" y="84" font-size="24" letter-spacing="7" fill="#ffca78">ENIGMA2</text>
+<text x="59" y="193" font-size="82" font-weight="bold" letter-spacing="-4" fill="#f3f5ff">speedy<tspan fill="#ffbf70">_xtraEvent</tspan></text>
+<text x="65" y="256" font-size="26" letter-spacing="5" fill="#c2d3ea">EPG  /  SMART ARTWORK</text></g>
+</g></svg>

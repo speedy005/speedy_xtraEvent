@@ -1,4 +1,4 @@
-# Bilder und Diagnose in 9.2
+# Bilder und Diagnose in 9.3
 
 Mit ← und → die Größe wählen und die Einstellungen speichern. In der manuellen Suche zuerst Bildart und Quelle einstellen. Für Banner eignen sich TVDB, Fanart, Bing und Google. Manuell übernommene Banner werden im Bannerordner unter dem Sendungstitel gespeichert.
 
@@ -17,4 +17,4 @@ Während großer Downloads bleibt die Bestandsanzeige nach der ersten Zählung b
 
 Unter Einstellungen die Protokollierung einschalten und einen dauerhaft eingebundenen Datenträger wählen. Nach dem Test wieder ausschalten. Unterhalb des eingestellten Pfades liegen im Ordner speedy_xtraEvent die Dateien download-debug.jsonl und gegebenenfalls download-debug.jsonl.1. Jede Datei ist auf 1 MiB begrenzt. Das Protokoll enthält Sendungstitel, Position, Dienst, Ergebnis, Prozessnummer, Speicherwerte in KiB und Threadanzahl. Sendungstitel können persönliche Sehgewohnheiten erkennen lassen. Die Dateien vor einer Weitergabe prüfen. Bei einem Schreibfehler oder einem fehlenden Laufwerk kann die Aufzeichnung fehlen.
 
-Die Uhr zeigt Stunden, Minuten und Sekunden in Fettschrift. Die eingestellten Farben bleiben erhalten.
+Die Uhr zeigt Stunden, Minuten und Sekunden standardmäßig fett. Im Designer lassen sich Schriftstil und Farbe ändern.

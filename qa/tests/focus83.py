@@ -17,7 +17,7 @@ for width in (1280,1920,2560):
     n=len(d.rows)
     expected=int(n==2)
     for w in ET.fromstring(d.skin).findall('widget'):
-     key=w.get('name')
+     key=w.get('name',w.get('source'))
      if key.startswith(('number','row')):
       assert w.get('backgroundColor')==bg
       d[key].instance=Surface()

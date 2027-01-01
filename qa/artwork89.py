@@ -17,7 +17,13 @@ for key in "info extra3".split():
     setattr(cfg, key, NS(value=False))
 config = NS(plugins=NS(speedy_xtraEvent=cfg))
 _sxe = Mock()
-_sxe.checked = _sxe.cache_title = lambda t: t
+_sxe.checked = lambda t: t
+clean_search_title=lambda title: title
+names_env=dict(os=os,json=json,cache=lambda:pathLoc)
+source=(p/"compat.py").read_text()
+exec(source[source.index('def event_title('):source.index('def checked(')],names_env)
+for field in ('cache_names','cache_title','cache_path','cache_paths','legacy_cache_title','usable_title'):
+    setattr(_sxe,field,names_env[field])
 _sxe.existing_image = lambda t, case: os.path.exists(t)
 _sxe.captions.return_value = dict(columns=["Poster","Backdrop","Banner","Info"], titles="Total")
 logout = lambda **kwargs: None
@@ -147,7 +153,7 @@ with tempfile.TemporaryDirectory() as td:
             image=base/folder/(de+(".png" if folder=="logo" else ".jpg"))
             assert image.is_file() and image.stat().st_size>0, image
             subprocess.run(["identify",str(image)],stdout=subprocess.DEVNULL,check=True)
-        assert (base/"casts"/de/"00_A(B).jpg").is_file()
+        assert (base/"casts"/de/"00 A - B.jpg").is_file()
         assert artwork_identity(td,de)["tmdb_id"]=="14"
         assert not any(original in str(f) for f in base.rglob("*"))
         before={f:(f.read_bytes(),f.stat().st_mtime_ns) for f in base.rglob("*") if f.suffix in (".jpg",".png")}
@@ -203,7 +209,7 @@ print("elCinema original-title and release-year match OK")
 # All installed languages must describe the same release.
 translations = configparser.ConfigParser(interpolation=None)
 translations.read(p/"speedy_xtraEvent.languages",encoding="utf-8")
-notes = json.loads((p/"changelog.json").read_bytes())["9.2"]
+notes = json.loads((p/"changelog.json").read_bytes())["9.3"]
 assert len(notes)==11 and set(translations.sections())==set(notes)==set(json.loads((p/"update.json").read_bytes()))
 assert all(translations[code]["29"]==message for code,message in notes.items())
 print("11 release summaries, help and update dictionaries aligned")

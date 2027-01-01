@@ -142,15 +142,6 @@ class speedy_xtraCast(_sxe.RenderJobs, Renderer):
                 evnt = event.getEventName()
                 logout(data=str(evnt))
 
-                # hier live: entfernen
-                Name = evnt.replace('\xc2\x86', '').replace('\xc2\x87', '').replace("live: ", "").replace("LIVE ", "")
-                evnt = Name.replace("live: ", "").replace("LIVE ", "").replace("LIVE: ", "").replace("live ", "")
-                logout(data="name live rausnehmen")
-                logout(data=evnt)
-
-                evnt = Name
-                # -------------------------------
-
                 evntNm = clean_search_title(evnt)
                 logout(data=str(evntNm))
                 # ------------------------------ name setht in evntNm drin ---------------------------------------------
@@ -158,7 +149,7 @@ class speedy_xtraCast(_sxe.RenderJobs, Renderer):
                 cNm=""
                 logout(data="name")
                 logout(data=str(evnt))
-                castsFolder = "{}/casts/{}".format(pathLoc, evntNm)
+                castsFolder = _sxe.cache_path(os.path.join(pathLoc,"casts"),evnt,"",evntNm)
 
                 logout(data="name")
                 logout(data=str(evntNm))
@@ -214,6 +205,8 @@ class speedy_xtraCast(_sxe.RenderJobs, Renderer):
         cName = " ".join(os.path.splitext(cf)[0][3:].partition("(")[0].split())
         logout(data="name")
         logout(data=str(cName))
+        if "(" not in cf and " - " in cName:
+            cName,_,cCrctr=cName.partition(" - ")
         self.castName.setText(cName)
         # ------------------------------- name aufsetzen -----------------------------------------------
         self.castName.setBackgroundColor(parseColor(self.backgroundColor))

@@ -77,7 +77,7 @@ with tempfile.TemporaryDirectory() as td:
     assert old.read_bytes()==b'old'
     assert [a.args for a in job.prgrs2.call_args_list]==[(204,i) for i in range(205)]
     assert any(a.args[0]=='_finish_report' for a in job._enqueue_ui_call.call_args_list)
-    assert 'Übersprungen 3' in job.report,job.report
+    assert 'Übersprungen 4' in job.report,job.report
     text=target.read_text()
     assert 'SECRET' not in text and 'PASS' not in text
     rows=list(map(json.loads,text.splitlines()))

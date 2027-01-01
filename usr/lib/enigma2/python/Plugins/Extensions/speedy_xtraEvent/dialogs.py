@@ -8,7 +8,7 @@ from enigma import eTimer
 from . import compat
 
 
-def layout(choices, message=False):
+def layout(choices, message=False, error=False):
     background, accent, selected = compat.palette()
     start = 218 if message else 82
     def pair(x, y):
@@ -27,7 +27,7 @@ def layout(choices, message=False):
         y = start + i * 54
         widget('number%d' % i, 24, y, 60, 48, 20, accent, background)
         widget('row%d' % i, 84, y, 804, 48, 20, '#ffffff', background)
-    return compat.designer(''.join(xml) + '</screen>')
+    return compat.designer(''.join(xml) + '</screen>',{'body':'error'} if error else None)
 
 
 class SpeedyXtraChoice(Screen):
@@ -37,8 +37,8 @@ class SpeedyXtraChoice(Screen):
         self.skinName = 'SpeedyXtraDialog83'
         self.rows = tuple(list)
         self.index = index
-        self.skin = layout(len(self.rows), bool(body))
-        self['heading'] = Label(title or 'speedy_xtraEvent   /   9.2')
+        self.skin = layout(len(self.rows), bool(body),getattr(self,'is_error',False))
+        self['heading'] = Label(title or 'speedy_xtraEvent   /   9.3')
         if body:
             self['body'] = ScrollLabel(body)
         for i, row in enumerate(self.rows):
@@ -99,6 +99,7 @@ class SpeedyXtraMessage(SpeedyXtraChoice):
 
     def __init__(self, session, message, kind=TYPE_INFO, timeout=0, default=False):
         from .speedy_xtraEventMain import lang
+        self.is_error = kind==self.TYPE_ERROR
         labels = compat.captions(lang)['confirm']
         rows = [(labels[0], True), (labels[1], False)] if kind == self.TYPE_YESNO else [('OK', True)]
         SpeedyXtraChoice.__init__(self, session, body=message, list=rows,
@@ -194,7 +195,7 @@ def settings_snapshot(restore):
     with open(path, encoding='utf8') as stream:
         values = json.loads(stream.read(2097153))
     if isinstance(values,dict):
-        for key in ('showMainMenu','posterOutput','bannerOutput'):
+        for key in ('showMainMenu','posterOutput','bannerOutput','styles93'):
             if key in old:
                 values.setdefault(key,old[key])
         for key,size in (('posterOutput','275x385'),('bannerOutput','920x220')):
@@ -211,6 +212,7 @@ def settings_snapshot(restore):
             raise ValueError(key)
         if key == 'timerClock' and (len(value)!=2 or not (0<=value[0]<24 and 0<=value[1]<60)):
             raise ValueError(key)
+    if values.get('styles93'):compat.style_data(values['styles93'])
     data = json.loads(values['smart90'] or '{}')
     if not isinstance(data,dict) or set(data)-{'titles','groups','channels','stars'}:
         raise ValueError('settings')
@@ -275,10 +277,13 @@ class SmartCenter(Screen):
         if self.busy:
             return
         self.busy = True
+        compat.message_style(self,False)
+        compat.message_style(self,False)
         self['status'].setText(self.labels['working'])
         def finish(result):
             self.busy = self.previewing = False
             if result is None:
+                compat.message_style(self,True)
                 self['status'].setText(self.t['error'])
             else:
                 done(result)
@@ -296,16 +301,25 @@ class SmartCenter(Screen):
         from .speedy_xtraTitleHelper import clean_search_title, epg_ids, epg_year
         self.pending, self.options, self.paths, self.states = None, [], {}, {}
         if not self.events or not compat.storage_ready():
+            compat.message_style(self,True)
             self['status'].setText(self.t['error'])
             return
         row = self.events[self.pos]
+        if not compat.usable_title(row[4]):
+            self['status'].setText(self.t['missing'])
+            return
         self.title = clean_search_title(row[4]) or row[4]
         desc = ' '.join(str(v or '') for v in row[5:7])
         self.year, self.ids = epg_year(row[4], desc), epg_ids(desc)
+        keys=compat.cache_names(row[4],self.title,year=self.year,ids=self.ids)
+        if not keys:return
+        self.file_title=row[4]
+        self.file_key=keys[0]
         self['event'].setText(row[4]+'   '+self.year)
+        compat.fit_caption(self,'event')
         self.kind = self.types[self.index]
         for kind in self.types:
-            path = os.path.join(compat.cache(),kind,compat.cache_title(self.title)+'.jpg')
+            path = compat.cache_path(os.path.join(compat.cache(),kind),row[4],'.jpg',self.title,year=self.year,ids=self.ids)
             self.paths[kind] = compat.existing_image(path,True) or path
         self.path = self.paths[self.kind]
         def scan():
@@ -316,6 +330,7 @@ class SmartCenter(Screen):
                 self.show_picture(kind,self.paths[kind] if state=='ok' else None)
                 tag = ('▶ ' if kind==self.kind else '')+('★ ' if compat.protected(self.paths[kind]) else '')
                 self[kind+'Text'].setText(tag+kind.title()+('' if state=='ok' else ' · '+self.t[state]))
+            compat.message_style(self,False)
             self['status'].setText(message or self.t['hint'])
         self.run(scan,display)
 
@@ -346,7 +361,7 @@ class SmartCenter(Screen):
         def fetch():
             if not self.options:
                 cfg = compat.config.plugins.speedy_xtraEvent
-                ids = self.ids or artwork_identity(compat.cache(),compat.cache_title(self.title))
+                ids = self.ids or artwork_identity(compat.cache(),self.file_key)
                 search = ArtworkSearch(requests.get,cfg,self.title,self.year,ids)
                 self.options = [(s,u,artwork_scale(search,s,self.kind)) for s,u in search.candidates(self.kind,artwork_sources(cfg,self.kind))]
             for attempt in range(min(len(self.options), 5)):
@@ -361,8 +376,10 @@ class SmartCenter(Screen):
             if result:
                 self.pending = result
                 self.show_picture(self.kind,result[1])
+                compat.message_style(self,False)
                 self['status'].setText(result[2]+'   ·   '+self.t['hint'])
             else:
+                compat.message_style(self,False)
                 self['status'].setText(self.t['missing'])
         self.previewing = True
         self.run(fetch,preview,True)
@@ -375,6 +392,7 @@ class SmartCenter(Screen):
             return
         def apply():
             from .speedy_xtraTitleHelper import record_art
+            if compat.cache_names(self.file_title,year=self.year,ids=self.ids,reserve=True)[:1]!=(self.file_key,):return False
             saved = compat.replace_picture(self.path,self.pending[1],self.states[self.kind][1])
             if saved:
                 record_art(self.pending[2],'saved')
@@ -398,6 +416,7 @@ class SmartCenter(Screen):
             compat.smart_save(data)
             self.refresh('✓')
         except Exception:
+            compat.message_style(self,True)
             self['status'].setText(self.t['error'])
 
     def mapping(self):
@@ -414,6 +433,7 @@ class SmartCenter(Screen):
                 try:
                     correction(value)
                 except ValueError:
+                    compat.message_style(self,True)
                     self['status'].setText(self.t['error'])
                     return
                 titles[self.title] = value
@@ -430,6 +450,7 @@ class SmartCenter(Screen):
         def work():
             cfg = compat.config.plugins.speedy_xtraEvent
             search = ArtworkSearch(requests.get,cfg,self.title,self.year,self.ids)
+            if compat.cache_names(self.file_title,year=self.year,ids=self.ids,reserve=True)[:1]!=(self.file_key,):return 0
             count = 0
             with tempfile.TemporaryDirectory(dir=compat.cache()) as folder:
                 for kind,(state,before) in self.states.items():
@@ -470,6 +491,7 @@ class SmartCenter(Screen):
             else:
                 key = compat.service_key(self.ref)
         except Exception:
+            compat.message_style(self,True)
             self['status'].setText(self.t['error'])
             return
         def change(row):
@@ -503,5 +525,116 @@ class SmartCenter(Screen):
                     settings_snapshot(restore)
                     self.refresh('✓')
                 except Exception:
+                    compat.message_style(self,True)
                     self['status'].setText(self.t['error'])
         self.session.openWithCallback(apply,MessageBox,self.t['restore' if restore else 'backup']+'?',MessageBox.TYPE_YESNO,default=False)
+
+
+class TextDesigner(Screen):
+    """Edit a detached draft. Yellow resets only the currently selected scope."""
+    def __init__(self,session,language):
+        Screen.__init__(self,session)
+        from Components.config import config
+        self.cfg=config.plugins.speedy_xtraEvent
+        self.words=compat.captions(language)['designer']
+        self.draft=compat.current_styles()
+        self.row=self.group=self.scope=0
+        self.scopes=('*',self.cfg.skinSelect.value)
+        bg,accent,sel=compat.palette()
+        def pair(x,y):return '%d,%d'%(compat.px(x),compat.px(y))
+        xml=['<screen name="SxeTextDesigner" flags="wfNoBorder" position="center,center" size="%s" backgroundColor="%s">'%(pair(1060,650),bg)]
+        def line(key,x,y,w,h,size,color):
+            xml.append('<widget name="%s" position="%s" size="%s" font="Regular;%d" foregroundColor="%s" backgroundColor="%s" halign="center" valign="center"/>'%(key,pair(x,y),pair(w,h),compat.px(size),color,bg))
+            self[key]=Label('')
+        line('heading',22,10,790,48,25,accent)
+        xml.append(compat.clock_widget(850,10,48,accent))
+        for i in range(6):
+            line('row%d'%i,24,70+57*i,398,52,21,accent)
+            line('value%d'%i,426,70+57*i,610,52,21,'#ffffff')
+        line('sample',24,422,1012,98,28,accent)
+        line('tip',24,524,1012,46,19,accent)
+        for i in range(3):line('key%d'%i,18+342*i,578,340,56,18,('#ff96aa','#81efbc','#ffd166')[i])
+        self.skin=compat.designer(''.join(xml)+'</screen>')
+        self['actions']=ActionMap(['speedy_xtraEventAction'],dict(
+            up=lambda:self.move(-1),down=lambda:self.move(1),
+            left=lambda:self.change(-1),right=lambda:self.change(1),
+            ok=lambda:self.change(1),cancel=self.close,red=self.close,
+            green=self.save,yellow=self.reset),-2)
+        self.onLayoutFinish.append(self.paint)
+
+    def move(self,n):
+        self.row=(self.row+n)%6
+        self.paint()
+
+    def change(self,n):
+        if self.row==0:self.scope=1-self.scope
+        elif self.row==1:self.group=(self.group+n)%len(compat.TEXT_GROUPS)
+        else:
+            i=self.row-2
+            scope=self.scopes[self.scope]
+            group=compat.TEXT_GROUPS[self.group]
+            values=self.draft.setdefault(scope,{}).setdefault(group,{})
+            key=compat.STYLE_KEYS[i]
+            options=list(compat.STYLE_OPTIONS[i])
+            if i==2:
+                options=[v for v in options if v in ('','Regular',values.get(key)) or compat.typeface(v,False)]
+            value=options[(options.index(values.get(key,''))+n)%len(options)]
+            if value:values[key]=value
+            else:values.pop(key,None)
+        self.paint()
+
+    def paint(self):
+        from enigma import gFont
+        from skin import parseColor
+        w=self.words
+        scope=self.scopes[self.scope]
+        group=compat.TEXT_GROUPS[self.group]
+        individual=self.draft.get(scope,{}).get(group,{})
+        effective=compat.text_style(group,self.draft,scope)
+        rows=[self.cfg.skinSelect.getText() if self.scope else w[7],w[15+self.group]]
+        for k in compat.STYLE_KEYS:
+            value=individual.get(k,'')
+            if not value:value=w[8] if not self.scope else w[7]
+            elif k=='weight':value=w[9 if value=='normal' else 10]
+            elif k=='size':value+='%'
+            rows.append(value)
+        self['heading'].setText(w[0])
+        for i,value in enumerate(rows):
+            self['row%d'%i].setText(('▶  ' if self.row==i else '')+w[i+1])
+            self['value%d'%i].setText('‹  '+value+'  ›' if self.row==i else value)
+        self['tip'].setText(w[11]+'   •   ↑ ↓   /   ← →')
+        for i in range(3):self['key%d'%i].setText(w[12+i])
+        self['sample'].setText({'clock':'21:08:59','elapsed':'01:23:45','counter':'18 / 204',
+            'number':'123 456','progress':'75 %','version':'9.3'}.get(group,w[15+self.group]+'   •   speedy_xtraEvent'))
+        if group=='clock':effective.setdefault('weight','bold')
+        face,size,stroke=compat.styled_font(effective,compat.px(26),compat.px(98))
+        label=self['sample'].instance
+        if label:
+            color=parseColor(effective.get('color',compat.palette()[1]))
+            label.setFont(gFont(face,size))
+            label.setForegroundColor(color)
+            if hasattr(label,'setBorderWidth') and hasattr(label,'setBorderColor'):
+                label.setBorderColor(color)
+                label.setBorderWidth(int(stroke))
+
+    def reset(self):
+        self.draft.pop(self.scopes[self.scope],None)
+        self.paint()
+
+    def save(self):
+        import json
+        from Components.config import configfile
+        field=self.cfg.styles93
+        old=field.value
+        try:
+            field.value=json.dumps(self.draft,separators=(',',':'),sort_keys=True)
+            compat.style_data(field.value)
+            field.save_forced=True
+            field.save()
+            configfile.save()
+        except Exception:
+            field.value=old
+            field.save()
+            self.session.open(MessageBox,self.words[31],MessageBox.TYPE_ERROR)
+            return
+        self.close()

@@ -152,7 +152,7 @@ with tempfile.TemporaryDirectory() as td:
             manual.path=str(target)
             manual.get_manual_search_title=manual.manual_file_title=lambda:'Serie '+key
             manual.append()
-            result=Path(td)/category/('Serie '+key+'.jpg')
+            result=Path(td)/category/(_sxe.cache_title('Serie '+key)+'.jpg')
             assert result.read_bytes()==target.read_bytes()
         if source=='tmdb':
             s=ArtworkSearch(fixture,cfg,de,2010)

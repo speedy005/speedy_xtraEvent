@@ -295,6 +295,8 @@ def build_tmdb_like_json(data, title_override=None):
 
 
 def write_elcinema_support_files(base_dir, clean_title, info_json):
+    from Plugins.Extensions.speedy_xtraEvent import compat
+    clean_title=compat.cache_title(clean_title)
     info_dir = os.path.join(base_dir, ELCINEMA_INFO_DIR_NAME)
     star_dir = os.path.join(base_dir, ELCINEMA_STAR_DIR_NAME)
     rated_dir = os.path.join(base_dir, ELCINEMA_RATED_DIR_NAME)
@@ -347,7 +349,7 @@ def save_elcinema_info_from_html(html_path, infos_base_dir, title_override=None)
         html_text = handle.read()
 
     data = extract_elcinema_data(html_text)
-    clean_title = clean_search_title(title_override or data.get("title_ar") or data.get("title_en"))
+    clean_title = title_override or clean_search_title(data.get("title_ar") or data.get("title_en"))
     if not clean_title:
         clean_title = safe_filename(title_override or data.get("title_ar") or data.get("title_en") or "title")
 
@@ -445,10 +447,14 @@ def ensure_elcinema_info_for_title(title, infos_base_dir, elcinema_dir, request_
         _log("ensure_elcinema_info_for_title empty title")
         return "", "", ""
 
+    from Plugins.Extensions.speedy_xtraEvent import compat
+    names=compat.cache_names(title,clean_title,root=infos_base_dir,reserve=True)
+    if not names:return "", "", ""
+    file_title=names[0]
     try:
-        json_path = get_provider_target_json_path(infos_base_dir.replace("speedy_xtraEvent/", ""), clean_title, "elcinema", "info")
+        json_path = get_provider_target_json_path(infos_base_dir.replace("speedy_xtraEvent/", ""), file_title, "elcinema", "info")
     except Exception:
-        json_path = os.path.join(infos_base_dir, ELCINEMA_INFO_DIR_NAME, "{}.json".format(clean_title))
+        json_path = os.path.join(infos_base_dir, ELCINEMA_INFO_DIR_NAME, "{}.json".format(file_title))
 
     if json_path and os.path.exists(json_path):
         _log("ensure_elcinema_info_for_title json exists={}".format(json_path))
@@ -457,10 +463,10 @@ def ensure_elcinema_info_for_title(title, infos_base_dir, elcinema_dir, request_
     html_path = find_elcinema_html_for_title(elcinema_dir, clean_title)
     if html_path:
         _log("ensure_elcinema_info_for_title html cache hit={}".format(html_path))
-        created_json = save_elcinema_info_from_html(html_path, infos_base_dir, title_override=clean_title)
+        created_json = save_elcinema_info_from_html(html_path, infos_base_dir, title_override=file_title)
         return clean_title, html_path, created_json
 
     work_id = fetch_elcinema_work_id(clean_title, request_headers=request_headers, timeout=timeout, get=get)
     html_path = save_elcinema_work_html(clean_title, work_id, elcinema_dir, request_headers=request_headers, timeout=timeout, get=get)
-    created_json = save_elcinema_info_from_html(html_path, infos_base_dir, title_override=clean_title)
+    created_json = save_elcinema_info_from_html(html_path, infos_base_dir, title_override=file_title)
     return clean_title, html_path, created_json

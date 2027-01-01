@@ -112,7 +112,7 @@ class speedy_xtraCastsmall(_sxe.RenderJobs, Renderer):
                 cNm=""
                 logout(data="name")
                 logout(data=str(evnt))
-                castsFolder = "{}/casts/{}".format(pathLoc, evntNm)
+                castsFolder = _sxe.cache_path(os.path.join(pathLoc,"casts"),evnt,"",evntNm,REGEX.sub("",evnt).strip())
 
                 logout(data="name")
                 logout(data=str(evntNm))
@@ -124,9 +124,6 @@ class speedy_xtraCastsmall(_sxe.RenderJobs, Renderer):
                 def find():
                     folder = castsFolder
                     files = _sxe.cast_files(folder)
-                    if not files:
-                        folder = os.path.join(pathLoc, "casts", REGEX.sub("", evnt).strip())
-                        files = _sxe.cast_files(folder)
                     if -len(files) <= number < len(files):
                         cf = files[number]
                         return cf, _sxe.read_image(os.path.join(folder, cf))

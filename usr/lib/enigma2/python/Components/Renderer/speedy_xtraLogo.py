@@ -187,7 +187,7 @@ class speedy_xtraLogo(_sxe.RenderJobs, Renderer, _Provider):
     def changed(self, what):
         if (what[0] != self.CHANGED_CLEAR and getattr(self, '_speedy_task', None)
                 and self.instance and self.source.event
-                and self.last_name == self._clean_title(self.source.event.getEventName())):
+                and self.last_name == self.source.event.getEventName()):
             return
         _sxe.RenderJobs.changed(self, what)
 
@@ -199,16 +199,20 @@ class speedy_xtraLogo(_sxe.RenderJobs, Renderer, _Provider):
             self.last_name = ''
             self.instance.hide()
             return
-        if title != self.last_name:
+        if event.getEventName() != self.last_name:
             self.instance.hide()
-        self.last_name = title
+        self.last_name = event.getEventName()
         description = " ".join((event.getShortDescription() or "", event.getExtendedDescription() or ""))
         year = epg_year(event.getEventName(), description)
         ids = epg_ids(description)
-        raw = _sxe.cache_title(event.getEventName())
+        raw = event.getEventName()
         provider = _Provider()
-        dest = provider._logo_path(_sxe.cache_title(title))
-        paths = list(dict.fromkeys((dest, provider._logo_path(raw))))
+        names = _sxe.cache_names(raw,title,year=year,ids=ids)
+        if not names:
+            self.instance.hide()
+            return
+        paths = [provider._logo_path(n) for n in names]
+        dest = paths[0]
         dummy = None
         previous = self._shown_key
 
@@ -228,6 +232,9 @@ class speedy_xtraLogo(_sxe.RenderJobs, Renderer, _Provider):
                 return
             key = build_logo_download_key(title)
             def fetch():
+                reserved = _sxe.cache_names(raw,title,year=year,ids=ids,reserve=True)
+                if not reserved:return None
+                dest = provider._logo_path(reserved[0])
                 if try_mark_logo_download_active(key):
                     try:
                         provider._download_logo(title, dest, year, ids)

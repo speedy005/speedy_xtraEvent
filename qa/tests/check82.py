@@ -43,7 +43,7 @@ for p in sorted((root/'skins').glob('*.xml')):
    for i,v in enumerate(t['columns']):fit('column%d'%i,v)
    for i,v in enumerate(t['columns'][:4]+[t['missing']],1):fit('key_%d'%i,'%d  %s %s'%(i,t['remove'],v))
    for key,v in zip(('red','green','yellow','blue'),t['actions']):fit('key_'+key,v)
-   fit('status2','123456 / 123456     123:59:59')
+   fit('processed','123456 / 123456');fit('status2','123:59:59')
   if 'art_title' in widgets:fit('key_yellow',t['backup'])
   if 'Bouquets' in p.name:fit('key_red',t['search']);fit('key_green',t['save'])
 assert bad=={("speedy_xtraEvent"+n,"Picture","Picture2") for n in ("Downloads","ManualSearch")},bad

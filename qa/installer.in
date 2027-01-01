@@ -35,7 +35,39 @@ def engine(code):
     need(Path(g['ROOT'])==ROOT,'Wrong root')
     g['_diagnostic_source']=code.decode('utf8').splitlines()
     return g
+def fetch_package(tag):
+    import ssl, urllib.request as web
+    from urllib.parse import urlsplit
+    class SecureRedirect(web.HTTPRedirectHandler):
+        def redirect_request(self,req,fp,code,msg,headers,newurl):
+            url=urlsplit(newurl)
+            need(url.scheme=='https' and url.hostname in ('github.com','release-assets.githubusercontent.com','objects.githubusercontent.com'),
+                 'Unexpected release redirect')
+            return super().redirect_request(req,fp,code,msg,headers,newurl)
+    client=web.build_opener(SecureRedirect(),web.HTTPSHandler(context=ssl.create_default_context()))
+    url='https://github.com/speedy005/speedy_xtraEvent/releases/download/v%s/speedy_xtraEvent-%s-%s.zip'%(VERSION,VERSION,tag)
+    print('HTTPS:',url,flush=True)
+    with client.open(url,timeout=30) as reply:
+        need(reply.status==200,'Release download failed')
+        blob=reply.read(12*1048576+1)
+    need(len(blob)<=12*1048576 and sha(blob)==HASHES[tag],'Invalid download: '+tag)
+    return blob
+
+downloaded={}
+def automatic():
+    space()
+    version=path(P+'version')
+    v=version.read_text().strip() if version.exists() else None
+    if v==VERSION:return 'check'
+    need(v is None or v in ACCEPT,'Unsupported installed version')
+    tag='FULL' if v is None else 'Update'
+    downloaded[tag]=fetch_package(tag)
+    return 'install' if v is None else 'update'
+
 def archive(tag):
+    if tag in downloaded:
+        need(sha(downloaded[tag])==HASHES[tag],'Invalid cached package')
+        return downloaded[tag]
     name='speedy_xtraEvent-'+VERSION+'-'+tag+'.zip'
     f=HERE/name
     need(f.is_file() and f.stat().st_size<=12*1048576,'Missing or oversized '+name)
@@ -469,6 +501,9 @@ def dependencies(packages):
     failed=missing()
     need(not failed,'Packages unavailable or incomplete: '+', '.join(failed))
 
+def system_manager():
+    return Path('/run/systemd/system').is_dir()
+
 def running():
     result=subprocess.run(['pidof','enigma2'],stdout=subprocess.DEVNULL)
     need(result.returncode in (0,1),'Cannot query Enigma2')
@@ -476,14 +511,15 @@ def running():
 def main():
     need(len(sys.argv) in (2,3),'Expected exactly one action')
     action=sys.argv[2] if len(sys.argv)==3 else 'check' 
-    need(action in ('check','install','update','rollback','recover'),'Use check, install, update, rollback or recover')
+    need(action in ('auto','check','install','update','rollback','recover'),'Use auto, check, install, update, rollback or recover')
     need(os.geteuid()==0,'Run as root')
     fd=os.open(str(ROOT),os.O_DIRECTORY|os.O_RDONLY)
     fcntl.flock(fd,fcntl.LOCK_EX|fcntl.LOCK_NB)
     platform_check()
+    if action=='auto':action=automatic()
     execute(action)
     packages=missing() if action in ('check','install','update') else []
-    if packages:print('Required from configured openATV feeds:',', '.join(packages),flush=True)
+    if packages:print('Required from configured image feeds:',', '.join(packages),flush=True)
     if action=='check':
         print('Package checks passed. Dependencies will be installed after confirmation.' if packages else 'Check OK. No changes.')
         return
@@ -494,9 +530,13 @@ def main():
     dependencies(packages)
     space()
     restart=running()
+    systemd=restart and system_manager()
+    if systemd:
+        need(subprocess.run(['systemctl','is-active','--quiet','enigma2.service']).returncode==0,
+             'Cannot confirm active enigma2.service')
     try:
         if restart:
-            subprocess.check_call(['init','4'])
+            subprocess.check_call(['systemctl','stop','enigma2.service'] if systemd else ['init','4'])
             for _ in range(60):
                 time.sleep(1)
                 if not running():break
@@ -504,7 +544,7 @@ def main():
         execute(action,True)
         print('OK:',action,flush=True)
     finally:
-        if restart:subprocess.check_call(['init','3'])
+        if restart:subprocess.check_call(['systemctl','start','enigma2.service'] if systemd else ['init','3'])
 if __name__=='__main__':
     try:main()
     except Exception as exc:sys.exit('STOP: '+explain(exc))

@@ -1,19 +1,45 @@
-# speedy_xtraEvent
+# speedy_xtraEvent 9.3
 
-## 9.2 · Bildgrößen / Image sizes
+## de
 
-- **de** Banner 920 × 220 und Poster 275 × 385 sind auch in den Größenlisten der Anbieter und der manuellen Suche wählbar.
-- **en** Choose 920 × 220 banners and 275 × 385 posters in provider settings and manual search.
-- **tr** Sağlayıcı ayarlarında ve manuel aramada 920 × 220 afiş ve 275 × 385 poster seçilebilir.
-- **ru** В настройках источников и ручном поиске доступны баннеры 920 × 220 и постеры 275 × 385.
-- **ar** يمكن اختيار لافتات 920 × 220 وملصقات 275 × 385 في إعدادات المزوّد والبحث اليدوي.
-- **fr** Choisissez des bannières 920 × 220 et des affiches 275 × 385 dans les réglages des fournisseurs et la recherche manuelle.
-- **es** Elige banners de 920 × 220 y carteles de 275 × 385 en los ajustes de proveedores y la búsqueda manual.
-- **it** Scegli banner 920 × 220 e poster 275 × 385 nelle impostazioni dei fornitori e nella ricerca manuale.
-- **pt** Escolha banners de 920 × 220 e cartazes de 275 × 385 nas definições dos fornecedores e na pesquisa manual.
-- **pl** W ustawieniach dostawców i wyszukiwaniu ręcznym można wybrać banery 920 × 220 i plakaty 275 × 385.
-- **el** Επιλέξτε μπάνερ 920 × 220 και αφίσες 275 × 385 στις ρυθμίσεις παρόχων και στη χειροκίνητη αναζήτηση.
+Ein PuTTY-Befehl für Installation und Update mit SHA-256-Prüfung. Schrift und Farben · Vorschau · Standard wiederherstellen. Einheitliche Bildnamen mit Erkennung alter Dateien.
 
-**DE** In den Einstellungen unter Banner oder Poster die Größe mit ← und → wählen und speichern. Die globale Auswahl „Anbietergröße“ verwendet die jeweilige Anbietereinstellung. Eine feste globale Größe gilt für alle Quellen. Die bisherigen Formate bleiben erhalten. FULL für Neuinstallationen, kumulatives Update von 8.4 bis 9.1.
+## en
 
-**EN** Use ← and → under Banner or Poster and save. Choose “Provider size” to use each provider’s setting. A fixed global size applies to all sources. Existing sizes remain available. Use FULL for a new installation or the cumulative update from 8.4 through 9.1.
+One PuTTY command for installation and updates with SHA-256 verification. Fonts and colours · Preview · Restore defaults. Consistent artwork names with lookup of existing files.
+
+## tr
+
+SHA-256 doğrulamasıyla kurulum ve güncelleme için tek PuTTY komutu. Yazı tipi ve renkler · Önizleme · Varsayılanlara dön. Tutarlı resim adları ve eski dosya desteği.
+
+## ru
+
+Одна команда PuTTY для установки и обновления с проверкой SHA-256. Шрифты и цвета · Предпросмотр · Сбросить настройки. Единые имена изображений и поддержка старых файлов.
+
+## ar
+
+أمر PuTTY واحد للتثبيت والتحديث مع التحقق من SHA-256. الخطوط والألوان · معاينة · استعادة الإعدادات الافتراضية. توحيد أسماء الصور مع دعم الملفات القديمة.
+
+## fr
+
+Une commande PuTTY pour installer et mettre à jour avec vérification SHA-256. Polices et couleurs · Aperçu · Réinitialiser. Noms d’images harmonisés et lecture des anciens fichiers.
+
+## es
+
+Un comando de PuTTY para instalar y actualizar con verificación SHA-256. Fuentes y colores · Vista previa · Restablecer valores. Nombres de imágenes unificados y lectura de archivos anteriores.
+
+## it
+
+Un comando PuTTY per installare e aggiornare con verifica SHA-256. Caratteri e colori · Anteprima · Ripristina predefiniti. Nomi immagini uniformi e lettura dei file esistenti.
+
+## pt
+
+Um comando PuTTY para instalar e atualizar com verificação SHA-256. Letras e cores · Pré-visualização · Restaurar padrões. Nomes de imagens uniformes e leitura de ficheiros antigos.
+
+## pl
+
+Jedno polecenie PuTTY do instalacji i aktualizacji z weryfikacją SHA-256. Czcionki i kolory · Podgląd · Przywróć domyślne. Spójne nazwy obrazów i obsługa starych plików.
+
+## el
+
+Μία εντολή PuTTY για εγκατάσταση και ενημέρωση με έλεγχο SHA-256. Γραμματοσειρές και χρώματα · Προεπισκόπηση · Επαναφορά προεπιλογών. Ενιαία ονόματα εικόνων και υποστήριξη παλιών αρχείων.

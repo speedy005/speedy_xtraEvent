@@ -128,7 +128,7 @@ class speedy_xtraParentalEmc(_sxe.RenderJobs, Renderer):
                     evntNm = REGEX.sub('', evnt).strip()
                     logout(data="evntNm")
                     logout(data=str(evntNm))
-                    rating_json = "{}speedy_xtraEvent/EMC/{}-info.json".format(pathLoc, evntNm)
+                    rating_json = _sxe.cache_path(os.path.join(pathLoc,"speedy_xtraEvent","EMC"),evnt,"-info.json",evntNm)
                     logout(data="rating json")
                     logout(data=str(rating_json))
                     self._request(lambda: _sxe.json_data(rating_json), self._emc_rating)

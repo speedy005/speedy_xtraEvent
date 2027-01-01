@@ -30,7 +30,9 @@ class speedy_xtraSelectionList(MenuList):
 	def __init__(self, list=None, enableWrapAround=False):
 		MenuList.__init__(self, list or [], enableWrapAround, content=eListboxPythonMultiContent)
 		font = getattr(skin, "fonts", {}).get("speedy_xtraSelectionList", ("Regular", _sxe.px(23), _sxe.px(42)))
-		self.l.setFont(0, gFont(font[0], font[1]))
+		v = _sxe.text_style('menu')
+		face, size, _ = _sxe.styled_font(v, font[1], font[2]) if v else font
+		self.l.setFont(0, gFont(face, size))
 		self.l.setItemHeight(font[2])
 
 	def addSelection(self, description, value, index, selected=True):

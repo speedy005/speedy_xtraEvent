@@ -220,6 +220,7 @@ class speedy_xtraEventDownloads(Screen):
         self.titles = ""
         self['status'] = Label()
         self['status2'] = Label()
+        self['processed'] = Label()
         self['info'] = Label()
         self['infoposter'] = Label()
         self['infobackdrop'] = Label()
@@ -248,10 +249,10 @@ class speedy_xtraEventDownloads(Screen):
         'ok':self.save,
         'green':self.save,
         # 'yellow':self.ir,
-        'yellow': self.deletfilesall,
-        '1': self.deletfilesposter,
-        '2': self.deletfilesbackdrop,
-        '3': self.deletfilesbanner,
+        'yellow': lambda: _sxe.request_cleanup(self, self._cache_path),
+        '1': lambda: _sxe.request_cleanup(self, self._cache_path, ('poster',)),
+        '2': lambda: _sxe.request_cleanup(self, self._cache_path, ('backdrop',)),
+        '3': lambda: _sxe.request_cleanup(self, self._cache_path, ('banner',)),
         '4': self.deletfilesinfos,
         '5': self.deletfilesnoinfos,
         'blue':self.showhide
@@ -297,6 +298,7 @@ class speedy_xtraEventDownloads(Screen):
     def _apply_title_text(self, title):
         try:
             self.setTitle(title)
+            _sxe.fit_caption(self,'Title')
         except Exception as err:
             logout(data="apply title error={}".format(err))
 
@@ -313,12 +315,14 @@ class speedy_xtraEventDownloads(Screen):
                     text = text[:-len(key)] + self._art_stats.text['columns'][i]
                     break
             self['info'].setText(_sxe.masked(text))
+            _sxe.fit_caption(self,'info')
         except Exception as err:
             logout(data="apply info text error={}".format(err))
 
     def _apply_progress_status(self, text):
         try:
             self['status'].setText(text)
+            _sxe.fit_caption(self,'status')
         except Exception as err:
             logout(data="apply progress status error={}".format(err))
 
@@ -680,9 +684,10 @@ class speedy_xtraEventDownloads(Screen):
                         logout(data="currentChEpgs skipped event={}".format(title))
                         continue
                     year = epg_year(raw_title, " ".join(str(x or "") for x in events[i][5:7]))
-                    title = re.sub(r"\s*\((?:18|19|20)\d\d\)$", "", title).strip()
-
-                    self.epg_ids.setdefault(title, epg_ids(" ".join(str(x or "") for x in events[i][5:7])))
+                    if not _sxe.usable_title(raw_title):continue
+                    title = _sxe.event_title(raw_title)
+                    identity = epg_ids(" ".join(str(x or "") for x in events[i][5:7]))
+                    year = (year,tuple(sorted(identity.items())))
                     titles.append(title)
                     years.append(year)
                 except Exception as e:
@@ -693,13 +698,14 @@ class speedy_xtraEventDownloads(Screen):
             seen = set()
             unique_titles, unique_years = [], []
             for t, y in zip(titles, years):
-                if t not in seen:
-                    seen.add(t)
+                if (t,y) not in seen:
+                    seen.add((t,y))
                     unique_titles.append(t)
                     unique_years.append(y)
 
             self.titles = unique_titles
-            self.year = unique_years
+            self._identities = [dict(y[1]) for y in unique_years]
+            self.year = [y[0] for y in unique_years]
 
             self._launch()
 
@@ -755,19 +761,15 @@ class speedy_xtraEventDownloads(Screen):
 
                 for i in range(min(n, len(events))):  # Prevent index out of range
                     title = events[i][4] or ""  # Title, default to empty string if None
+                    if not _sxe.usable_title(title):continue
+                    title=_sxe.event_title(title)
                     if should_skip_event(title):
                         logout(data="speedy_xtraEventBouquets skipped event={}".format(title))
                         continue
                     year = epg_year(title, " ".join(str(x or "") for x in events[i][5:7]))
                     name = title
-                    if isinstance(name, bytes):  # Handle potential byte strings
-                        name = name.decode('utf-8', errors='ignore')
-                    name = name.replace('\xc2\x86', '').replace('\xc2\x87', '').replace("live: ", "").replace("LIVE ", "")
-                    name = clean_search_title(name)
-                    logout(data="Cleaned title: {}".format(name))
-
-                    # Add to lists
-                    self.epg_ids.setdefault(name, epg_ids(" ".join(str(x or "") for x in events[i][5:7])))
+                    identity = epg_ids(" ".join(str(x or "") for x in events[i][5:7]))
+                    year = (year,tuple(sorted(identity.items())))
                     eventlist.append(name)
                     yearlist.append(year)
                     logout(data="712 ende naechste sendung")
@@ -780,13 +782,14 @@ class speedy_xtraEventDownloads(Screen):
         unique_titles = []
         unique_years = []
         for title, year in zip(eventlist, yearlist):
-            if title not in seen:
-                seen.add(title)
+            if (title,year) not in seen:
+                seen.add((title,year))
                 unique_titles.append(title)
                 unique_years.append(year)
 
         self.titles = unique_titles
-        self.year = unique_years
+        self._identities = [dict(y[1]) for y in unique_years]
+        self.year = [y[0] for y in unique_years]
         logout(data="---------------------------- Title with Year ------------------------------")
         logout(data="Titles: {}".format(self.titles))
         logout(data="Years: {}".format(self.year))
@@ -866,7 +869,10 @@ class speedy_xtraEventDownloads(Screen):
                                           and out.tell() != int(length)):
                         raise IOError('Empty or incomplete image')
                     out.close()
-                    os.replace(temp, path)
+                    import shutil
+                    with open(temp,"rb") as src, open(path,"xb") as dst:
+                        shutil.copyfileobj(src,dst)
+                    os.unlink(temp)
                 except BaseException:
                     os.unlink(temp)
                     raise
@@ -928,6 +934,7 @@ class speedy_xtraEventDownloads(Screen):
                     logout(data="elcinema title count={}".format(n))
                     for position, raw_title in enumerate(titles,1):
                         try:
+                            if not _sxe.usable_title(raw_title):continue
                             title = self.cleanElcinemaTitle(raw_title)
                             if not title:
                                 logout(data="elcinema skipped empty cleaned title from={}".format(raw_title))
@@ -938,7 +945,7 @@ class speedy_xtraEventDownloads(Screen):
                             _sxe.download_trace('lookup','elcinema',index=position,total=n,title=title)
                             self.setDownloadTitle(title)
                             elcinema_dir = self.getElcinemaDir()
-                            _, html_file, json_file = ensure_elcinema_info_for_title(title, self._cache_path, elcinema_dir, request_headers=get_headers(), get=self._get)
+                            _, html_file, json_file = ensure_elcinema_info_for_title(raw_title, self._cache_path, elcinema_dir, request_headers=get_headers(), get=self._get)
                             if not json_file:
                                 raise ValueError("No elcinema json created for {}".format(title))
                             self.extra3_info_downloaded += 1
@@ -946,7 +953,7 @@ class speedy_xtraEventDownloads(Screen):
                             self.setInfoText("► {}, EXTRA3, HTML".format(title.upper()))
                             logout(data="elcinema html file={}".format(html_file))
                             logout(data="elcinema json file={}".format(json_file))
-                            poster_file = "{}poster/{}.jpg".format(self._cache_path, title)
+                            poster_file = _sxe.cache_path(os.path.join(self._cache_path,"poster"),raw_title,".jpg",title,reserve=True)
                             if not os.path.lexists(poster_file) and self.tryArabicElcinemaPoster(title, poster_file):
                                 self.extra3_poster_downloaded += 1
 
@@ -978,8 +985,12 @@ class speedy_xtraEventDownloads(Screen):
                 try:
                     _sxe.download_trace('begin',index=i+1,total=n,title=self.titles[i])
                     logout(data=" Title in List und Year")
-                    title = self.titles[i]
-                    title = title.strip()
+                    raw_title = self.titles[i]
+                    if not _sxe.usable_title(raw_title):
+                        missed += 1
+                        continue
+                    title = clean_search_title(raw_title) or raw_title
+                    title = re.sub(r"\s*\((?:18|19|20)\d\d\)$","",title).strip() or raw_title
 
                     if should_skip_event(title):
                         logout(data="skip event by keyword filter: {}".format(title))
@@ -992,6 +1003,8 @@ class speedy_xtraEventDownloads(Screen):
                     year = self.year[i] if i < len(self.year) else ""
                     logout(data=" Year2")
                     #year_new = year.strip()
+                    rows = getattr(self,"_identities",None)
+                    ids = rows[i] if isinstance(rows,list) and i<len(rows) else self.epg_ids.get(title) or {}
                     year_new = str(year).strip() if year else ""
                     logout(data=" Year3")
                     year = year_new
@@ -1001,7 +1014,9 @@ class speedy_xtraEventDownloads(Screen):
 
 
                     cfg = config.plugins.speedy_xtraEvent
-                    cache_key = _sxe.cache_title(title)
+                    names = _sxe.cache_names(raw_title,title,root=self._cache_path,year=year,ids=ids,reserve=True)
+                    if not names:continue
+                    cache_key = names[0]
                     pending = {}
                     for category in ("poster", "backdrop", "banner", "logo"):
                         if category != "logo" and not getattr(cfg, category).value:
@@ -1010,13 +1025,14 @@ class speedy_xtraEventDownloads(Screen):
                         sources = artwork_sources(cfg, category)
                         if category == "poster" and cfg.extra3.value and not sources:
                             sources = ["elcinema"]
-                        if sources and not os.path.lexists(target) and not _sxe.existing_image(target, True):
+                        if sources and not any(os.path.lexists(file) or _sxe.existing_image(file, True)
+                                for file in (os.path.join(self._cache_path,category,k+os.path.splitext(target)[1]) for k in names)):
                             pending[category] = target, sources
                     search = None
-                    need_info = cfg.info.value and not os.path.exists(os.path.join(self._cache_path, "infosomdb", cache_key + ".json"))
+                    need_info = cfg.info.value and not any(os.path.exists(os.path.join(self._cache_path,"infosomdb",k+".json")) for k in names)
                     if pending or cfg.castsFiles.value or need_info:
                         try:
-                            ids = self.epg_ids.get(title) or artwork_identity(self._cache_path, cache_key)
+                            ids = ids or next((m for m in (artwork_identity(self._cache_path,k) for k in names) if m),{})
                             search = ArtworkSearch(self._get, cfg, title, year, ids)
                             if search.blocked:
                                 missed += len(pending)
@@ -1049,7 +1065,7 @@ class speedy_xtraEventDownloads(Screen):
                                                 json.dump(data, handle)
                                             self.prgrs(path)
                                 if cfg.castsFiles.value:
-                                    self.download_casts(search, cache_key)
+                                    self.download_casts(search, next((k for k in names if os.path.isdir(os.path.join(self._cache_path,"casts",k))),cache_key))
                         except Exception as error:
                             _sxe.diagnose("artwork " + type(error).__name__)
                             _sxe.download_trace('error')
@@ -1336,10 +1352,8 @@ class speedy_xtraEventDownloads(Screen):
                     mtime = os.path.getmtime(filepath)
                     modified_date = datetime.fromtimestamp(mtime).date()
                     if modified_date < zwei_tage_ago:
-                        if os.path.isfile(filepath):
+                        if os.path.isfile(filepath) and filepath.lower().endswith((".html",".json",".txt")):
                             _sxe.remove_file(filepath)
-                        elif os.path.isdir(filepath):
-                            _sxe.remove_tree(filepath)
                 except Exception as err:
                     logout(data="delete_oldfiles_elcinema error={}".format(str(err)))
         else:
@@ -1348,6 +1362,7 @@ class speedy_xtraEventDownloads(Screen):
     def _expire_files(self, folder):
         if not config.plugins.speedy_xtraEvent.deletFiles.value:
             return
+        if folder not in ("infos","noinfos","infosomdb","infosomdbsterne","infossterne","infoselcinema"):return
         directory = os.path.join(self._cache_path, folder)
         cutoff = datetime.today().date() - timedelta(days=2)
         if os.path.islink(directory):
@@ -1358,6 +1373,7 @@ class speedy_xtraEventDownloads(Screen):
                     try:
                         if not entry.is_file(follow_symlinks=False):
                             continue
+                        if entry.name.lower().endswith((".jpg",".jpeg",".png",".webp")):continue
                         stamp = entry.stat(follow_symlinks=False).st_mtime
                         if datetime.fromtimestamp(stamp).date() < cutoff:
                             _sxe.remove_file(entry.path)
@@ -1394,35 +1410,9 @@ class speedy_xtraEventDownloads(Screen):
         self._expire_files('infosomdbsterne')
 
     def delete_old_dirs_casts(self):
-        # --------  hier alte Directories loeschen backdrop -------------------------
-        logout(data="------------------------------------------------ delete old directories - cast")
+        # Compatibility entry point. Age alone never authorises image removal.
+        return
 
-        if config.plugins.speedy_xtraEvent.deletFiles.value:
-            # Verzeichnispfad angeben
-            directory = "{}casts".format(self._cache_path)
-            logout(data=str(directory))
-
-            # Aktuelles Datum erhalten
-            heute = datetime.today().date()
-            zwei_tage_ago = heute - timedelta(days=2)
-
-            # Alle Verzeichnisse im angegebenen Ordner durchlaufen
-            for dirname in os.listdir(directory):
-                dirpath = os.path.join(directory, dirname)
-                logout(data=str(dirpath))
-
-                if os.path.isdir(dirpath):  # Prüfen, ob es ein Verzeichnis ist
-                    mtime = os.path.getmtime(dirpath)
-                    modified_date = datetime.fromtimestamp(mtime).date()
-
-                    if modified_date < zwei_tage_ago:
-                        _sxe.remove_tree(dirpath)  # Verzeichnis und Inhalt löschen
-                        logout(data="Deleted old directory: {}".format(dirpath))
-
-        else:
-            logout(data="delete old directories off")
-
-#########################################################################################################################################
     def prgrs(self, path):
         try:
             import stat
@@ -1443,8 +1433,9 @@ class speedy_xtraEventDownloads(Screen):
         start = getattr(self, '_started_at', None)
         if start is not None:
             seconds = int(max(0, now - start))
-            self['status2'].setText('%s     %02d:%02d:%02d' % (
-                getattr(self, '_processed', ''), seconds // 3600, seconds // 60 % 60, seconds % 60))
+            self['status2'].setText('%02d:%02d:%02d' % (
+                seconds // 3600, seconds // 60 % 60, seconds % 60))
+            self['processed'].setText(getattr(self,'_processed',''))
 
     def showPoster(self, dwnldFile):
         if getattr(self, "session", None):
@@ -1507,7 +1498,9 @@ class speedy_xtraEventDownloads(Screen):
             if not person.get("profile_path"):
                 continue
             stem = "%02d_%s(%s)" % (index, person.get("name", ""), person.get("character", ""))
-            target = os.path.join(folder, _sxe.cache_title(stem) + ".jpg")
+            legacy = _sxe.legacy_cache_title(stem)
+            if os.path.exists(os.path.join(folder,legacy+".jpg")):continue
+            target = os.path.join(folder, _sxe.cache_title("%02d %s - %s" % (index,person.get("name",""),person.get("character",""))) + ".jpg")
             url = "https://image.tmdb.org/t/p/w342" + person["profile_path"]
             if save_artwork(self._get, url, _sxe.checked(target)):
                 self.prgrs(target)

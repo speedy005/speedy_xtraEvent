@@ -1,4 +1,4 @@
-<screen name="speedy_xtraEventDownloads" position="0,0" size="2560,1440" title="speedy_xtraEvent 9.2" flags="wfNoBorder" backgroundColor="transparent" transparent="1">
+<screen name="speedy_xtraEventDownloads" position="0,0" size="2560,1440" title="speedy_xtraEvent 9.3" flags="wfNoBorder" backgroundColor="transparent" transparent="1">
   <ePixmap position="0,0" size="2560,1440" zPosition="-2" pixmap="{2}/pic/atlas.png" scale="1" alphatest="blend" />
   <widget source="Title" transparent="1" zPosition="2" foregroundColor="#ffffff" backgroundColor="#10263c" halign="left" valign="center" render="Label" position="210,54" size="1484,96" font="Regular;58" />
   <widget name="testver" transparent="1" zPosition="2" foregroundColor="#47e4c5" backgroundColor="#10263c" halign="right" valign="center" position="1704,62" size="220,80" font="Regular;42" />
@@ -16,7 +16,8 @@
   <widget name="status" transparent="1" zPosition="2" foregroundColor="#47e4c5" backgroundColor="#10263c" valign="center" position="84,208" size="1480,76" font="Regular;42" halign="left" />
   <widget name="info" transparent="1" zPosition="2" foregroundColor="#edf4ff" backgroundColor="#10263c" valign="center" position="84,340" size="1480,108" font="Regular;36" halign="left" />
   <widget name="info2" transparent="1" zPosition="2" foregroundColor="#dbeaff" backgroundColor="#10263c" valign="top" position="84,450" size="1480,380" font="Regular;34" halign="left" />
-  <widget name="status2" transparent="1" zPosition="2" valign="center" position="84,832" size="1480,84" font="Regular;42" foregroundColor="#47e4c5" halign="center" backgroundColor="#10263c" />
+  <widget name="processed" transparent="1" zPosition="2" valign="center" position="84,832" size="740,84" font="Regular;42" foregroundColor="#47e4c5" halign="center" backgroundColor="#10263c" />
+  <widget name="status2" transparent="1" zPosition="2" valign="center" position="824,832" size="740,84" font="Regular;42" foregroundColor="#47e4c5" halign="center" backgroundColor="#10263c" />
   <eLabel position="84,926" size="732,78" zPosition="-1" backgroundColor="#10263c" />
   <widget name="key_1" transparent="1" zPosition="2" valign="center" position="96,926" size="708,78" font="Regular;32" foregroundColor="#edf4ff" halign="left" backgroundColor="#10263c" />
   <eLabel position="832,926" size="732,78" zPosition="-1" backgroundColor="#10263c" />

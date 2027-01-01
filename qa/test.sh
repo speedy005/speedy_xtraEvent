@@ -1,4 +1,7 @@
 set -eu
+python3 -B qa/names93.py
+python3 -B qa/stock93.py
+python3 -B qa/styles93.py
 python3 -B qa/sizes92.py
 python3 -B qa/menu91.py
 python3 -B qa/smart90.py

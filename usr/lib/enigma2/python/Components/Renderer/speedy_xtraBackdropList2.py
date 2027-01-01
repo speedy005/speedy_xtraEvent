@@ -90,7 +90,7 @@ class speedy_xtraBackdropList2(_sxe.RenderJobs, Renderer):
 			self.instance.hide()
 			return
 		events = self.epgcache.lookupEvent(['IBDCT', (ref.toString(), 0, -1, 480)]) or []
-		title = REGEX.sub('', event.getEventName()).strip()
+		title = event.getEventName()
 		self._load_list(events, title)
 
 	def _display(self, events, images, read_json):
@@ -201,7 +201,7 @@ class speedy_xtraBackdropList2(_sxe.RenderJobs, Renderer):
 					evntNm = REGEX.sub('', evnt).strip()
 					bt = localtime(events[0][1])
 					evntNm0 = "%02d:%02d - %s\n%s"%(bt[3], bt[4], evnt, self.info(read_json))
-					pstrNm = "{}speedy_xtraEvent/backdrop/{}.jpg".format(pathLoc, evntNm)
+					pstrNm = evnt
 					if images.get(pstrNm):
 						_sxe.set_pixmap(self.eventPxmp0, loadJPG(_sxe.image_name(images[pstrNm])))
 						self.eventPxmp0.resize(eSize(300, 170))
@@ -241,7 +241,7 @@ class speedy_xtraBackdropList2(_sxe.RenderJobs, Renderer):
 					evntNm = REGEX.sub('', evnt).strip()
 					bt = localtime(events[1][1])
 					evntNm1 = "%02d:%02d - %s\n"%(bt[3], bt[4], evnt)
-					pstrNm = "{}speedy_xtraEvent/backdrop/{}.jpg".format(pathLoc, evntNm)
+					pstrNm = evnt
 					if images.get(pstrNm):
 						_sxe.set_pixmap(self.eventPxmp1, loadJPG(_sxe.image_name(images[pstrNm])))
 						self.eventPxmp1.resize(eSize(300, 170))
@@ -269,7 +269,7 @@ class speedy_xtraBackdropList2(_sxe.RenderJobs, Renderer):
 					evntNm = REGEX.sub('', evnt).strip()
 					bt = localtime(events[2][1])
 					evntNm2 = "%02d:%02d - %s\n"%(bt[3], bt[4], evnt)
-					pstrNm = "{}speedy_xtraEvent/backdrop/{}.jpg".format(pathLoc, evntNm)
+					pstrNm = evnt
 					if images.get(pstrNm):
 						_sxe.set_pixmap(self.eventPxmp2, loadJPG(_sxe.image_name(images[pstrNm])))
 						self.eventPxmp2.resize(eSize(300, 170))
@@ -297,7 +297,7 @@ class speedy_xtraBackdropList2(_sxe.RenderJobs, Renderer):
 					evntNm = REGEX.sub('', evnt).strip()
 					bt = localtime(events[3][1])
 					evntNm3 = "%02d:%02d - %s\n"%(bt[3], bt[4], evnt)
-					pstrNm = "{}speedy_xtraEvent/backdrop/{}.jpg".format(pathLoc, evntNm)
+					pstrNm = evnt
 					if images.get(pstrNm):
 						_sxe.set_pixmap(self.eventPxmp3, loadJPG(_sxe.image_name(images[pstrNm])))
 						self.eventPxmp3.resize(eSize(300, 170))
@@ -426,15 +426,14 @@ class speedy_xtraBackdropList2(_sxe.RenderJobs, Renderer):
 			pass
 
 	def _load_list(self, events, title):
-		metadata = "{}speedy_xtraEvent/infos/{}.json".format(pathLoc, title)
+		metadata = _sxe.cache_path(os.path.join(pathLoc,"speedy_xtraEvent","infos"),title,".json",clean_search_title(title))
 		def lookup():
 			images = {}
 			for row in events[:4]:
-				if len(row) <= 4 or not row[4]:
+				if len(row) <= 4 or not _sxe.usable_title(row[4]):
 					continue
-				old = os.path.join(pathLoc, "speedy_xtraEvent", "backdrop", REGEX.sub('', row[4]).strip() + ".jpg")
-				new = os.path.join(os.path.dirname(old), clean_search_title(row[4]) + ".jpg")
-				images[old] = _sxe.read_image(old) or _sxe.read_image(new)
+				files = _sxe.cache_paths(os.path.join(pathLoc,"speedy_xtraEvent","backdrop"),row[4],".jpg",clean_search_title(row[4]),REGEX.sub("",row[4]).strip())
+				images[row[4]] = _sxe.first_image(files)
 			return images, _sxe.json_data(metadata)
 		def display(result):
 			if not result:

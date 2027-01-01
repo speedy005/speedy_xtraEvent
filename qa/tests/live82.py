@@ -20,7 +20,7 @@ with tempfile.TemporaryDirectory() as tmp:
   for lang in json.loads((root/'update.json').read_text()):
    w=D()
    keys='infoposter infobackdrop infobanner infoinfos infologo infocasts downloadcount'.split()
-   for key in keys+['status2','percent']:w[key]=Label('')
+   for key in keys+['status2','processed','percent']:w[key]=Label('')
    w['progress']=MagicMock()
    s=m['ImageStats'](w,lang,True)
    w.onLayoutFinish[0]();drain(s)
@@ -30,7 +30,7 @@ with tempfile.TemporaryDirectory() as tmp:
    assert len(w._written)==1
    s.tick();drain(s);assert w['downloadcount'].text=='8'
    w.prgrs2(4,3);w._enqueue_ui_call.assert_called_with('_apply_progress_bar','3 / 4',75)
-   w._apply_progress_bar('3 / 4',75);assert w['status2'].text.endswith('00:01:05')
+   w._apply_progress_bar('3 / 4',75);assert w['status2'].text.endswith('00:01:05') and w['processed'].text=='3 / 4'
    w['progress'].setValue.assert_called_with(75);assert w['percent'].text=='75 %'
    m['remove_file'](str(cache/'poster/new.png'));s.tick();drain(s);assert w['downloadcount'].text=='7'
    w.onClose[0]()

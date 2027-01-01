@@ -70,7 +70,7 @@ class speedy_xtraEmcPoster(_sxe.RenderJobs, Renderer):
 
                         pstrNm = "{}speedy_xtraEvent/EMC/{}-poster.jpg".format(pathLoc, movieNm.strip())
                         logout(data=str(pstrNm))
-                        self._images([pstrNm], loadJPG)
+                        self._images(_sxe.cache_paths(os.path.join(pathLoc,"speedy_xtraEvent","EMC"),movieNm.strip(),"-poster.jpg",clean_movie_filename(raw_name,legacy=True)), loadJPG)
                     else:
                         self.instance.hide()
                 except Exception as err:

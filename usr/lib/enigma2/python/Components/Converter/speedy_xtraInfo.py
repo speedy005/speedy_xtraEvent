@@ -1250,7 +1250,9 @@ class speedy_xtraInfo(Converter, object):
         if self.lastevnt != evnt:
             _sxe.cancel_task(self)
         self.lastevnt = evnt
-        evntNm = clean_search_title(evnt)
+        keys = _sxe.cache_names(evnt,clean_search_title(evnt))
+        if not keys:return ""
+        evntNm = keys[0]
         logout(data="clean event name")
         logout(data=str(evntNm))
 
@@ -1300,7 +1302,7 @@ class speedy_xtraInfo(Converter, object):
 
             logout(data="OMDB json does not exist yet")
 
-            clean_title = clean_search_title(evntNm)
+            clean_title = clean_search_title(evnt)
             if not clean_title:
                 logout(data="OMDB info download: clean title is empty")
                 return
@@ -1464,6 +1466,8 @@ class speedy_xtraInfo(Converter, object):
             logout(data="target json path error: {}".format(str(e)))
             target_json_path = ""
 
+        if target_json_path and any(os.path.exists(os.path.join(os.path.dirname(target_json_path),k+'.json')) for k in keys):
+            target_json_path=next(os.path.join(os.path.dirname(target_json_path),k+'.json') for k in keys if os.path.exists(os.path.join(os.path.dirname(target_json_path),k+'.json')))
         has_target = bool(target_json_path and os.path.exists(target_json_path))
         # ElCinema can perform two HTTP requests. Never fetch from getText().
         if (provider == "elcinema" and elcinema_provider_enabled() and contains_arabic_text(evntNm)
@@ -1509,6 +1513,7 @@ class speedy_xtraInfo(Converter, object):
 
                 def run_download():
                     try:
+                        if _sxe.cache_names(evnt,reserve=True)[:1]!=(evntNm,):return
                         if target_json_path and os.path.exists(target_json_path):
                             logout(data="target json already created before thread started: {}".format(target_json_path))
                             return
@@ -1538,7 +1543,7 @@ class speedy_xtraInfo(Converter, object):
         try:
             logout(data="getText main try")
 
-            read_json, current_json_path = load_preferred_info_json_for_title(evntNm)
+            read_json, current_json_path = load_preferred_info_json_for_title(evnt)
             provider = get_json_provider(read_json) if read_json else get_info_provider()
             if current_json_path:
                 logout(data="selected info json={}".format(current_json_path))
@@ -2015,7 +2020,7 @@ class speedy_xtraInfo(Converter, object):
             evnt = event.getEventName()
             evntNm = clean_search_title(evnt)
 
-            read_json, current_json_path = load_preferred_info_json_for_title(evntNm)
+            read_json, current_json_path = load_preferred_info_json_for_title(evnt)
 
             for type in self.types:
                 type = type.strip()

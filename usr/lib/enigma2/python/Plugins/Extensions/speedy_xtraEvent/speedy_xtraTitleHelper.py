@@ -284,6 +284,9 @@ def smart_capitalize_title(title):
         }
         result = []
         for i, word in enumerate(title.split()):
+            if i and re.fullmatch(r'(?=[IVXLCDM]+$)M{0,3}(?:CM|CD|D?C{0,3})(?:XC|XL|L?X{0,3})(?:IX|IV|V?I{0,3})',word):
+                result.append(word)
+                continue
             # Preserve dotted abbreviations such as A.I. and S.W.A.T.
             if re.match(r'^(?:[A-Za-z]\.){2,}$', word):
                 result.append(word)
@@ -557,7 +560,8 @@ def get_info_json_candidates(pathLoc, clean_title, prefer_tmdb=True):
     for provider in order:
         folders.extend(mapping.get(provider, []))
     helper_log("info candidates title={} folders={}".format(clean_title, folders))
-    return [_join_speedy_xtra_dir(pathLoc, folder, clean_title) for folder in folders]
+    return [_join_speedy_xtra_dir(pathLoc, folder, name) for folder in folders
+            for name in _sxe.cache_names(clean_title,clean_search_title(clean_title),root=os.path.join(pathLoc,"speedy_xtraEvent"))]
 
 def get_star_json_candidates(pathLoc, clean_title, prefer_tmdb=True):
     order = _enabled_order(contains_arabic_text(clean_title), prefer_tmdb=prefer_tmdb)
@@ -570,7 +574,8 @@ def get_star_json_candidates(pathLoc, clean_title, prefer_tmdb=True):
     for provider in order:
         folders.extend(mapping.get(provider, []))
     helper_log("star candidates title={} folders={}".format(clean_title, folders))
-    return [_join_speedy_xtra_dir(pathLoc, folder, clean_title) for folder in folders]
+    return [_join_speedy_xtra_dir(pathLoc, folder, name) for folder in folders
+            for name in _sxe.cache_names(clean_title,clean_search_title(clean_title),root=os.path.join(pathLoc,"speedy_xtraEvent"))]
 
 def get_rated_json_candidates(pathLoc, clean_title, prefer_tmdb=True):
     order = _enabled_order(contains_arabic_text(clean_title), prefer_tmdb=prefer_tmdb)
@@ -583,7 +588,8 @@ def get_rated_json_candidates(pathLoc, clean_title, prefer_tmdb=True):
     for provider in order:
         folders.extend(mapping.get(provider, []))
     helper_log("rated candidates title={} folders={}".format(clean_title, folders))
-    return [_join_speedy_xtra_dir(pathLoc, folder, clean_title) for folder in folders]
+    return [_join_speedy_xtra_dir(pathLoc, folder, name) for folder in folders
+            for name in _sxe.cache_names(clean_title,clean_search_title(clean_title),root=os.path.join(pathLoc,"speedy_xtraEvent"))]
 
 def get_provider_target_json_path(pathLoc, clean_title, provider, json_kind="info"):
     folder = ""
@@ -605,7 +611,7 @@ def get_provider_target_json_path(pathLoc, clean_title, provider, json_kind="inf
             "tmdb": TMDB_RATED_DIR_NAME,
             "omdb": OMDB_RATED_DIR_NAME,
         }.get(provider, OMDB_RATED_DIR_NAME)
-    return _join_speedy_xtra_dir(pathLoc, folder, clean_title)
+    return _join_speedy_xtra_dir(pathLoc, folder, _sxe.cache_title(clean_title))
 
 def load_first_json(path_list):
     try:
@@ -1273,6 +1279,6 @@ def ondemand_artwork(get, title, year, category, target, event_ids=None):
     cfg = config.plugins.speedy_xtraEvent
     sources = artwork_sources(cfg, category)
     if sources and not os.path.lexists(target):
-        ids = artwork_identity(os.path.dirname(os.path.dirname(target)), _sxe.cache_title(title))
+        ids = artwork_identity(os.path.dirname(os.path.dirname(target)), os.path.splitext(os.path.basename(target))[0])
         search = ArtworkSearch(get, cfg, title, year, event_ids or ids)
         return download_artwork(search, category, target, sources)

@@ -1,4 +1,4 @@
-# 9.2 · Offline-Prüfung
+# 9.3 · Offline-Prüfung
 
 Im Quellordner unter Linux mit Python 3, Requests, Pango und ImageMagick ausführen. Für Installationstests ein temporäres Dateisystem mit POSIX-Rechten verwenden.
 
@@ -6,16 +6,18 @@ Im Quellordner unter Linux mit Python 3, Requests, Pango und ImageMagick ausfüh
 python3 -B qa/build.py --check
 python3 -B qa/clean_install.py
 python3 -B qa/upgrade.py
+python3 -B qa/auto93.py
+python3 -B qa/putty93.py
 bash qa/test.sh
 ```
 
 audit88.py prüft die Ressourcen und alle 240 dynamischen Varianten. screens83.py lädt die Screens mit simulierten Enigma2-Komponenten. Die bisherigen Textbreitentests arbeiten mit den 96 gemeinsamen Vorlagen und DejaVu Sans als Ersatz für Regular.
 
-## Prüfung von 9.2
+## Prüfung von 9.3
  
-`qa/components89.py` lädt alle 19 Renderer und beide Converter mit simulierten Enigma2-Schnittstellen. `python3 -B qa/verify89.py packages` prüft die sieben Release-Dateien, Installer-Metadaten, die vollständige Dateiliste und die exakte Vereinigung der Änderungen aller acht Basen. Statt `packages` kann der bereitgestellte Ordner `Releases/9.2` angegeben werden.
+`qa/components89.py` lädt alle 19 Renderer und beide Converter mit simulierten Enigma2-Schnittstellen. `python3 -B qa/verify89.py packages` prüft die sieben Release-Dateien, Installer-Metadaten, die vollständige Dateiliste und die exakte Vereinigung der Änderungen aller acht Basen. Statt `packages` kann der bereitgestellte Ordner `Releases/9.3` angegeben werden.
 
-Die acht unveränderten FULL-Archive in qa sind die Grundlagen für 8.4 bis 9.1. Nach Quelländerungen zuerst `python3 -B qa/version.py` und `python3 -B qa/build.py` ausführen. Die obigen Tests prüfen die Pakete. `python3 -B qa/future_test.py` simuliert zusätzlich den nächsten Versionswechsel und einen veralteten Installer.
+Die neun unveränderten FULL-Archive in qa sind die Grundlagen für 8.4 bis 9.2. Nach Quelländerungen zuerst `python3 -B qa/version.py` und `python3 -B qa/build.py` ausführen. Die obigen Tests prüfen die Pakete. `python3 -B qa/future_test.py` simuliert zusätzlich den nächsten Versionswechsel und einen veralteten Installer.
 
 `qa/artwork89.py` verwendet lokale Antworten für TMDB, Fanart.tv, TVDB, TVMaze, TVMovie, IMDb, Bing, Google und elCinema. Fehlt Pillow, prüft ImageMagick die Bilddaten über einen Testadapter. Der Receiver benötigt weiterhin Pillow. Die automatische Altersbereinigung betrifft nur Metadaten.
 
